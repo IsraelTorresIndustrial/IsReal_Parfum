@@ -1,0 +1,55 @@
+# Avance · IsReal Parfum
+
+## Registro de sesión · 2026-12-27
+
+### Fecha y objetivo
+- **2026-12-27**: Diseñar e implementar la primera versión funcional completa de **IsReal Parfum** (*Botanical Noir*) sobre Next.js (App Router) y TypeScript estricto en la raíz del kit (`IsReal-Parfum`), cubriendo el **Hito 1 completo** (Inicio, Colección, Ficha, Laboratorio, Deseos y Guía de regalos sin notas privadas, Datos/Importación/Respaldo) y la base operativa del **Hito 2** (Comparador de 2–3 fragancias, Atlas con glosario/ejercicios, mapa sensorial de dos ejes y pregunta contextual por ficha), validando con datos sintéticos y preparando Git local + CI para futura entrega en GitHub/Vercel.
+
+### Decisiones de producto, diseño y arquitectura
+1. **Exploración local de dos composiciones de Inicio y elección de versión única**:
+   - Se implementaron y evaluaron en navegador (`1440×900` y `390×844`) con datos ficticios y nombres extensos (*«L'Ombre des Cyprès Nocturnes — Extrait Millésime Réserve»*) dos composiciones bajo identidad *Botanical Noir*:
+     - **Composición A (Protagonismo al cuaderno de pruebas)**: escena editorial `7 + 5` columnas con el ensayo abierto en curso, última frase literal en verde botánico suave, acción primaria en oro envejecido con texto obsidiana (**«Añadir secado»**) y *Pliego de laboratorio* lateral (`Salida → Evolución → Secado`), seguida por la secuencia cronológica reciente.
+     - **Composición B (Protagonismo a la colección)**: métricas de inventario y grilla de tarjetas arriba, desplazando el ensayo abierto al final (`y = 2409 px` en móvil `390×844`).
+   - **Decisión**: se eligió **Composición A** como única versión de producción (eliminando la variante de prototipo) porque permite retomar un ensayo abierto en **un clic y cero scroll** tanto en escritorio como en móvil, mientras Composición B exigía recorrer ~2400 px y competir con seis títulos antes de registrar el secado.
+2. **Correcciones tras inspección visual de capturas**:
+   - Se eliminó el margen navegador por defecto de `<blockquote>` (`40 px`) y se ajustó el ritmo vertical móvil en `390×844`, logrando que el botón **«Añadir secado»** quede íntegramente visible sobre la barra inferior fija incluso con títulos de tres líneas y franja de Modo Demo activa.
+   - Se corrigió el criterio de desempate cronológico (`instante` ascendente + `orden` ascendente) en la tarjeta «Contraste de evolución» de la ficha para que *Salida* preceda siempre a *Secado* cuando ambas observaciones comparten minuto.
+   - Se unificaron los avisos de error en `/datos`, `/ficha` y `/laboratorio` para evitar alertas duplicadas con la cabecera global.
+3. **Tratamiento fotográfico y tipográfico sin falsos envases**:
+   - Se autoalojaron localmente `@fontsource/cormorant-garamond` (500/600) e `@fontsource/inter` (400/500/600) sin llamadas externas en build ni runtime, importando `design/tokens.css` con su ruta relativa intacta a `design/brand/03_Web/palette.css`.
+   - Ante ausencia de fotografía autorizada de frasco, se resolvió la columna visual con el *Pliego de laboratorio* tipográfico, sin generar botellas ficticias ni repetir la hoja fuera del monograma `IR`.
+4. **Persistencia aislada y privacidad por diseño**:
+   - Dos bases IndexedDB separadas (`isreal_parfum_personal_v1` e `isreal_parfum_demo_v1`) impiden mezclar la demo con los frascos del propietario.
+   - `private/` permanece fuera del código cliente, TypeScript (`exclude`), ESLint (`ignores`), compilación y Git. La guía de regalos construye una proyección limpia desde cero (`buildPublicGiftProjection`), excluye `compra_intencionada`, escapa HTML y prescinde de scripts.
+
+### Flujos que ya funcionan
+- **Inicio (`/`)**: estado limpio con «Registrar prueba», «Importar perfil JSON» y «Explorar demo»; estado activo con ensayo en curso, «Añadir evolución / secado», pliego por etapas y secuencia cronológica con hora y soporte.
+- **Datos (`/datos`)**: importación transaccional de `perfil_olfativo.json` con copia previa automática, validación estricta (rechazo de JSON corrupto o IDs repetidos sin escritura parcial), idempotencia en doble importación (`0` altas, `0` duplicados), no resurrección de descartados, resolución de conflictos campo por campo, cambio entre almacén Personal y Demo, exportación/restauración JSON `schemaVersion: 1`, borrado con confirmación y diagnóstico de fallo de almacenamiento.
+- **Colección (`/coleccion`)**: búsqueda insensible a tildes y mayúsculas (`te` encuentra `Té del bosque`), filtros combinables en URL (`Lo tengo`, `Sin frasco`, `Compra por confirmar`, `Probados`, `Ensayo abierto`, `Por explorar`, `En deseos`, `Sugerencias históricas` separadas por defecto), orden reciente/alfabético y preservación de consulta + posición al volver con `Atrás`.
+- **Ficha (`/ficha/[id]`)**: distinción «Lo tengo» vs «Lo probé» vs «Compra por confirmar», frase propia en primer plano, captura rápida sin salir de la ficha, edición persistente de observaciones e instantes, contraste apertura/secado, gestión de frascos (`null` desconocido ≠ `0 ml` agotado), pregunta contextual de aprendizaje y calificación personal de ejes/descriptores para el Atlas.
+- **Laboratorio (`/laboratorio`)**: campo de observación antes de metadatos secundarios, cambio de etapa en un toque, alta manual pidiendo solo nombre + impresión con detección de nombres parecidos (vincular o crear versión distinta), borradores automáticos por fragancia, recuperación de texto ante rechazo de almacenamiento y comparador lateral/móvil de 2–3 fragancias.
+- **Atlas (`/atlas`)**: mapa sensorial interactivo de 2 ejes persistidos en URL (`En mapa + Pendientes = Total filtrado`), agrupación accesible de colisiones, tabla equivalente en texto y glosario con distinción materia prima/acorde, ejercicios de contraste y evidencia trazable.
+- **Deseos (`/deseos`)**: lista privada independiente, permiso público desactivado por defecto, confirmación de compra separada preguntando si se retira de regalos, vista previa exacta de invitado y descarga de `guia-regalos-isreal-parfum.html` autónoma sin notas privadas.
+
+### Archivos creados y modificados
+- Configuración y CI: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `.github/workflows/ci.yml`.
+- Recursos web públicos: `public/brand/*`, `public/favicon.ico`, `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png`.
+- Fixtures sintéticas: `fixtures/demo-exploracion.json` (`fixtures/demo.json` conservado intacto).
+- Dominio y almacenamiento: `src/domain/types.ts`, `src/domain/search.ts`, `src/domain/importer.ts`, `src/domain/gifts.ts`, `src/domain/learning.ts`, `src/storage/indexeddb.ts`, `src/domain/__tests__/domain.test.ts`.
+- Interfaz App Router: `src/app/globals.css`, `src/app/layout.tsx`, `src/context/LabContext.tsx`, `src/components/AppShell.tsx`, `src/components/StatusBadges.tsx`, `src/app/page.tsx`, `src/app/coleccion/page.tsx`, `src/app/ficha/[id]/page.tsx`, `src/app/laboratorio/page.tsx`, `src/app/atlas/page.tsx`, `src/app/deseos/page.tsx`, `src/app/datos/page.tsx`.
+
+### Pruebas ejecutadas y evidencia sintética
+- `node scripts/check.mjs` y `node scripts/check.mjs --private`: **OK** (11 skills, exclusiones `/private/` intactas, recursos web verificados).
+- `npm run typecheck` (`tsc --noEmit`): **OK** (0 errores).
+- `npm run lint` (`eslint src`): **OK** (0 errores, 0 advertencias).
+- `npm test` (`vitest run`): **OK** (`8/8` pruebas unitarias y de integración IndexedDB con `fake-indexeddb`: aislamiento Personal/Demo, doble importación idempotente + conflictos + descartados, JSON corrupto/IDs duplicados, búsqueda sin tildes + exclusión de `compra_intencionada`, sesión cruzando medianoche + respaldo/restauración limpia + `null` vs `0 ml`, exportación HTML de regalos sin marcador privado `MARCADOR_PRIVADO_SECRETO_991` ni `<script>`, rechazo simulado de almacenamiento y desempate cronológico + invariantes del Atlas).
+- `npm run build` (`next build`): **OK** (8 rutas compiladas sin depender de `private/`).
+- Recorrido real en navegador sobre compilación de producción (`http://localhost:3000`) en `320×568`, `390×844`, `768×1024` y `1440×900`: **0 errores de consola**, **0 desbordes horizontales**, todos los casos de `docs/PRUEBAS.md` verificados con datos sintéticos (`MARCADOR_PRIVADO_FICTICIO_QA_77` ausente del DOM de regalos).
+
+### Limitaciones del entorno, pendientes y única siguiente tarea
+- **Limitaciones del entorno (no fallos del producto)**:
+  1. PowerShell en Windows tiene deshabilitada la ejecución de scripts `.ps1`, por lo que en terminal PowerShell debe invocarse `npm.cmd` (en CMD o Git Bash funciona `npm` normalmente).
+  2. Git no está en el `PATH` global del sistema, pero se utilizó el binario local instalado en `C:\Users\Usuario\AppData\Local\GitHubDesktop\app-3.6.4\resources\app\git\cmd\git.exe` para inicializar el repositorio local, verificar `git check-ignore` sobre `private/` y dejar preparada la rama `feat/laboratorio`.
+  3. El navegador aislado de pruebas bloquea por política de seguridad guardar archivos `text/html` en disco al disparar descargas; el contenido íntegro del HTML exportado y la ausencia de marcadores privados se verificaron tanto en la suite automatizada (`renderStandaloneGiftGuideHtml`) como sobre el DOM de vista previa en navegador.
+- **Pendientes por instrucción expresa**: conectar remoto privado en GitHub y desplegar en Vercel solo cuando el propietario autorice la publicación.
+- **Siguiente tarea concreta recomendada**: importar `private/contexto/perfil_olfativo.json` en el navegador personal (`http://localhost:3000/datos`), revisar los registros marcados con nombre incierto o compra histórica por confirmar y registrar en piel la primera sesión completa (salida + secado) sobre una fragancia de uso real para calibrar coordenadas del Atlas.

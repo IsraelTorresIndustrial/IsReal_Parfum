@@ -1,0 +1,42 @@
+name: Verificación IsReal Parfum
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Kit, Tipos, Lint, Pruebas y Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout con permisos mínimos
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Verificar integridad del kit y exclusiones privadas
+        run: node scripts/check.mjs
+
+      - name: Instalar dependencias desde lockfile
+        run: npm ci
+
+      - name: Validación de tipos (TypeScript estricto)
+        run: npm run typecheck
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Pruebas unitarias e integración IndexedDB
+        run: npm test
+
+      - name: Compilación de producción (sin carpeta private/)
+        run: npm run build

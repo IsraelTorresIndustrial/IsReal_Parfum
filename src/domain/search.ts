@@ -1,0 +1,241 @@
+import type { Fragrance, Observation, Trial, Wish } from './types';
+
+/**
+ * Normaliza texto eliminando tildes/diacríticos y pasando a minúsculas
+ * para que buscar "te" encuentre "Té del bosque" y "cipres" encuentre "Cyprès".
+ */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export type CollectionPropertyFilter =
+  | 'todos'
+  | 'poseidos'
+  | 'sin_frasco'
+  | 'por_confirmar';
+
+export type CollectionFacet =
+  | 'probados'
+  | 'ensayo_abierto'
+  | 'por_explorar'
+  | 'deseos'
+  | 'revision_pendiente'
+  | 'incluir_sugerencias';
+
+export type CollectionSort = 'reciente' | 'alfabetico';
+
+export interface CollectionFilterState {
+  query: string;
+  propiedad: CollectionPropertyFilter;
+  facets: CollectionFacet[];
+  sort: CollectionSort;
+}
+
+export const DEFAULT_COLLECTION_FILTERS: CollectionFilterState = {
+  query: '',
+  propiedad: 'todos',
+  facets: [],
+  sort: 'reciente',
+};
+
+export interface FragranceDerivedSummary {
+  fragrance: Fragrance;
+  trials: Trial[];
+  observations: Observation[];
+  openTrial: Trial | null;
+  latestObservation: Observation | null;
+  activeWish: Wish | null;
+  isTested: boolean;
+  isToExplore: boolean;
+  needsReview: boolean;
+  lastActivityAt: string;
+}
+
+export function buildFragranceSummaries(
+  fragrances: Fragrance[],
+  trials: Trial[],
+  observations: Observation[],
+  wishes: Wish[]
+): FragranceDerivedSummary[] {
+  const trialsByFragrance = new Map<string, Trial[]>();
+  for (const t of trials) {
+    const arr = trialsByFragrance.get(t.fraganciaId) ?? [];
+    arr.push(t);
+    trialsByFragrance.set(t.fraganciaId, arr);
+  }
+
+  const obsByFragrance = new Map<string, Observation[]>();
+  for (const o of observations) {
+    const arr = obsByFragrance.get(o.fraganciaId) ?? [];
+    arr.push(o);
+    obsByFragrance.set(o.fraganciaId, arr);
+  }
+
+  const wishByFragrance = new Map<string, Wish>();
+  for (const w of wishes) {
+    if (w.estado === 'activo') {
+      wishByFragrance.set(w.fraganciaId, w);
+    }
+  }
+
+  return fragrances
+    .filter((f) => !f.descartado)
+    .map((fragrance) => {
+      const fTrials = (trialsByFragrance.get(fragrance.id) ?? []).sort((a, b) =>
+        b.fechaInicio.localeCompare(a.fechaInicio)
+      );
+      const fObs = (obsByFragrance.get(fragrance.id) ?? []).sort((a, b) => {
+        const cmp = b.instante.localeCompare(a.instante);
+        return cmp !== 0 ? cmp : b.orden - a.orden;
+      });
+      const openTrial = fTrials.find((t) => t.estado === 'abierto') ?? null;
+      const latestObservation = fObs[0] ?? null;
+      const activeWish = wishByFragrance.get(fragrance.id) ?? null;
+
+      const isTested =
+        fTrials.length > 0 ||
+        Boolean(fragrance.experienciaOriginal) ||
+        fragrance.estadoOrigen === 'probado_no_compra_confirmada' ||
+        fragrance.estadoOrigen === 'probado_baja_afinidad' ||
+        fragrance.estadoOrigen === 'probado_nombre_incierto';
+
+      const isToExplore =
+        fragrance.estadoOrigen === 'interes_probar' ||
+        activeWish?.intencion === 'probar';
+
+      const needsReview =
+        fragrance.requiereRevisionNombre ||
+        fragrance.requiereRevisionEstado ||
+        fragrance.compraPorConfirmar ||
+        fragrance.propiedad === 'compra_historica';
+
+      const timestamps = [
+        fragrance.updatedAt,
+        latestObservation?.instante ?? '',
+        latestObservation?.updatedAt ?? '',
+        fTrials[0]?.updatedAt ?? '',
+        activeWish?.updatedAt ?? '',
+      ].filter(Boolean);
+      const lastActivityAt =
+        timestamps.sort((a, b) => b.localeCompare(a))[0] ?? fragrance.createdAt;
+
+      return {
+        fragrance,
+        trials: fTrials,
+        observations: fObs,
+        openTrial,
+        latestObservation,
+        activeWish,
+        isTested,
+        isToExplore,
+        needsReview,
+        lastActivityAt,
+      };
+    });
+}
+
+export function filterAndSortSummaries(
+  summaries: FragranceDerivedSummary[],
+  filters: CollectionFilterState
+): FragranceDerivedSummary[] {
+  const normalizedQuery = normalizeSearchText(filters.query);
+  const includeSuggestions = filters.facets.includes('incluir_sugerencias');
+
+  const filtered = summaries.filter((item) => {
+    const { fragrance } = item;
+
+    // Las sugerencias históricas del asistente se mantienen separadas salvo que el usuario active su faceta o busque directamente
+    if (
+      fragrance.esSugerenciaAsistente &&
+      !includeSuggestions &&
+      normalizedQuery.length === 0
+    ) {
+      return false;
+    }
+
+    if (normalizedQuery.length > 0) {
+      const haystack = normalizeSearchText(
+        [
+          fragrance.nombre,
+          fragrance.marca ?? '',
+          fragrance.version ?? '',
+          fragrance.concentracion ?? '',
+          ...fragrance.aliases,
+        ].join(' ')
+      );
+      if (!haystack.includes(normalizedQuery)) {
+        return false;
+      }
+    }
+
+    if (filters.propiedad === 'poseidos' && fragrance.propiedad !== 'confirmada') {
+      return false;
+    }
+    if (
+      filters.propiedad === 'sin_frasco' &&
+      fragrance.propiedad === 'confirmada'
+    ) {
+      return false;
+    }
+    if (
+      filters.propiedad === 'por_confirmar' &&
+      fragrance.propiedad !== 'compra_historica' &&
+      !fragrance.compraPorConfirmar
+    ) {
+      return false;
+    }
+
+    for (const facet of filters.facets) {
+      if (facet === 'incluir_sugerencias') continue;
+      if (facet === 'probados' && !item.isTested) return false;
+      if (facet === 'ensayo_abierto' && !item.openTrial) return false;
+      if (facet === 'por_explorar' && !item.isToExplore) return false;
+      if (facet === 'deseos' && !item.activeWish) return false;
+      if (facet === 'revision_pendiente' && !item.needsReview) return false;
+    }
+
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
+    if (filters.sort === 'alfabetico') {
+      return a.fragrance.nombre.localeCompare(b.fragrance.nombre, 'es');
+    }
+    const cmp = b.lastActivityAt.localeCompare(a.lastActivityAt);
+    return cmp !== 0
+      ? cmp
+      : a.fragrance.nombre.localeCompare(b.fragrance.nombre, 'es');
+  });
+}
+
+/**
+ * Encuentra fragancias existentes con nombre parecido para evitar duplicados involuntarios
+ * al registrar manualmente (docs/PRODUCTO.md: "Si aparece un nombre parecido, ofrece vincular o crear una versión distinta").
+ */
+export function findSimilarFragrances(
+  inputName: string,
+  fragrances: Fragrance[]
+): Fragrance[] {
+  const norm = normalizeSearchText(inputName);
+  if (norm.length < 3) return [];
+  const tokens = norm.split(/\s+/).filter((t) => t.length >= 3);
+
+  return fragrances
+    .filter((f) => !f.descartado)
+    .filter((f) => {
+      const target = normalizeSearchText(
+        [f.nombre, f.marca ?? '', f.version ?? '', ...f.aliases].join(' ')
+      );
+      if (target.includes(norm) || norm.includes(normalizeSearchText(f.nombre))) {
+        return true;
+      }
+      if (tokens.length === 0) return false;
+      const hits = tokens.filter((tk) => target.includes(tk)).length;
+      return hits >= Math.ceil(tokens.length * 0.6);
+    })
+    .slice(0, 4);
+}

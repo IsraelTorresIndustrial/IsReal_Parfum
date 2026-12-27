@@ -1,0 +1,72 @@
+{
+  "version": "demo-exploracion-1",
+  "fecha_corte": "2026-12",
+  "fragancias": [
+    {
+      "id": "demo-1",
+      "marca": "Atelier Pluvial",
+      "nombre": "Herbario de lluvia",
+      "version": "Eau de Parfum",
+      "estado": "poseido",
+      "afinidad": "Alta",
+      "experiencia": "Muestra ficticia para probar el flujo. Fresco al inicio con bergamota húmeda y té verde, seco y mineral de vetiver al final.",
+      "notas": "Funciona muy bien en mañanas templadas tras lluvia; no satura en oficina.",
+      "fecha_referencia": "2025-2026"
+    },
+    {
+      "id": "demo-2",
+      "marca": "Maison Sylvestre",
+      "nombre": "Té del bosque",
+      "version": "Eau de Toilette Concentrée",
+      "estado": "interes_probar",
+      "afinidad": "Por confirmar en piel",
+      "experiencia": "Ejemplo ficticio para ensayar una comparación. Hojas de té negro con agujas de ciprés.",
+      "notas": "Pendiente probar en piel frente a papel.",
+      "fecha_referencia": "2026"
+    },
+    {
+      "id": "demo-3",
+      "marca": "Éditions Botaniques de Nuit",
+      "nombre": "L'Ombre des Cyprès Nocturnes — Extrait Millésime Réserve",
+      "version": "Extrait de Parfum 30%",
+      "estado": "probado_no_compra_confirmada",
+      "afinidad": "Muy alta en secado",
+      "experiencia": "Apertura oscura de ciprés resinoso y cardamomo frío; a las cinco horas queda incienso mineral con cedro seco.",
+      "notas": "Nombre deliberadamente extenso para verificar composición tipográfica a dos líneas en escritorio y móvil.",
+      "fecha_referencia": "Invierno 2026"
+    },
+    {
+      "id": "demo-4",
+      "marca": "Casa Meridiana",
+      "nombre": "Infusión de Higuera Silvestre y Raíz de Iris",
+      "version": "Eau de Parfum",
+      "estado": "poseido",
+      "afinidad": "Alta",
+      "experiencia": "Savia verde recién cortada que en dos horas se vuelve manteca de iris limpia y serena.",
+      "notas": "Ideal para comparar evolución frente a resinas nocturnas.",
+      "fecha_referencia": "2024-2025"
+    },
+    {
+      "id": "demo-5",
+      "marca": "Laboratorio Austral",
+      "nombre": "Ámbar de Piedra Fría",
+      "version": "Eau de Parfum",
+      "estado": "compra_intencionada",
+      "afinidad": "Media-alta",
+      "experiencia": "Ládano seco con olíbano sin dulzor de repostería.",
+      "notas": "Compra anunciada ficticia: debe quedar fuera de inventario confirmado y fuera de regalos.",
+      "fecha_referencia": "2026-11"
+    },
+    {
+      "id": "demo-6",
+      "marca": "Cámara Olfativa",
+      "nombre": "Bruma de Cardamomo y Cedro Blanco",
+      "version": "Eau de Parfum",
+      "estado": "probado_baja_afinidad",
+      "afinidad": "Baja",
+      "experiencia": "Salida interesante de cardamomo, pero el fondo sintético me cansó a la tercera hora.",
+      "notas": "Conservar experiencia para aprender qué acordes evitar, sin sugerir compra.",
+      "fecha_referencia": "2025"
+    }
+  ]
+}

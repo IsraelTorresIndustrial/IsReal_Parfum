@@ -1,0 +1,312 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  BookOpenText,
+  Compass,
+  Database,
+  Flask,
+  Gift,
+  House,
+  MagnifyingGlass,
+  X,
+} from '@phosphor-icons/react';
+import { useLab } from '../context/LabContext';
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { mode, switchMode, lastError, clearError } = useLab();
+
+  const isOnCollection = pathname === '/coleccion';
+  const urlQuery = isOnCollection ? (searchParams.get('q') ?? '') : '';
+  const [draftSearch, setDraftSearch] = useState('');
+  const searchInput = isOnCollection ? urlQuery : draftSearch;
+
+  // Ocultar barra inferior móvil cuando el teclado virtual está activo
+  useEffect(() => {
+    const handleFocusIn = (e: FocusEvent) => {
+      if (typeof window === 'undefined' || window.innerWidth > 900) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName.toLowerCase();
+      if (tag === 'textarea') {
+        document.body.classList.add('ir-keyboard-open');
+        return;
+      }
+      if (tag === 'input') {
+        const type = (target as HTMLInputElement).type;
+        if (
+          !['checkbox', 'radio', 'file', 'button', 'submit'].includes(type)
+        ) {
+          document.body.classList.add('ir-keyboard-open');
+        }
+      }
+    };
+
+    const handleFocusOut = () => {
+      window.setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null;
+        if (!active) {
+          document.body.classList.remove('ir-keyboard-open');
+          return;
+        }
+        const tag = active.tagName.toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') {
+          document.body.classList.remove('ir-keyboard-open');
+        }
+      }, 80);
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+      document.body.classList.remove('ir-keyboard-open');
+    };
+  }, []);
+
+  const updateCollectionQuery = (nextQ: string, replace = false) => {
+    const params =
+      pathname === '/coleccion'
+        ? new URLSearchParams(searchParams.toString())
+        : new URLSearchParams();
+    if (nextQ.trim().length > 0) {
+      params.set('q', nextQ);
+    } else {
+      params.delete('q');
+    }
+    const qs = params.toString();
+    const target = qs ? `/coleccion?${qs}` : '/coleccion';
+    if (replace && pathname === '/coleccion') {
+      router.replace(target, { scroll: false });
+    } else {
+      router.push(target);
+    }
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setDraftSearch(val);
+    if (pathname === '/coleccion') {
+      updateCollectionQuery(val, true);
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateCollectionQuery(searchInput, false);
+  };
+
+  const handleClearSearch = () => {
+    setDraftSearch('');
+    if (pathname === '/coleccion') {
+      updateCollectionQuery('', true);
+    }
+  };
+
+  const isCurrent = (href: string) => {
+    if (href === '/') return pathname === '/';
+    if (href === '/coleccion') {
+      return pathname === '/coleccion' || pathname.startsWith('/ficha');
+    }
+    if (href === '/laboratorio') {
+      return pathname.startsWith('/laboratorio');
+    }
+    return pathname.startsWith(href);
+  };
+
+  return (
+    <>
+      <header className="ir-header">
+        <div className="ir-container ir-header-inner">
+          <Link href="/" className="ir-brand-link" aria-label="IsReal Parfum · Inicio">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/isreal-monograma-gold.webp"
+              alt="IR"
+              width={38}
+              height={38}
+              className="ir-monogram-img"
+            />
+            <span className="ir-brand-wordmark">IsReal Parfum</span>
+          </Link>
+
+          <nav className="ir-desktop-nav" aria-label="Navegación principal">
+            <Link
+              href="/"
+              className="ir-nav-link"
+              aria-current={isCurrent('/') ? 'page' : undefined}
+            >
+              Inicio
+            </Link>
+            <Link
+              href="/coleccion"
+              className="ir-nav-link"
+              aria-current={isCurrent('/coleccion') ? 'page' : undefined}
+            >
+              Colección
+            </Link>
+            <Link
+              href="/laboratorio"
+              className="ir-nav-link"
+              aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
+            >
+              Laboratorio
+            </Link>
+            <Link
+              href="/atlas"
+              className="ir-nav-link"
+              aria-current={isCurrent('/atlas') ? 'page' : undefined}
+            >
+              Atlas
+            </Link>
+            <Link
+              href="/deseos"
+              className="ir-nav-link"
+              aria-current={isCurrent('/deseos') ? 'page' : undefined}
+            >
+              Deseos
+            </Link>
+            <Link
+              href="/datos"
+              className="ir-nav-link"
+              aria-current={isCurrent('/datos') ? 'page' : undefined}
+            >
+              <Database size={18} weight="duotone" aria-hidden="true" />
+              Datos
+            </Link>
+          </nav>
+
+          <div className="ir-header-tools">
+            <form
+              className="ir-search-form"
+              role="search"
+              onSubmit={handleSearchSubmit}
+            >
+              <span className="ir-search-icon" aria-hidden="true">
+                <MagnifyingGlass size={18} weight="duotone" />
+              </span>
+              <label htmlFor="ir-global-search" className="sr-only">
+                Buscar fragancia por nombre, casa o nota
+              </label>
+              <input
+                id="ir-global-search"
+                type="search"
+                className="ir-search-input"
+                placeholder="Buscar fragancia..."
+                value={searchInput}
+                onChange={handleSearchChange}
+                autoComplete="off"
+              />
+              {searchInput.length > 0 && (
+                <button
+                  type="button"
+                  className="ir-search-clear"
+                  onClick={handleClearSearch}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X size={16} weight="bold" />
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+      </header>
+
+      {mode === 'demo' && (
+        <div className="ir-mode-banner" role="region" aria-label="Modo de demostración">
+          <div className="ir-container ir-mode-banner-inner">
+            <span>
+              <strong>Modo Demo activo:</strong> exploras datos ficticios en un almacén separado de tus frascos reales.
+            </span>
+            <div className="ir-row">
+              <Link
+                href="/datos"
+                className="ir-btn ir-btn-secondary"
+                style={{ minHeight: '36px', padding: '4px 12px', fontSize: '13px' }}
+              >
+                Datos y respaldo
+              </Link>
+              <button
+                type="button"
+                className="ir-btn ir-btn-primary"
+                style={{ minHeight: '36px', padding: '4px 12px', fontSize: '13px' }}
+                onClick={() => void switchMode('personal')}
+              >
+                Volver a mi perfil personal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lastError && (
+        <div className="ir-container" style={{ paddingTop: '16px' }}>
+          <div className="ir-alert ir-alert-error ir-row-between" role="alert">
+            <span>{lastError}</span>
+            <button
+              type="button"
+              className="ir-btn ir-btn-secondary"
+              onClick={clearError}
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main className="ir-main">
+        <div className="ir-container">{children}</div>
+      </main>
+
+      {/* Cuatro destinos inferiores móviles con texto (docs/DISENO.md): Inicio, Colección, Laboratorio y Deseos */}
+      <nav className="ir-mobile-nav" aria-label="Navegación móvil">
+        <Link
+          href="/"
+          className="ir-mobile-tab"
+          aria-current={isCurrent('/') ? 'page' : undefined}
+        >
+          <House size={22} weight="duotone" aria-hidden="true" />
+          <span>Inicio</span>
+        </Link>
+        <Link
+          href="/coleccion"
+          className="ir-mobile-tab"
+          aria-current={isCurrent('/coleccion') ? 'page' : undefined}
+        >
+          <BookOpenText size={22} weight="duotone" aria-hidden="true" />
+          <span>Colección</span>
+        </Link>
+        <Link
+          href="/laboratorio"
+          className="ir-mobile-tab"
+          aria-current={
+            isCurrent('/laboratorio') || isCurrent('/atlas')
+              ? 'page'
+              : undefined
+          }
+        >
+          {isCurrent('/atlas') ? (
+            <Compass size={22} weight="duotone" aria-hidden="true" />
+          ) : (
+            <Flask size={22} weight="duotone" aria-hidden="true" />
+          )}
+          <span>Laboratorio</span>
+        </Link>
+        <Link
+          href="/deseos"
+          className="ir-mobile-tab"
+          aria-current={isCurrent('/deseos') ? 'page' : undefined}
+        >
+          <Gift size={22} weight="duotone" aria-hidden="true" />
+          <span>Deseos</span>
+        </Link>
+      </nav>
+    </>
+  );
+}

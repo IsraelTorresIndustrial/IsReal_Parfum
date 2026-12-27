@@ -1,0 +1,483 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  applyValidatedImportToSnapshot,
+  ImportValidationError,
+  validateProfileJsonString,
+} from '../importer';
+import {
+  buildPublicGiftProjection,
+  renderStandaloneGiftGuideHtml,
+} from '../gifts';
+import {
+  buildFragranceSummaries,
+  DEFAULT_COLLECTION_FILTERS,
+  filterAndSortSummaries,
+} from '../search';
+import {
+  ATLAS_GLOSSARY,
+  buildComparisonMatrix,
+  buildContextualLearningQuestion,
+  findAtlasLinkedFragrances,
+} from '../learning';
+import {
+  clearStoreData,
+  createEmptySnapshot,
+  loadSnapshot,
+  LocalStorageRejectedError,
+  parseAndValidateBackupJson,
+  saveDraftEntry,
+  saveSnapshotTransactional,
+  setSimulatedStorageFailure,
+} from '../../storage/indexeddb';
+import type { Observation, Trial, TrialDraft, Wish } from '../types';
+
+const SAMPLE_IMPORT_JSON = JSON.stringify({
+  version: 'test-1',
+  fecha_corte: '2026-12',
+  preferencias: { familias: ['amaderados', 'botánicos'] },
+  fragancias: [
+    {
+      id: 'f-1',
+      nombre: 'Herbario de lluvia',
+      estado: 'poseido',
+      experiencia: 'MARCADOR_PRIVADO_SECRETO_991 salida húmeda y fresca.',
+      notas: 'Nota privada interna MARCADOR_PRIVADO_SECRETO_991',
+      fecha_referencia: '2024-2025',
+    },
+    {
+      id: 'f-2',
+      nombre: 'Té del bosque',
+      estado: 'interes_probar',
+      experiencia: 'Hojas secas y ciprés.',
+    },
+    {
+      id: 'f-3',
+      nombre: 'Ámbar anunciado',
+      estado: 'compra_intencionada',
+      experiencia: 'Compra pendiente de confirmar.',
+    },
+    {
+      id: 'f-4',
+      nombre: 'Sugerencia histórica',
+      estado: 'candidato_historico_asistente',
+      experiencia: 'Propuesta antigua.',
+    },
+    {
+      id: 'f-5',
+      nombre: 'Muestra con estado experimental',
+      estado: 'estado_no_catalogado',
+    },
+  ],
+});
+
+describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', () => {
+  beforeEach(async () => {
+    setSimulatedStorageFailure(false);
+    await clearStoreData('personal');
+    await clearStoreData('demo');
+  });
+
+  it('mantiene almacenes personal y demo estrictamente separados', async () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const demoEmpty = await loadSnapshot('demo');
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      demoEmpty,
+      payload,
+      'demo'
+    );
+    await saveSnapshotTransactional('demo', nextSnapshot);
+
+    const personalLoaded = await loadSnapshot('personal');
+    const demoLoaded = await loadSnapshot('demo');
+
+    expect(personalLoaded.fragrances).toHaveLength(0);
+    expect(demoLoaded.fragrances).toHaveLength(5);
+  });
+
+  it('ejecuta doble importación sin duplicados, respeta ediciones manuales y no resucita descartados', async () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const initial = createEmptySnapshot('personal');
+
+    const first = applyValidatedImportToSnapshot(initial, payload);
+    expect(first.report.added).toBe(5);
+    expect(first.report.unknownStates).toHaveLength(1);
+    expect(first.report.unknownStates[0]?.rawState).toBe('estado_no_catalogado');
+
+    // Segunda importación idéntica: cero altas, cero duplicados
+    const second = applyValidatedImportToSnapshot(first.nextSnapshot, payload);
+    expect(second.report.added).toBe(0);
+    expect(second.report.matched).toBe(5);
+    expect(second.nextSnapshot.fragrances).toHaveLength(5);
+
+    // Edición manual de nombre + descarte de un registro
+    const modified = structuredClone(second.nextSnapshot);
+    const firstFrag = modified.fragrances[0]!;
+    firstFrag.nombre = 'Herbario de lluvia (Edición personal)';
+    firstFrag.camposEditadosManualmente = ['nombre'];
+    modified.fragrances[3]!.descartado = true;
+
+    const third = applyValidatedImportToSnapshot(modified, payload);
+    expect(third.report.added).toBe(0);
+    expect(third.report.skippedDiscarded).toBe(1);
+    expect(third.report.conflicts).toHaveLength(1);
+    expect(third.report.conflicts[0]?.campo).toBe('nombre');
+    expect(third.nextSnapshot.fragrances[0]?.nombre).toBe(
+      'Herbario de lluvia (Edición personal)'
+    );
+    expect(third.nextSnapshot.fragrances[3]?.descartado).toBe(true);
+  });
+
+  it('rechaza JSON roto o con IDs repetidos sin escritura parcial', async () => {
+    expect(() => validateProfileJsonString('{ json_roto ')).toThrow(
+      ImportValidationError
+    );
+
+    const dupJson = JSON.stringify({
+      version: '1',
+      fragancias: [
+        { id: 'dup-1', nombre: 'Uno', estado: 'poseido' },
+        { id: 'dup-1', nombre: 'Dos', estado: 'interes_probar' },
+      ],
+    });
+    expect(() => validateProfileJsonString(dupJson)).toThrow(/duplicado/i);
+
+    const loaded = await loadSnapshot('personal');
+    expect(loaded.fragrances).toHaveLength(0);
+  });
+
+  it('busca ignorando tildes y mayúsculas ("te" encuentra "Té del bosque") y combina filtros', () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      payload
+    );
+    const summaries = buildFragranceSummaries(
+      nextSnapshot.fragrances,
+      [],
+      [],
+      []
+    );
+
+    // Por defecto candidato_historico_asistente queda separado (4 visibles de 5)
+    const defaultList = filterAndSortSummaries(
+      summaries,
+      DEFAULT_COLLECTION_FILTERS
+    );
+    expect(defaultList).toHaveLength(4);
+
+    // Buscar "te" encuentra "Té del bosque"
+    const searchTe = filterAndSortSummaries(summaries, {
+      ...DEFAULT_COLLECTION_FILTERS,
+      query: 'te',
+    });
+    expect(searchTe.some((s) => s.fragrance.nombre === 'Té del bosque')).toBe(
+      true
+    );
+
+    // compra_intencionada NO aparece en poseídos confirmados
+    const owned = filterAndSortSummaries(summaries, {
+      ...DEFAULT_COLLECTION_FILTERS,
+      propiedad: 'poseidos',
+    });
+    expect(owned).toHaveLength(1);
+    expect(owned[0]?.fragrance.nombre).toBe('Herbario de lluvia');
+  });
+
+  it('soporta ensayo que atraviesa medianoche, edición, borradores por fragancia y respaldo íntegro', async () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      payload
+    );
+    const targetFrag = nextSnapshot.fragrances[1]!; // Té del bosque
+
+    const trial: Trial = {
+      id: 'ensayo-medianoche-1',
+      fraganciaId: targetFrag.id,
+      fechaInicio: '2026-12-26T23:20',
+      zonaHoraria: 'America/Santiago',
+      soporte: 'piel',
+      clima: 'templado',
+      aireAcondicionado: false,
+      ocasion: 'Lectura nocturna',
+      estado: 'abierto',
+      createdAt: '2026-12-26T23:20:00.000Z',
+      updatedAt: '2026-12-27T08:10:00.000Z',
+    };
+
+    const obsSalida: Observation = {
+      id: 'obs-1',
+      ensayoId: trial.id,
+      fraganciaId: targetFrag.id,
+      instante: '2026-12-26T23:20',
+      orden: 1,
+      etapa: 'salida',
+      frase: 'Salida de hojas húmedas y humo suave.',
+      gusto: 4,
+      estela: 'moderada',
+      proyeccion: 'media',
+      ultimaDeteccionHoras: null,
+      createdAt: '2026-12-26T23:20:00.000Z',
+      updatedAt: '2026-12-26T23:20:00.000Z',
+    };
+
+    const obsSecadoAlDiaSiguiente: Observation = {
+      id: 'obs-2',
+      ensayoId: trial.id,
+      fraganciaId: targetFrag.id,
+      instante: '2026-12-27T08:10',
+      orden: 2,
+      etapa: 'secado',
+      frase: 'A la mañana siguiente permanece un cedro limpio a ras de piel.',
+      gusto: 5,
+      estela: 'intima',
+      proyeccion: 'corta',
+      ultimaDeteccionHoras: 8.5,
+      createdAt: '2026-12-27T08:10:00.000Z',
+      updatedAt: '2026-12-27T08:10:00.000Z',
+    };
+
+    nextSnapshot.trials.push(trial);
+    nextSnapshot.observations.push(obsSalida, obsSecadoAlDiaSiguiente);
+
+    // Distinguir null (desconocido) de 0 (agotado) en frascos
+    nextSnapshot.bottles.push({
+      id: 'frasco-cero',
+      fraganciaId: targetFrag.id,
+      formato: 'Decant 5 ml',
+      cantidadMl: 0,
+      estado: 'agotado',
+      fechaAdquisicionTexto: '2026',
+      createdAt: '2026-12-26T00:00:00.000Z',
+      updatedAt: '2026-12-26T00:00:00.000Z',
+    });
+
+    await saveSnapshotTransactional('personal', nextSnapshot);
+
+    const draft: TrialDraft = {
+      key: targetFrag.id,
+      fraganciaId: targetFrag.id,
+      ensayoId: trial.id,
+      nombreNuevaFragancia: '',
+      marcaNuevaFragancia: '',
+      versionNuevaFragancia: '',
+      soporte: 'piel',
+      etapa: 'evolucion',
+      instante: '2026-12-27T01:00',
+      frase: 'Borrador pendiente asociado a Té del bosque',
+      clima: null,
+      aireAcondicionado: null,
+      ocasion: '',
+      gusto: null,
+      estela: null,
+      proyeccion: null,
+      ultimaDeteccionHoras: '',
+      updatedAt: '2026-12-27T01:00:00.000Z',
+    };
+    await saveDraftEntry('personal', draft);
+
+    const reloaded = await loadSnapshot('personal');
+    expect(reloaded.trials).toHaveLength(1);
+    expect(reloaded.observations).toHaveLength(2);
+    expect(reloaded.drafts.find((d) => d.key === targetFrag.id)?.frase).toContain(
+      'Té del bosque'
+    );
+
+    // Exportar y restaurar en almacén limpio conservando mismos IDs y distinción null vs 0
+    const exportedJson = JSON.stringify(reloaded);
+    await clearStoreData('personal');
+    expect((await loadSnapshot('personal')).fragrances).toHaveLength(0);
+
+    const parsedBackup = parseAndValidateBackupJson(exportedJson, 'personal');
+    await saveSnapshotTransactional('personal', parsedBackup);
+    const restored = await loadSnapshot('personal');
+
+    expect(restored.fragrances.map((f) => f.id)).toEqual(
+      reloaded.fragrances.map((f) => f.id)
+    );
+    expect(
+      restored.bottles.find((b) => b.id === 'frasco-cero')?.cantidadMl
+    ).toBe(0);
+    expect(
+      restored.bottles.find((b) => b.id !== 'frasco-cero')?.cantidadMl
+    ).toBeNull();
+  });
+
+  it('exporta guía de regalos sin filtraciones privadas, excluye compra_intencionada y retira desmarcados', () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      payload
+    );
+
+    const fragPoseidaConSecreto = nextSnapshot.fragrances[0]!; // tiene MARCADOR_PRIVADO_SECRETO_991
+    const fragDeseada = nextSnapshot.fragrances[1]!; // Té del bosque
+    const fragCompraIntencionada = nextSnapshot.fragrances[2]!; // compra_intencionada
+
+    const wishes: Wish[] = [
+      {
+        id: 'w-1',
+        fraganciaId: fragDeseada.id,
+        intencion: 'recibir_regalo',
+        prioridad: 'alta',
+        varianteSolicitada: 'Eau de Toilette · 50 ml',
+        estado: 'activo',
+        compartirEnRegalos: true,
+        confirmadoParaRegalo: true,
+        comentarioPublicoInvitado: 'Ideal en formato de 50 ml.',
+        enlaceHttpsOpcional: 'https://ejemplo.cl/te-del-bosque',
+        createdAt: '2026-12-27T00:00:00.000Z',
+        updatedAt: '2026-12-27T00:00:00.000Z',
+      },
+      {
+        id: 'w-2',
+        fraganciaId: fragPoseidaConSecreto.id,
+        intencion: 'recibir_regalo',
+        prioridad: 'media',
+        varianteSolicitada: 'Repuesto 100 ml',
+        estado: 'activo',
+        compartirEnRegalos: true,
+        confirmadoParaRegalo: true,
+        comentarioPublicoInvitado: 'Comentario público limpio sin notas internas.',
+        enlaceHttpsOpcional: 'http://inseguro-no-permitido.cl',
+        createdAt: '2026-12-27T00:00:00.000Z',
+        updatedAt: '2026-12-27T00:00:00.000Z',
+      },
+      {
+        id: 'w-3',
+        fraganciaId: fragCompraIntencionada.id,
+        intencion: 'recibir_regalo',
+        prioridad: 'alta',
+        varianteSolicitada: '100 ml',
+        estado: 'activo',
+        compartirEnRegalos: true,
+        confirmadoParaRegalo: true,
+        comentarioPublicoInvitado: 'No debe salir porque es compra_intencionada.',
+        enlaceHttpsOpcional: null,
+        createdAt: '2026-12-27T00:00:00.000Z',
+        updatedAt: '2026-12-27T00:00:00.000Z',
+      },
+    ];
+
+    const projection = buildPublicGiftProjection(
+      wishes,
+      nextSnapshot.fragrances
+    );
+    expect(projection).toHaveLength(2);
+    expect(
+      projection.some((p) => p.nombre === fragCompraIntencionada.nombre)
+    ).toBe(false);
+    // El vínculo http:// inseguro es descartado
+    expect(
+      projection.find((p) => p.nombre === fragPoseidaConSecreto.nombre)
+        ?.enlaceHttps
+    ).toBeNull();
+
+    const html = renderStandaloneGiftGuideHtml(projection);
+    expect(html).not.toContain('MARCADOR_PRIVADO_SECRETO_991');
+    expect(html).not.toContain('<script');
+    expect(html).toContain('Té del bosque');
+
+    // Al desmarcar deseo y exportar de nuevo, desaparece en la nueva copia
+    wishes[0]!.compartirEnRegalos = false;
+    const updatedHtml = renderStandaloneGiftGuideHtml(
+      buildPublicGiftProjection(wishes, nextSnapshot.fragrances)
+    );
+    expect(updatedHtml).not.toContain('Té del bosque');
+    expect(updatedHtml).not.toContain('MARCADOR_PRIVADO_SECRETO_991');
+  });
+
+  it('reporta error accionable ante rechazo simulado de almacenamiento sin escritura falsa', async () => {
+    setSimulatedStorageFailure(true);
+    const snap = createEmptySnapshot('personal');
+    await expect(saveSnapshotTransactional('personal', snap)).rejects.toThrow(
+      LocalStorageRejectedError
+    );
+  });
+
+  it('preserva orden cronológico por sub-orden en el mismo minuto y valida invariantes de aprendizaje/Atlas', () => {
+    const payload = validateProfileJsonString(SAMPLE_IMPORT_JSON);
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      payload
+    );
+    const f1 = nextSnapshot.fragrances[0]!;
+    const f2 = nextSnapshot.fragrances[1]!;
+    f2.ejesSensoriales = { frescor: 4, dulzor: 2 };
+
+    const trial: Trial = {
+      id: 'tr-same-min',
+      fraganciaId: f2.id,
+      fechaInicio: '2026-12-27T20:15',
+      zonaHoraria: 'America/Santiago',
+      soporte: 'papel',
+      clima: 'templado',
+      aireAcondicionado: null,
+      ocasion: null,
+      estado: 'cerrado',
+      createdAt: '2026-12-27T20:15:00.000Z',
+      updatedAt: '2026-12-27T20:15:00.000Z',
+    };
+    const obs1: Observation = {
+      id: 'o-1',
+      ensayoId: trial.id,
+      fraganciaId: f2.id,
+      instante: '2026-12-27T20:15',
+      orden: 1,
+      etapa: 'salida',
+      frase: 'Primera impresión en papel con té negro.',
+      gusto: 4,
+      estela: null,
+      proyeccion: null,
+      ultimaDeteccionHoras: null,
+      createdAt: '2026-12-27T20:15:00.000Z',
+      updatedAt: '2026-12-27T20:15:00.000Z',
+    };
+    const obs2: Observation = {
+      id: 'o-2',
+      ensayoId: trial.id,
+      fraganciaId: f2.id,
+      instante: '2026-12-27T20:15',
+      orden: 2,
+      etapa: 'secado',
+      frase: 'Secado de cedro limpio.',
+      gusto: 5,
+      estela: null,
+      proyeccion: null,
+      ultimaDeteccionHoras: 5,
+      createdAt: '2026-12-27T20:15:00.000Z',
+      updatedAt: '2026-12-27T20:15:00.000Z',
+    };
+
+    const summaries = buildFragranceSummaries(
+      [f1, f2],
+      [trial],
+      [obs1, obs2],
+      []
+    );
+    const s2 = summaries.find((s) => s.fragrance.id === f2.id)!;
+
+    // Al ordenar ascendente por instante + orden, Salida siempre precede a Secado
+    const asc = [...s2.observations].sort((a, b) => {
+      const cmp = a.instante.localeCompare(b.instante);
+      return cmp !== 0 ? cmp : a.orden - b.orden;
+    });
+    expect(asc[0]?.etapa).toBe('salida');
+    expect(asc[1]?.etapa).toBe('secado');
+
+    // Pregunta contextual cuando todas las pruebas fueron en papel
+    const prompt = buildContextualLearningQuestion(s2);
+    expect(prompt.pregunta).toContain('papel a la piel');
+
+    // Comparador detecta soportes distintos sin inventar causalidad
+    const cmpMatrix = buildComparisonMatrix(summaries);
+    expect(cmpMatrix.columns).toHaveLength(2);
+    expect(cmpMatrix.diferenciasObservadas).toContain('soportes distintos');
+
+    // Glosario vincula evidencia de Té
+    const teEntry = ATLAS_GLOSSARY.find((g) => g.id === 'te-hojas')!;
+    const linked = findAtlasLinkedFragrances(teEntry, summaries);
+    expect(linked.some((l) => l.fragrance.id === f2.id)).toBe(true);
+  });
+});
