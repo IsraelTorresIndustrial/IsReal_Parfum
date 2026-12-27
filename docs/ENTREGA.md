@@ -1,0 +1,11 @@
+# GitHub y Vercel
+Propuesta inicial para cuando el propietario decida publicar. Usar GitHub privado y Vercel con entorno de demostración. El acceso al repositorio no controla quién puede visitar la aplicación desplegada.
+
+1. Antes de preparar commits revisar git status --short, git remote -v y git ls-files private. En un proyecto nuevo inicializar Git si aún no existe. Comprobar git check-ignore -v private/contexto/perfil_olfativo.json. Si algún fichero privado ya está rastreado, detener su publicación y revisar historial. Un ignore no elimina archivos rastreados.
+2. Revisar los cambios por archivo. Conservar .agents/skills, AGENTS.md, design, docs, fixtures, scripts, el código y el lockfile. Excluir credenciales, capturas privadas y exportaciones. Hacer un commit local de base y trabajar en rama feat/laboratorio. Revisar git diff --cached --stat y el contenido staged antes de confirmar.
+3. Tras autorización conectar el repositorio GitHub. En un clon limpio ejecutar node scripts/check.mjs, npm ci, las pruebas implementadas y npm run build. Configurar verificación en pull requests con lectura mínima de contenido, sin secretos de producción. Revisar PR antes de fusionar.
+4. En Vercel importar el repositorio autorizado y configurar la raíz donde esté package.json. Comprobar framework, versión de Node, rama de producción y variables de entorno. Revisar la configuración de acceso antes del primer despliegue. Mantener los datos de demostración incluso si se activa protección de acceso. La aplicación inicial funciona sin llaves externas.
+5. Usar preview de rama para revisión móvil y escritorio. Revisar red, archivos públicos y rutas con sesión limpia. Hacer una prueba de restauración con datos sintéticos. Tras autorización, fusionar a la rama de producción configurada, comprobar versión y validar el sitio.
+6. Si hay regresión, volver al despliegue estable o revertir el cambio mediante un PR. No ejecutar migraciones destructivas para revertir la interfaz. Conservar respaldos y probar compatibilidad del esquema anterior.
+
+Si en el futuro se elige Supabase u otro backend, mantén el adaptador local hasta verificar migración, autenticación, aislamiento por propietario y recuperación. Mantén claves privilegiadas exclusivamente en servidor. La protección de enlaces de preview no sustituye autorización de datos por usuario.

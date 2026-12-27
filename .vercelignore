@@ -1,0 +1,16 @@
+/private/
+.env*
+!.env.example
+node_modules/
+.next/
+.vercel/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.zip
+.DS_Store
+
+.agents/

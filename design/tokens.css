@@ -1,0 +1,19 @@
+@import "./brand/03_Web/palette.css";
+:root{
+ color-scheme:dark;
+ --surface:var(--isreal-obsidian);
+ --raised:var(--isreal-midnight);
+ --ink:var(--isreal-ivory);
+ --secondary:#b1bbb9;
+ --selected:var(--isreal-botanical);
+ --accent:var(--isreal-gold);
+ --rule:rgb(232 227 216 / .17);
+ --display:"Cormorant Garamond",Georgia,serif;
+ --body:Inter,system-ui,sans-serif;
+ --gutter:clamp(1rem,4vw,4.5rem);
+ --title:clamp(2.25rem,5vw,4.75rem);
+ --radius:12px;
+ --speed:180ms;
+}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){:root{--speed:0ms}html{scroll-behavior:auto}}
