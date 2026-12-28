@@ -180,6 +180,39 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
   const [lastError, setLastError] = useState<string | null>(null);
   const [simulatedFailure, setSimulatedFailureState] = useState(false);
 
+  const loadAndSyncPersonalStore = useCallback(async (): Promise<{
+    snapshot: LabSnapshot;
+    syncedFromLocalFile: boolean;
+  }> => {
+    let loadedPersonal = await loadSnapshot('personal');
+    let syncedFromLocalFile = false;
+    try {
+      const resp = await fetch('/api/local-profile', {
+        cache: 'no-store',
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          available?: boolean;
+          rawJson?: string | null;
+        };
+        if (data.available && data.rawJson) {
+          const payload = validateProfileJsonString(data.rawJson);
+          const { nextSnapshot } = applyValidatedImportToSnapshot(
+            loadedPersonal,
+            payload,
+            'perfil_olfativo_json'
+          );
+          await saveSnapshotTransactional('personal', nextSnapshot);
+          loadedPersonal = nextSnapshot;
+          syncedFromLocalFile = true;
+        }
+      }
+    } catch {
+      // Si el endpoint local no está disponible, conservamos lo almacenado en IndexedDB
+    }
+    return { snapshot: loadedPersonal, syncedFromLocalFile };
+  }, []);
+
   useEffect(() => {
     let active = true;
     const init = async () => {
@@ -189,14 +222,13 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
             ? new URLSearchParams(window.location.search)
             : null;
         const forceDemo = params?.get('modo') === 'demo';
-        const forcePersonal = params?.get('modo') === 'personal';
 
         if (params?.get('qa_storage_fail') === '1') {
           setSimulatedStorageFailure(true);
           setSimulatedFailureState(true);
         }
 
-        // Modo demo explícito para pruebas sintéticas o capturas sin datos privados
+        // Modo demo SOLO si se solicita explícitamente en la URL (?modo=demo)
         if (forceDemo) {
           const payload = validateProfileJsonString(
             JSON.stringify(demoExploracionFixture)
@@ -214,52 +246,32 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        let initialMode: StoreMode = 'personal';
-        if (typeof window !== 'undefined' && !forcePersonal) {
-          const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
-          if (saved === 'demo') {
-            initialMode = 'demo';
-          }
-        }
+        // Siempre priorizar y sincronizar el perfil real local del propietario
+        const { snapshot: syncedPersonal, syncedFromLocalFile } =
+          await loadAndSyncPersonalStore();
+        if (!active) return;
 
-        // Si existe perfil local privado en el servidor local, sincronizarlo automáticamente en el almacén personal
-        if (initialMode === 'personal' || forcePersonal) {
-          let loadedPersonal = await loadSnapshot('personal');
-          try {
-            const resp = await fetch('/api/local-profile', {
-              cache: 'no-store',
-            });
-            if (resp.ok) {
-              const data = (await resp.json()) as {
-                available?: boolean;
-                rawJson?: string | null;
-              };
-              if (data.available && data.rawJson) {
-                const payload = validateProfileJsonString(data.rawJson);
-                const { nextSnapshot } = applyValidatedImportToSnapshot(
-                  loadedPersonal,
-                  payload,
-                  'perfil_olfativo_json'
-                );
-                await saveSnapshotTransactional('personal', nextSnapshot);
-                loadedPersonal = nextSnapshot;
-                if (typeof window !== 'undefined') {
-                  window.localStorage.setItem(MODE_STORAGE_KEY, 'personal');
-                }
-              }
-            }
-          } catch {
-            // Si el endpoint no responde o no existe archivo local, conservamos el almacén actual
+        if (syncedFromLocalFile || syncedPersonal.fragrances.length > 0) {
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(MODE_STORAGE_KEY, 'personal');
           }
-          if (!active) return;
           setMode('personal');
-          setSnapshot(loadedPersonal);
+          setSnapshot(syncedPersonal);
           return;
         }
 
-        const loaded = await loadSnapshot(initialMode);
+        // Si no existe carpeta privada local (ej. despliegue remoto sin private/), respetar modo guardado
+        let fallbackMode: StoreMode = 'personal';
+        if (typeof window !== 'undefined') {
+          const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
+          if (saved === 'demo') fallbackMode = 'demo';
+        }
+        const loaded =
+          fallbackMode === 'personal'
+            ? syncedPersonal
+            : await loadSnapshot('demo');
         if (!active) return;
-        setMode(initialMode);
+        setMode(fallbackMode);
         setSnapshot(loaded);
       } catch (err) {
         if (!active) return;
@@ -276,7 +288,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAndSyncPersonalStore]);
 
   const toggleSimulatedFailure = useCallback((enabled: boolean) => {
     setSimulatedStorageFailure(enabled);
@@ -307,15 +319,25 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const switchMode = useCallback(async (nextMode: StoreMode) => {
-    const loaded = await loadSnapshot(nextMode);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
-    }
-    setMode(nextMode);
-    setSnapshot(loaded);
-    setLastError(null);
-  }, []);
+  const switchMode = useCallback(
+    async (nextMode: StoreMode) => {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+      }
+      if (nextMode === 'personal') {
+        const { snapshot: synced } = await loadAndSyncPersonalStore();
+        setMode('personal');
+        setSnapshot(synced);
+        setLastError(null);
+        return;
+      }
+      const loaded = await loadSnapshot(nextMode);
+      setMode(nextMode);
+      setSnapshot(loaded);
+      setLastError(null);
+    },
+    [loadAndSyncPersonalStore]
+  );
 
   const activateDemoMode = useCallback(
     async (variant: 'minimal' | 'exploracion' = 'minimal') => {

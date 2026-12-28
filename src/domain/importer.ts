@@ -663,6 +663,19 @@ export function applyValidatedImportToSnapshot(
       changedUnedited = true;
     }
 
+    if (!existing.marca && item.marca && !edited.has('marca')) {
+      updated.marca = item.marca;
+      changedUnedited = true;
+    }
+    if (!existing.afinidadOrigen && item.afinidad) {
+      updated.afinidadOrigen = item.afinidad;
+      changedUnedited = true;
+    }
+    if (!existing.prioridadOrigen && item.prioridad) {
+      updated.prioridadOrigen = item.prioridad;
+      changedUnedited = true;
+    }
+
     if (existing.estadoOrigenRaw !== item.estadoRaw) {
       if (edited.has('estadoOrigen') || edited.has('propiedad')) {
         report.conflicts.push({
