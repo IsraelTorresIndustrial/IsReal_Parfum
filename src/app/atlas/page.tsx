@@ -43,7 +43,7 @@ export default function AtlasPage() {
   const scope: AtlasScopeFilter =
     rawScope && ['todos', 'poseidos', 'probados', 'deseos'].includes(rawScope)
       ? rawScope
-      : 'todos';
+      : 'poseidos';
 
   const [includeCandidates, setIncludeCandidates] = useState(true);
   const [glossaryQuery, setGlossaryQuery] = useState('');
@@ -66,7 +66,7 @@ export default function AtlasPage() {
     const params = new URLSearchParams();
     params.set('x', nextX);
     params.set('y', safeY);
-    if (nextScope !== 'todos') params.set('filtro', nextScope);
+    if (nextScope !== 'poseidos') params.set('filtro', nextScope);
     router.replace(`/atlas?${params.toString()}`, { scroll: false });
   };
 
@@ -107,15 +107,18 @@ export default function AtlasPage() {
       }
     }
 
+    const clusterStep = withCoords.length > 14 ? 1 : 0.75;
     const clusterMap = new Map<
       string,
       { key: string; x: number; y: number; items: FragranceDerivedSummary[] }
     >();
     for (const p of withCoords) {
-      // Agrupa puntos muy cercanos (redondeados a 0.5) para evitar superposición ilegible
-      const bx = Math.round(p.x * 2) / 2;
-      const by = Math.round(p.y * 2) / 2;
-      const key = `${bx}-${by}`;
+      // Acota primero al rango visual [1, 5] para que puntos extremos se agrupen en el mismo clúster sin solaparse
+      const clampedX = Math.max(1, Math.min(5, p.x));
+      const clampedY = Math.max(1, Math.min(5, p.y));
+      const bx = Math.round(clampedX / clusterStep) * clusterStep;
+      const by = Math.round(clampedY / clusterStep) * clusterStep;
+      const key = `${bx.toFixed(2)}-${by.toFixed(2)}`;
       const existing = clusterMap.get(key) ?? {
         key,
         x: bx,
@@ -355,85 +358,110 @@ export default function AtlasPage() {
 
                 {clusters.map((cluster) => {
                   const pctX =
-                    16 + ((Math.max(1, Math.min(5, cluster.x)) - 1) / 4) * 68;
+                    14 + ((Math.max(1, Math.min(5, cluster.x)) - 1) / 4) * 72;
                   const pctY =
-                    77 - ((Math.max(1, Math.min(5, cluster.y)) - 1) / 4) * 56;
+                    78 - ((Math.max(1, Math.min(5, cluster.y)) - 1) / 4) * 58;
+                  const compactDotMode = clusters.length > 9;
+                  const isSelected = selectedClusterKey === cluster.key;
+                  const hasOwned = cluster.items.some(
+                    (it) => it.fragrance.propiedad === 'confirmada'
+                  );
 
-                  if (cluster.items.length === 1) {
-                    const item = cluster.items[0]!;
-                    const isOwned = item.fragrance.propiedad === 'confirmada';
+                  if (compactDotMode || cluster.items.length > 1) {
+                    const size =
+                      cluster.items.length > 1
+                        ? Math.min(34, 24 + cluster.items.length * 2)
+                        : 18;
                     return (
-                      <Link
+                      <button
                         key={cluster.key}
-                        href={`/ficha/${encodeURIComponent(item.fragrance.id)}?from=${returnFromParam}`}
+                        type="button"
+                        onClick={() =>
+                          setSelectedClusterKey(isSelected ? null : cluster.key)
+                        }
                         style={{
                           position: 'absolute',
                           left: `${pctX}%`,
                           top: `${pctY}%`,
-                          transform: 'translate(-50%, -50%)',
+                          transform: `translate(-50%, -50%) scale(${isSelected ? 1.22 : 1})`,
+                          width: `${size}px`,
+                          height: `${size}px`,
+                          borderRadius: '999px',
+                          background: hasOwned
+                            ? 'var(--electric-1)'
+                            : 'var(--electric-2)',
+                          color: '#07101d',
+                          border: isSelected
+                            ? '2.5px solid var(--ink)'
+                            : '2px solid var(--surface)',
+                          boxShadow: isSelected
+                            ? '0 0 0 4px rgba(0, 200, 150, 0.28)'
+                            : '0 4px 12px rgba(0, 0, 0, 0.18)',
+                          fontWeight: 700,
+                          fontSize: '11px',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          padding: '5px 10px',
-                          borderRadius: '999px',
-                          background: isOwned
-                            ? 'var(--btn-botanical-bg)'
-                            : 'var(--raised-strong)',
-                          border: `1.5px solid ${isOwned ? 'var(--electric-1)' : 'var(--electric-2)'}`,
-                          fontSize: '11.5px',
-                          fontWeight: 600,
-                          maxWidth: '145px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          color: 'var(--ink)',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          zIndex: isSelected ? 10 : 2,
+                          transition: 'transform 160ms ease',
                         }}
-                        title={`${item.fragrance.nombre} (${xInfo.titulo}: ${cluster.x}, ${yInfo.titulo}: ${cluster.y})`}
+                        title={`${cluster.items.map((i) => i.fragrance.nombre).join(', ')} (${xInfo.titulo}: ${cluster.x}, ${yInfo.titulo}: ${cluster.y})`}
+                        aria-label={`${cluster.items.length} ${cluster.items.length === 1 ? 'perfume' : 'perfumes'}: ${cluster.items.map((i) => i.fragrance.nombre).join(', ')}`}
+                        aria-expanded={isSelected}
                       >
-                        {item.fragrance.nombre}
-                      </Link>
+                        {cluster.items.length > 1 ? cluster.items.length : ''}
+                      </button>
                     );
                   }
 
+                  const item = cluster.items[0]!;
+                  const isOwned = item.fragrance.propiedad === 'confirmada';
                   return (
-                    <button
+                    <Link
                       key={cluster.key}
-                      type="button"
-                      onClick={() =>
-                        setSelectedClusterKey(
-                          selectedClusterKey === cluster.key
-                            ? null
-                            : cluster.key
-                        )
-                      }
+                      href={`/ficha/${encodeURIComponent(item.fragrance.id)}?from=${returnFromParam}`}
                       style={{
                         position: 'absolute',
                         left: `${pctX}%`,
                         top: `${pctY}%`,
                         transform: 'translate(-50%, -50%)',
-                        padding: '5px 11px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '4px 9px',
                         borderRadius: '999px',
-                        background: 'var(--btn-primary-bg)',
-                        color: 'var(--btn-primary-ink)',
-                        border: 'none',
-                        fontWeight: 700,
-                        fontSize: '11.5px',
-                        cursor: 'pointer',
+                        background: isOwned
+                          ? 'var(--btn-botanical-bg)'
+                          : 'var(--raised-strong)',
+                        border: `1.5px solid ${isOwned ? 'var(--electric-1)' : 'var(--electric-2)'}`,
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        maxWidth: '132px',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        color: 'var(--ink)',
                       }}
-                      aria-expanded={selectedClusterKey === cluster.key}
+                      title={`${item.fragrance.nombre} (${xInfo.titulo}: ${cluster.x}, ${yInfo.titulo}: ${cluster.y})`}
                     >
-                      {cluster.items.length} perfumes
-                    </button>
+                      {item.fragrance.nombre}
+                    </Link>
                   );
                 })}
               </div>
 
+              <p className="ir-meta" style={{ fontSize: '12px', marginTop: '8px' }}>
+                Verde = En mi colección · Azul = Probado/candidato. Toca
+                cualquier punto o número para desplegar los perfumes de esa zona.
+              </p>
+
               {selectedClusterKey && (
                 <div
                   className="ir-card ir-stack-2"
-                  style={{ marginTop: '12px', padding: '16px' }}
+                  style={{ marginTop: '10px', padding: '14px' }}
                 >
                   <p className="ir-label">
-                    Perfumes cercanos en ({selectedClusterKey}):
+                    Perfumes en esta coordenada:
                   </p>
                   <div className="ir-row">
                     {clusters
@@ -443,6 +471,7 @@ export default function AtlasPage() {
                           key={it.fragrance.id}
                           href={`/ficha/${encodeURIComponent(it.fragrance.id)}?from=${returnFromParam}`}
                           className="ir-btn ir-btn-secondary"
+                          style={{ minHeight: '36px', fontSize: '13px', padding: '5px 12px' }}
                         >
                           {it.fragrance.nombre} →
                         </Link>

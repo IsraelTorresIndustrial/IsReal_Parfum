@@ -221,23 +221,11 @@ export default function ProximosPerfumesPage() {
   const anchorForCompare = ownedFragrances[0]?.fragrance.id ?? '';
 
   return (
-    <div className="ir-stack-8">
-      {/* Cabecera: Próximos Perfumes */}
-      <header className="ir-plinth ir-stack-4 ir-animate-in">
-        <div className="ir-row-between">
-          <span className="ir-eyebrow">
-            <Sparkle size={16} weight="duotone" aria-hidden="true" />
-            IsReal Parfum · Hoja de ruta olfativa
-          </span>
-          {snapshot.meta.fechaCorteOrigen && (
-            <span className="ir-badge tabular">
-              Actualizado al {snapshot.meta.fechaCorteOrigen}
-            </span>
-          )}
-        </div>
-
-        <div className="ir-row-between" style={{ gap: '12px' }}>
-          <h1 className="ir-display-xl">Próximos Perfumes</h1>
+    <div className={activeView === 'lista' ? 'ir-stack-4' : 'ir-stack-8'}>
+      {/* Cabecera: ultra-compacta en Lista perfumería para mostrar 4–5 perfumes al tiro en celular */}
+      {activeView === 'lista' ? (
+        <header className="ir-row-between ir-animate-in" style={{ gap: '10px' }}>
+          <h1 className="ir-display-lg">Próximos Perfumes</h1>
           <div
             className="ir-segmented"
             role="group"
@@ -246,77 +234,115 @@ export default function ProximosPerfumesPage() {
             <button
               type="button"
               className="ir-segmented-btn"
-              aria-pressed={activeView === 'lista'}
+              aria-pressed={true}
               onClick={() => setManualView('lista')}
             >
-              <ListBullets size={17} weight="bold" aria-hidden="true" />
+              <ListBullets size={16} weight="bold" aria-hidden="true" />
               Lista perfumería
             </button>
             <button
               type="button"
               className="ir-segmented-btn"
-              aria-pressed={activeView === 'completa'}
+              aria-pressed={false}
               onClick={() => setManualView('completa')}
             >
-              <SquaresFour size={17} weight="duotone" aria-hidden="true" />
+              <SquaresFour size={16} weight="duotone" aria-hidden="true" />
               Vista completa
             </button>
           </div>
-        </div>
-
-        {activeView === 'completa' && (
-          <>
-            <p
-              style={{
-                color: 'var(--secondary)',
-                maxWidth: '68ch',
-                fontSize: '16px',
-              }}
-            >
-              Tus prioridades reales de compra, los roles que faltan por
-              completar en tu colección y las muestras pendientes para explorar
-              con criterio — con acceso rápido para compartir si alguien quiere
-              regalarte sin duplicar.
-            </p>
-
-            {prefs?.presupuesto && (
-              <p className="ir-meta" style={{ fontSize: '13.5px' }}>
-                <strong style={{ color: 'var(--ink)' }}>
-                  Criterio personal:
-                </strong>{' '}
-                {prefs.presupuesto}
-              </p>
+        </header>
+      ) : (
+        <header className="ir-plinth ir-stack-4 ir-animate-in">
+          <div className="ir-row-between">
+            <span className="ir-eyebrow">
+              <Sparkle size={16} weight="duotone" aria-hidden="true" />
+              IsReal Parfum · Hoja de ruta olfativa
+            </span>
+            {snapshot.meta.fechaCorteOrigen && (
+              <span className="ir-badge tabular">
+                Actualizado al {snapshot.meta.fechaCorteOrigen}
+              </span>
             )}
+          </div>
 
-            <div className="ir-row">
+          <div className="ir-row-between" style={{ gap: '12px' }}>
+            <h1 className="ir-display-xl">Próximos Perfumes</h1>
+            <div
+              className="ir-segmented"
+              role="group"
+              aria-label="Modo de visualización"
+            >
               <button
                 type="button"
-                className="ir-btn ir-btn-primary"
-                onClick={handleDownloadHtml}
+                className="ir-segmented-btn"
+                aria-pressed={false}
+                onClick={() => setManualView('lista')}
               >
-                <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
-                Compartir como guía de regalo (HTML)
+                <ListBullets size={17} weight="bold" aria-hidden="true" />
+                Lista perfumería
               </button>
               <button
                 type="button"
-                className="ir-btn ir-btn-botanical"
-                onClick={handleCopyGiftPrompt}
+                className="ir-segmented-btn"
+                aria-pressed={true}
+                onClick={() => setManualView('completa')}
               >
-                <Copy size={19} weight="duotone" aria-hidden="true" />
-                {promptCopied
-                  ? 'Prompt de regalo copiado'
-                  : 'Copiar prompt para regalar (IA)'}
+                <SquaresFour size={17} weight="duotone" aria-hidden="true" />
+                Vista completa
               </button>
             </div>
-          </>
-        )}
-
-        {feedback && (
-          <div className="ir-alert ir-alert-success" role="status">
-            {feedback}
           </div>
-        )}
-      </header>
+
+          <p
+            style={{
+              color: 'var(--secondary)',
+              maxWidth: '68ch',
+              fontSize: '16px',
+            }}
+          >
+            Tus prioridades reales de compra, los roles que faltan por completar
+            en tu colección y las muestras pendientes para explorar con criterio
+            — con acceso rápido para compartir si alguien quiere regalarte sin
+            duplicar.
+          </p>
+
+          {prefs?.presupuesto && (
+            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+              <strong style={{ color: 'var(--ink)' }}>
+                Criterio personal:
+              </strong>{' '}
+              {prefs.presupuesto}
+            </p>
+          )}
+
+          <div className="ir-row">
+            <button
+              type="button"
+              className="ir-btn ir-btn-primary"
+              onClick={handleDownloadHtml}
+            >
+              <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
+              Compartir como guía de regalo (HTML)
+            </button>
+            <button
+              type="button"
+              className="ir-btn ir-btn-botanical"
+              onClick={handleCopyGiftPrompt}
+            >
+              <Copy size={19} weight="duotone" aria-hidden="true" />
+              {promptCopied
+                ? 'Prompt de regalo copiado'
+                : 'Copiar prompt para regalar (IA)'}
+            </button>
+          </div>
+
+          {feedback && (
+            <div className="ir-alert ir-alert-success" role="status">
+              {feedback}
+            </div>
+          )}
+        </header>
+      )}
 
       {activeView === 'lista' ? (
         <PerfumeryQuickList

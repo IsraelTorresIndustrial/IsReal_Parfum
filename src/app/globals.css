@@ -618,6 +618,11 @@ select {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
   gap: 18px;
+  align-items: stretch;
+}
+
+.ir-grid-cards > .ir-card {
+  height: 100%;
 }
 
 .ir-grid-cards-sm {
@@ -646,15 +651,31 @@ select {
     overflow-x: auto;
     padding-bottom: 4px;
     margin-inline: -4px;
-    padding-inline: 4px;
+    padding-inline: 4px 28px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 88%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 88%,
+      transparent 100%
+    );
   }
   .ir-scroll-strip::-webkit-scrollbar {
     display: none;
   }
   .ir-scroll-strip > * {
     flex-shrink: 0;
+  }
+
+  .ir-hide-mobile {
+    display: none !important;
   }
 }
 

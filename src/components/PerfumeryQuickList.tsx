@@ -9,7 +9,6 @@ import {
   Check,
   Copy,
   MagnifyingGlass,
-  Storefront,
   X,
 } from '@phosphor-icons/react';
 import {
@@ -150,48 +149,38 @@ export function PerfumeryQuickList({
     id: StorePresetId;
     label: string;
     count: number;
-    hint: string;
   }> = [
     {
       id: 'preguntar_hoy',
       label: 'Preguntar hoy',
       count: buckets.preguntar_hoy.length,
-      hint: 'Prioridades para validar en piel + muestras de bosque para pedir en mesón.',
     },
     {
       id: 'probar_en_piel',
-      label: 'Probar en piel',
+      label: 'En piel',
       count: buckets.probar_en_piel.length,
-      hint: 'Tus prioridades #1 y #2 pendientes de comprobar duración y secado en piel.',
     },
     {
       id: 'bosque_decants',
-      label: 'Bosque / Muestras',
+      label: 'Bosque',
       count: buckets.bosque_decants.length,
-      hint: 'Amaderados para pedir en secante o decant (no comprar a ciegas).',
     },
     {
       id: 'verano_mira',
-      label: 'Verano / En la mira',
+      label: 'Verano',
       count: buckets.verano_mira.length,
-      hint: 'Candidatos frescos y de verano con afinidad muy alta (8,5+/10).',
     },
     {
       id: 'ya_tengo',
-      label: 'Ya los tengo',
+      label: 'Ya tengo',
       count: buckets.ya_tengo.length,
-      hint: 'Tu estantería actual para verificar en 1 segundo que no repites.',
     },
     {
       id: 'evitar',
-      label: 'Evitar / No',
+      label: 'Evitar',
       count: buckets.evitar.length,
-      hint: 'Perfumes descartados por tu nariz; útiles si un vendedor te los ofrece.',
     },
   ];
-
-  const currentHint =
-    presetMeta.find((p) => p.id === preset)?.hint ?? '';
 
   const handleCopyFiltered = () => {
     const header =
@@ -214,67 +203,70 @@ export function PerfumeryQuickList({
 
   return (
     <section
-      className="ir-stack-4 ir-animate-in"
+      className="ir-stack-3 ir-animate-in"
       aria-label="Lista rápida para perfumería"
     >
-      {/* Panel compacto de filtros de una mano */}
-      <div className="ir-card ir-stack-3" style={{ padding: '16px' }}>
-        <div className="ir-row-between" style={{ gap: '8px' }}>
-          <span className="ir-eyebrow">
-            <Storefront size={16} weight="duotone" aria-hidden="true" />
-            Modo Perfumería · Consulta rápida
-          </span>
+      {/* Panel ultra-compacto de una mano (deja 4-5 nombres visibles sin scrollear) */}
+      <div className="ir-card ir-stack-2" style={{ padding: '12px 14px' }}>
+        {/* Fila 1: Buscador rápido + Botón Copiar en la misma línea */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            <span className="ir-search-icon" aria-hidden="true">
+              <MagnifyingGlass size={16} weight="duotone" />
+            </span>
+            <label htmlFor="store-quick-search" className="sr-only">
+              Buscar perfume rápido en tienda
+            </label>
+            <input
+              id="store-quick-search"
+              type="search"
+              className="ir-search-input"
+              style={{ minHeight: '38px', fontSize: '14px' }}
+              placeholder="Filtrar perfume..."
+              value={quickQuery}
+              onChange={(e) => setQuickQuery(e.target.value)}
+              autoComplete="off"
+            />
+            {quickQuery.length > 0 && (
+              <button
+                type="button"
+                className="ir-search-clear"
+                onClick={() => setQuickQuery('')}
+                aria-label="Limpiar búsqueda rápida"
+              >
+                <X size={14} weight="bold" />
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
             className="ir-btn ir-btn-botanical"
-            style={{ minHeight: '36px', padding: '5px 12px', fontSize: '12.5px' }}
+            style={{
+              minHeight: '38px',
+              padding: '5px 12px',
+              fontSize: '12.5px',
+              flexShrink: 0,
+            }}
             onClick={handleCopyFiltered}
             disabled={filteredList.length === 0}
+            title="Copiar lista visible para enviar por WhatsApp o preguntar en tienda"
           >
             {copiedList ? (
               <>
                 <Check size={15} weight="bold" aria-hidden="true" />
-                Lista copiada
+                Copiada
               </>
             ) : (
               <>
                 <Copy size={15} weight="duotone" aria-hidden="true" />
-                Copiar lista ({filteredList.length})
+                Copiar ({filteredList.length})
               </>
             )}
           </button>
         </div>
 
-        {/* Buscador rápido instantáneo */}
-        <div style={{ position: 'relative' }}>
-          <span className="ir-search-icon" aria-hidden="true">
-            <MagnifyingGlass size={17} weight="duotone" />
-          </span>
-          <label htmlFor="store-quick-search" className="sr-only">
-            Buscar perfume rápido en tienda
-          </label>
-          <input
-            id="store-quick-search"
-            type="search"
-            className="ir-search-input"
-            placeholder="Filtrar nombre, marca o nota..."
-            value={quickQuery}
-            onChange={(e) => setQuickQuery(e.target.value)}
-            autoComplete="off"
-          />
-          {quickQuery.length > 0 && (
-            <button
-              type="button"
-              className="ir-search-clear"
-              onClick={() => setQuickQuery('')}
-              aria-label="Limpiar búsqueda rápida"
-            >
-              <X size={15} weight="bold" />
-            </button>
-          )}
-        </div>
-
-        {/* Contexto en tienda (1 toque, deslizable en móvil) */}
+        {/* Fila 2: Contexto en tienda (1 toque, deslizable con fade en móvil) */}
         <div
           className="ir-scroll-strip"
           role="group"
@@ -285,7 +277,7 @@ export function PerfumeryQuickList({
               key={p.id}
               type="button"
               className="ir-chip"
-              style={{ minHeight: '38px', fontSize: '13px', padding: '5px 12px' }}
+              style={{ minHeight: '34px', fontSize: '12.5px', padding: '4px 11px' }}
               aria-pressed={preset === p.id}
               onClick={() => {
                 setPreset(p.id);
@@ -301,7 +293,7 @@ export function PerfumeryQuickList({
           ))}
         </div>
 
-        {/* Filtro secundario por tipo olfativo */}
+        {/* Fila 3: Filtro por tipo olfativo */}
         <div
           className="ir-scroll-strip"
           role="group"
@@ -310,11 +302,11 @@ export function PerfumeryQuickList({
           <button
             type="button"
             className="ir-chip"
-            style={{ minHeight: '32px', fontSize: '12px', padding: '3px 10px' }}
+            style={{ minHeight: '30px', fontSize: '11.5px', padding: '3px 9px' }}
             aria-pressed={typeFilter === 'todos'}
             onClick={() => setTypeFilter('todos')}
           >
-            Todos los tipos
+            Todos
           </button>
           {PERFUME_TYPES.map((t) => {
             const cnt = activeList.filter((it) => it.tipos.includes(t.id)).length;
@@ -325,9 +317,9 @@ export function PerfumeryQuickList({
                 type="button"
                 className="ir-chip"
                 style={{
-                  minHeight: '32px',
-                  fontSize: '12px',
-                  padding: '3px 10px',
+                  minHeight: '30px',
+                  fontSize: '11.5px',
+                  padding: '3px 9px',
                 }}
                 aria-pressed={typeFilter === t.id}
                 onClick={() => setTypeFilter(t.id)}
@@ -346,10 +338,6 @@ export function PerfumeryQuickList({
             );
           })}
         </div>
-
-        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
-          {currentHint} Toca cualquier nombre para ver notas, alerta o pirámide.
-        </p>
       </div>
 
       {/* Lista compacta de nombres (alta densidad legible en celular) */}

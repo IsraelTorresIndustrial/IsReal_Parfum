@@ -221,10 +221,10 @@ export default function ColeccionPage() {
   );
 
   return (
-    <div className="ir-stack-6">
+    <div className="ir-stack-4">
       <header className="ir-row-between">
         <div>
-          <span className="ir-eyebrow">Estantería personal</span>
+          <span className="ir-eyebrow ir-hide-mobile">Estantería personal</span>
           <h1 className="ir-display-lg">
             {propiedad === 'mios'
               ? 'Mis perfumes'
@@ -233,7 +233,7 @@ export default function ColeccionPage() {
                 : 'Archivo olfativo completo'}
           </h1>
         </div>
-        <div className="ir-row">
+        <div className="ir-row ir-hide-mobile">
           <Link href="/deseos" className="ir-btn ir-btn-secondary">
             <Sparkle size={18} weight="duotone" aria-hidden="true" />
             Próximos Perfumes
@@ -245,11 +245,24 @@ export default function ColeccionPage() {
         </div>
       </header>
 
-      <section className="ir-card ir-stack-4" aria-label="Filtros de colección">
+      <section
+        className="ir-card ir-stack-3"
+        style={{ padding: '14px 16px' }}
+        aria-label="Filtros de colección"
+      >
         {/* Nivel 1: Ámbito (Mis perfumes por defecto) + Orden */}
-        <div className="ir-row-between">
-          <div className="ir-row" role="group" aria-label="Ámbito de colección">
-            <FunnelSimple size={18} weight="duotone" color="var(--accent)" />
+        <div className="ir-row-between" style={{ gap: '10px' }}>
+          <div
+            className="ir-scroll-strip"
+            role="group"
+            aria-label="Ámbito de colección"
+          >
+            <FunnelSimple
+              size={18}
+              weight="duotone"
+              color="var(--accent)"
+              className="ir-hide-mobile"
+            />
             <button
               type="button"
               className="ir-chip"

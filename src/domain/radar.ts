@@ -220,10 +220,10 @@ export const MATRIX_ACCORDS: MatrixAccordDef[] = [
   { key: 'dulce', label: 'Dulce', color: '#EA580C' },
   { key: 'cremoso', label: 'Cremoso', color: '#D97706' },
   { key: 'madera', label: 'Madera', color: '#0F766E' },
-  { key: 'musgo_tierra', label: 'Musgo / Tierra', color: '#15803D' },
+  { key: 'musgo_tierra', label: 'Musgo·Tierra', color: '#15803D' },
   { key: 'especias', label: 'Especias', color: '#4F6DFF' },
   { key: 'floral', label: 'Floral', color: '#6366F1' },
-  { key: 'resinas_cuero', label: 'Resinas / Cuero', color: '#9333EA' },
+  { key: 'resinas_cuero', label: 'Resinas·Cuero', color: '#9333EA' },
 ];
 
 export interface ProfileSimilarityResult {

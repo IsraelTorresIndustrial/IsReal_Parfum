@@ -128,6 +128,8 @@
   - **Modo automático en móvil (`src/app/deseos/page.tsx`, `src/app/coleccion/page.tsx`)**: mediante `useSyncExternalStore` sobre `matchMedia('(max-width: 768px)')`, en teléfonos **Próximos Perfumes** abre directo en *Lista perfumería* y **Mi Colección** ofrece vista *Lista* por defecto, ambos alternables en 1 toque hacia *Vista completa / Tarjetas* tanto en móvil como en escritorio.
   - **Purgado de registros antiguos y exclusión de solo-referencias (`src/context/LabContext.tsx`, `src/domain/radar.ts`)**: reconstrucción limpia desde el perfil local al sincronizar (evitando restos ficticios en IndexedDB) y clasificación explícita `prioridad: "referencia"` para mantener referencias conceptuales fuera de *Próximos Perfumes*.
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`, `DEMO_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
+- **Autoauditoría visual y responsiva (`390×844` y `1440×900`, Día y Noche)**:
+  - Compactación móvil de *Lista perfumería* y *Mi Colección* (pasando de `1` a `4+` filas visibles sin scroll en `390×844`), desvanecido lateral (`mask-image`) en las tiras deslizables de filtros, alineación de una sola línea en la matriz de 11 acordes (`Musgo·Tierra` / `Resinas·Cuero`), alturas uniformes en tarjetas de escritorio y corrección del mapa 2D del Atlas (`Mis perfumes` por defecto, botón `Todos` corregido y clústeres interactivos acotados a `[1, 5]` sin solapamiento de etiquetas). `0` errores de consola y `0` desbordes horizontales.
 
 
 
