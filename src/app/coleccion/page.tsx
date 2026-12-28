@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowsLeftRight,
   FunnelSimple,
   SortAscending,
+  Sparkle,
   X,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
@@ -17,37 +18,29 @@ import {
   type CollectionPropertyFilter,
   type CollectionSort,
 } from '../../domain/search';
+import {
+  getPerfumeTypeDef,
+  PERFUME_TYPES,
+  type TipoPerfumeId,
+} from '../../domain/radar';
 import { OwnershipAndExperienceBadges } from '../../components/StatusBadges';
 
 const VALID_PROPS: CollectionPropertyFilter[] = [
+  'mios',
+  'sin_frasco',
   'todos',
   'poseidos',
-  'sin_frasco',
   'por_confirmar',
 ];
 
+const VALID_TYPES = new Set<string>(PERFUME_TYPES.map((t) => t.id));
+
 const FACET_OPTIONS: Array<{ id: CollectionFacet; label: string }> = [
   { id: 'favoritos', label: 'Favoritos / alta afinidad' },
-  { id: 'probados', label: 'Probados' },
-  { id: 'por_explorar', label: 'Por explorar' },
-  { id: 'deseos', label: 'En guía de regalos' },
-  { id: 'revision_pendiente', label: 'Por confirmar' },
+  { id: 'probados', label: 'Con experiencia' },
+  { id: 'deseos', label: 'En Próximos Perfumes' },
   { id: 'incluir_sugerencias', label: 'Incluir candidatos históricos' },
 ];
-
-function pickAuraClass(seed: string): string {
-  const s = seed.toLowerCase();
-  if (s.includes('blue') || s.includes('oceano') || s.includes('ice') || s.includes('lluvia') || s.includes('sorrento')) {
-    return 'ir-aura-fresh';
-  }
-  if (s.includes('brun') || s.includes('teriaq') || s.includes('elixir') || s.includes('monaco') || s.includes('ambar')) {
-    return 'ir-aura-amber';
-  }
-  if (s.includes('dreamscape') || s.includes('conquer') || s.includes('iris') || s.includes('nocturn')) {
-    return 'ir-aura-prism';
-  }
-  return 'ir-aura-wood';
-}
 
 export default function ColeccionPage() {
   const { hydrated, summaries } = useLab();
@@ -55,23 +48,40 @@ export default function ColeccionPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const rawProp = searchParams.get('prop') as CollectionPropertyFilter | null;
-  const propiedad: CollectionPropertyFilter =
-    rawProp && VALID_PROPS.includes(rawProp) ? rawProp : 'todos';
-
-  const rawFacets = (searchParams.get('facets') ?? '')
-    .split(',')
-    .filter(Boolean) as CollectionFacet[];
-  const validFacetSet = new Set(FACET_OPTIONS.map((f) => f.id));
-  const facets = rawFacets.filter((f) => validFacetSet.has(f));
-
-  const sort: CollectionSort =
-    searchParams.get('sort') === 'alfabetico' ? 'alfabetico' : 'reciente';
   const query = searchParams.get('q') ?? '';
+  const rawProp = searchParams.get('prop') as CollectionPropertyFilter | null;
+
+  // Por defecto muestra SOLO "Mis perfumes" salvo que el usuario busque desde cabecera o cambie pestaña
+  const propiedad: CollectionPropertyFilter =
+    rawProp && VALID_PROPS.includes(rawProp)
+      ? rawProp
+      : query.trim().length > 0
+        ? 'todos'
+        : 'mios';
+
+  const rawTipos = (searchParams.get('tipos') ?? '')
+    .split(',')
+    .filter((t): t is TipoPerfumeId => VALID_TYPES.has(t));
+
+  const validFacetSet = new Set(FACET_OPTIONS.map((f) => f.id));
+  const facets = (searchParams.get('facets') ?? '')
+    .split(',')
+    .filter((f): f is CollectionFacet =>
+      validFacetSet.has(f as CollectionFacet)
+    );
+
+  const rawSort = searchParams.get('sort');
+  const sort: CollectionSort =
+    rawSort === 'alfabetico'
+      ? 'alfabetico'
+      : rawSort === 'reciente'
+        ? 'reciente'
+        : 'afinidad';
 
   const filters: CollectionFilterState = {
     query,
     propiedad,
+    tipos: rawTipos,
     facets,
     sort,
   };
@@ -101,11 +111,20 @@ export default function ColeccionPage() {
     const merged: CollectionFilterState = { ...filters, ...next };
     const params = new URLSearchParams();
     if (merged.query.trim()) params.set('q', merged.query);
-    if (merged.propiedad !== 'todos') params.set('prop', merged.propiedad);
+    if (merged.propiedad !== 'mios') params.set('prop', merged.propiedad);
+    if (merged.tipos.length > 0) params.set('tipos', merged.tipos.join(','));
     if (merged.facets.length > 0) params.set('facets', merged.facets.join(','));
-    if (merged.sort !== 'reciente') params.set('sort', merged.sort);
+    if (merged.sort !== 'afinidad') params.set('sort', merged.sort);
     const qs = params.toString();
     router.replace(qs ? `/coleccion?${qs}` : '/coleccion', { scroll: false });
+  };
+
+  const toggleTipo = (tipo: TipoPerfumeId) => {
+    const exists = rawTipos.includes(tipo);
+    const nextTipos = exists
+      ? rawTipos.filter((t) => t !== tipo)
+      : [...rawTipos, tipo];
+    updateParams({ tipos: nextTipos });
   };
 
   const toggleFacet = (facet: CollectionFacet) => {
@@ -120,8 +139,31 @@ export default function ColeccionPage() {
     router.replace('/coleccion', { scroll: false });
   };
 
+  // Base actual del ámbito (sin filtrar por tipo) para mostrar conteos reales en cada botón de tipo
+  const scopeBase = filterAndSortSummaries(summaries, {
+    query,
+    propiedad,
+    tipos: [],
+    facets,
+    sort,
+  });
+
+  const countsByScope = useMemo(() => {
+    const mios = summaries.filter((s) => s.isOwnedByMe).length;
+    const probadosSinFrasco = summaries.filter(
+      (s) => !s.isOwnedByMe && !s.fragrance.esSugerenciaAsistente
+    ).length;
+    const todos = summaries.filter(
+      (s) => !s.fragrance.esSugerenciaAsistente
+    ).length;
+    const sugerencias = summaries.filter(
+      (s) => s.fragrance.esSugerenciaAsistente
+    ).length;
+    return { mios, probadosSinFrasco, todos, sugerencias };
+  }, [summaries]);
+
   if (!hydrated) {
-    return <p className="ir-meta">Cargando colección...</p>;
+    return <p className="ir-meta">Cargando tu colección...</p>;
   }
 
   if (summaries.length === 0) {
@@ -129,13 +171,9 @@ export default function ColeccionPage() {
       <section className="ir-card ir-stack-4">
         <span className="ir-eyebrow">Colección vacía</span>
         <h1 className="ir-display-lg">Aún no hay fragancias cargadas</h1>
-        <p className="ir-meta">
-          Puedes volver al inicio para ver la vitrina de demostración o revisar
-          tu respaldo local.
-        </p>
-        <div className="ir-row">
+        <div>
           <Link href="/" className="ir-btn ir-btn-primary">
-            Ir a Inicio
+            Volver a Inicio
           </Link>
         </div>
       </section>
@@ -143,16 +181,11 @@ export default function ColeccionPage() {
   }
 
   const results = filterAndSortSummaries(summaries, filters);
-  const baseTotal =
-    facets.includes('incluir_sugerencias') || query.trim()
-      ? summaries.length
-      : summaries.filter((s) => !s.fragrance.esSugerenciaAsistente).length;
-  const suggestionCount = summaries.filter(
-    (s) => s.fragrance.esSugerenciaAsistente
-  ).length;
-
-  const hasActiveFilter =
-    query.trim().length > 0 || propiedad !== 'todos' || facets.length > 0;
+  const hasActiveExtraFilter =
+    query.trim().length > 0 ||
+    rawTipos.length > 0 ||
+    facets.length > 0 ||
+    propiedad !== 'mios';
 
   const returnParam = encodeURIComponent(
     searchParams.toString()
@@ -164,37 +197,56 @@ export default function ColeccionPage() {
     <div className="ir-stack-6">
       <header className="ir-row-between">
         <div>
-          <span className="ir-eyebrow">Archivo olfativo</span>
-          <h1 className="ir-display-lg">Colección, probados y radar</h1>
+          <span className="ir-eyebrow">Estantería personal</span>
+          <h1 className="ir-display-lg">
+            {propiedad === 'mios'
+              ? 'Mis perfumes'
+              : propiedad === 'sin_frasco'
+                ? 'Probados y evaluados (sin frasco)'
+                : 'Archivo olfativo completo'}
+          </h1>
         </div>
-        <Link href="/laboratorio" className="ir-btn ir-btn-botanical">
-          <ArrowsLeftRight size={18} weight="duotone" aria-hidden="true" />
-          Comparar perfumes
-        </Link>
+        <div className="ir-row">
+          <Link href="/deseos" className="ir-btn ir-btn-secondary">
+            <Sparkle size={18} weight="duotone" aria-hidden="true" />
+            Próximos Perfumes
+          </Link>
+          <Link href="/laboratorio" className="ir-btn ir-btn-botanical">
+            <ArrowsLeftRight size={18} weight="duotone" aria-hidden="true" />
+            Comparar
+          </Link>
+        </div>
       </header>
 
       <section className="ir-card ir-stack-4" aria-label="Filtros de colección">
+        {/* Nivel 1: Ámbito (Mis perfumes por defecto) + Orden */}
         <div className="ir-row-between">
-          <div className="ir-row" role="group" aria-label="Filtrar por propiedad">
+          <div className="ir-row" role="group" aria-label="Ámbito de colección">
             <FunnelSimple size={18} weight="duotone" color="var(--accent)" />
-            {(
-              [
-                ['todos', 'Todos'],
-                ['poseidos', 'Lo tengo'],
-                ['sin_frasco', 'Sin frasco'],
-                ['por_confirmar', 'Por confirmar'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className="ir-chip"
-                aria-pressed={propiedad === id}
-                onClick={() => updateParams({ propiedad: id })}
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="ir-chip"
+              aria-pressed={propiedad === 'mios'}
+              onClick={() => updateParams({ propiedad: 'mios' })}
+            >
+              Mis perfumes ({countsByScope.mios})
+            </button>
+            <button
+              type="button"
+              className="ir-chip"
+              aria-pressed={propiedad === 'sin_frasco'}
+              onClick={() => updateParams({ propiedad: 'sin_frasco' })}
+            >
+              Probados sin frasco ({countsByScope.probadosSinFrasco})
+            </button>
+            <button
+              type="button"
+              className="ir-chip"
+              aria-pressed={propiedad === 'todos'}
+              onClick={() => updateParams({ propiedad: 'todos' })}
+            >
+              Todos ({countsByScope.todos})
+            </button>
           </div>
 
           <div className="ir-row">
@@ -209,31 +261,89 @@ export default function ColeccionPage() {
               value={sort}
               onChange={(e) =>
                 updateParams({
-                  sort:
-                    e.target.value === 'alfabetico' ? 'alfabetico' : 'reciente',
+                  sort: e.target.value as CollectionSort,
                 })
               }
             >
-              <option value="reciente">Actividad reciente</option>
+              <option value="afinidad">Favoritos y afinidad</option>
               <option value="alfabetico">Alfabético (A–Z)</option>
+              <option value="reciente">Actividad reciente</option>
             </select>
           </div>
         </div>
 
-        <div className="ir-row" role="group" aria-label="Filtros combinables">
+        {/* Nivel 2: Separar por TIPOS DE PERFUME con conteos en vivo */}
+        <div className="ir-stack-2">
+          <span className="ir-meta" style={{ fontSize: '13px' }}>
+            Separar por tipo de perfume:
+          </span>
+          <div
+            className="ir-row"
+            style={{ gap: '8px' }}
+            role="group"
+            aria-label="Filtrar por tipo de perfume"
+          >
+            {PERFUME_TYPES.map((t) => {
+              const countInScope = scopeBase.filter((s) =>
+                s.tipos.includes(t.id)
+              ).length;
+              const active = rawTipos.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="ir-chip"
+                  style={{
+                    minHeight: '38px',
+                    fontSize: '13.5px',
+                    opacity: countInScope === 0 && !active ? 0.52 : 1,
+                  }}
+                  aria-pressed={active}
+                  onClick={() => toggleTipo(t.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '9px',
+                      height: '9px',
+                      borderRadius: '999px',
+                      background: t.color,
+                    }}
+                  />
+                  {t.label}
+                  <span className="ir-meta tabular" style={{ fontSize: '12px' }}>
+                    ({countInScope})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Nivel 3: Facetas secundarias */}
+        <div
+          className="ir-row"
+          style={{ gap: '8px' }}
+          role="group"
+          aria-label="Filtros adicionales"
+        >
           {FACET_OPTIONS.map((opt) => {
-            if (opt.id === 'incluir_sugerencias' && suggestionCount === 0) {
+            if (
+              opt.id === 'incluir_sugerencias' &&
+              (countsByScope.sugerencias === 0 || propiedad === 'mios')
+            ) {
               return null;
             }
             const label =
               opt.id === 'incluir_sugerencias'
-                ? `${opt.label} (${suggestionCount})`
+                ? `${opt.label} (${countsByScope.sugerencias})`
                 : opt.label;
             return (
               <button
                 key={opt.id}
                 type="button"
                 className="ir-chip"
+                style={{ minHeight: '36px', fontSize: '13px' }}
                 aria-pressed={facets.includes(opt.id)}
                 onClick={() => toggleFacet(opt.id)}
               >
@@ -246,11 +356,11 @@ export default function ColeccionPage() {
         <div className="ir-row-between">
           <p className="ir-meta tabular" aria-live="polite">
             Mostrando <strong>{results.length}</strong> de{' '}
-            <strong>{baseTotal}</strong> fragancias
+            <strong>{scopeBase.length}</strong> fragancias
             {query.trim() ? ` para “${query.trim()}”` : ''}
           </p>
 
-          {hasActiveFilter && (
+          {hasActiveExtraFilter && (
             <button
               type="button"
               className="ir-btn ir-btn-ghost"
@@ -258,7 +368,7 @@ export default function ColeccionPage() {
               onClick={clearAllFilters}
             >
               <X size={15} weight="bold" aria-hidden="true" />
-              Limpiar todos los filtros
+              Volver a Mis perfumes
             </button>
           )}
         </div>
@@ -267,10 +377,15 @@ export default function ColeccionPage() {
       {results.length === 0 ? (
         <section className="ir-card ir-stack-3" role="status">
           <h2 className="ir-display-md">
-            Ninguna fragancia coincide con la selección actual
+            No tienes perfumes en esta combinación de tipo y filtros
           </h2>
           <p className="ir-meta">
-            Prueba quitando un filtro o activando los candidatos históricos.
+            Justamente ahí puede estar una buena oportunidad para tus{' '}
+            <Link href="/deseos" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+              Próximos Perfumes
+            </Link>
+            . También puedes ampliar el filtro a «Todos» para ver probados o
+            candidatos.
           </p>
           <div className="ir-row">
             <button
@@ -278,7 +393,19 @@ export default function ColeccionPage() {
               className="ir-btn ir-btn-primary"
               onClick={clearAllFilters}
             >
-              Mostrar toda la colección
+              Ver todos mis perfumes
+            </button>
+            <button
+              type="button"
+              className="ir-btn ir-btn-secondary"
+              onClick={() =>
+                updateParams({
+                  propiedad: 'todos',
+                  facets: ['incluir_sugerencias'],
+                })
+              }
+            >
+              Buscar este tipo en probados y candidatos
             </button>
           </div>
         </section>
@@ -296,6 +423,9 @@ export default function ColeccionPage() {
               item.fragrance.experienciaOriginal ??
               item.fragrance.notasOriginales ??
               'Sin reseña cualitativa todavía.';
+            const primaryType = item.tipos[0]
+              ? getPerfumeTypeDef(item.tipos[0])
+              : null;
 
             return (
               <Link
@@ -307,7 +437,7 @@ export default function ColeccionPage() {
               >
                 <div className="ir-stack-3">
                   <div
-                    className={`ir-aura-ribbon ${pickAuraClass(item.fragrance.nombre)}`}
+                    className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-wood'}`}
                   />
                   <OwnershipAndExperienceBadges summary={item} />
                   <div>
@@ -324,6 +454,37 @@ export default function ColeccionPage() {
                     )}
                     <h2 className="ir-display-md">{item.fragrance.nombre}</h2>
                   </div>
+
+                  {item.tipos.length > 0 && (
+                    <div className="ir-row" style={{ gap: '6px' }}>
+                      {item.tipos.map((tid) => {
+                        const td = getPerfumeTypeDef(tid);
+                        return (
+                          <span
+                            key={tid}
+                            className="ir-badge"
+                            style={{
+                              fontSize: '12px',
+                              padding: '3px 9px',
+                              borderColor: td.color,
+                            }}
+                          >
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: '7px',
+                                height: '7px',
+                                borderRadius: '999px',
+                                background: td.color,
+                              }}
+                            />
+                            {td.shortLabel}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <p
                     style={{
                       color: 'var(--secondary)',
@@ -353,7 +514,7 @@ export default function ColeccionPage() {
                         : 'Ficha cualitativa'}
                   </span>
                   <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
-                    Explorar →
+                    Ver ficha →
                   </span>
                 </div>
               </Link>

@@ -23,6 +23,7 @@ import { buildContextualLearningQuestion } from '../../../domain/learning';
 import {
   formatAfinidadLabel,
   formatPrioridadLabel,
+  getPerfumeTypeDef,
 } from '../../../domain/radar';
 import {
   OlfactoryRadarChart,
@@ -154,6 +155,33 @@ export default function FichaDetailPage() {
 
           <OwnershipAndExperienceBadges summary={summary} />
 
+          {summary.tipos.length > 0 && (
+            <div className="ir-row" style={{ gap: '8px' }}>
+              {summary.tipos.map((tid) => {
+                const td = getPerfumeTypeDef(tid);
+                return (
+                  <Link
+                    key={tid}
+                    href={`/coleccion?prop=mios&tipos=${tid}`}
+                    className="ir-badge"
+                    style={{ borderColor: td.color }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '999px',
+                        background: td.color,
+                      }}
+                    />
+                    {td.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
           <blockquote className="ir-observation-quote">
             <p>“{qualitativeHeadline}”</p>
             <footer className="ir-meta" style={{ marginTop: '8px' }}>
@@ -196,7 +224,7 @@ export default function FichaDetailPage() {
             </Link>
             <Link href="/deseos" className="ir-btn ir-btn-secondary">
               <Gift size={18} weight="duotone" aria-hidden="true" />
-              Guía de Regalos
+              Próximos Perfumes
             </Link>
           </div>
         </div>

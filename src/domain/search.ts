@@ -1,5 +1,9 @@
 import type { Fragrance, Observation, Trial, Wish } from './types';
-import { isHighAffinity } from './radar';
+import {
+  classifyPerfumeTypes,
+  isHighAffinity,
+  type TipoPerfumeId,
+} from './radar';
 
 /**
  * Normaliza texto eliminando tildes/diacríticos y pasando a minúsculas
@@ -14,6 +18,7 @@ export function normalizeSearchText(value: string): string {
 }
 
 export type CollectionPropertyFilter =
+  | 'mios'
   | 'todos'
   | 'poseidos'
   | 'sin_frasco'
@@ -28,11 +33,12 @@ export type CollectionFacet =
   | 'revision_pendiente'
   | 'incluir_sugerencias';
 
-export type CollectionSort = 'reciente' | 'alfabetico';
+export type CollectionSort = 'afinidad' | 'reciente' | 'alfabetico';
 
 export interface CollectionFilterState {
   query: string;
   propiedad: CollectionPropertyFilter;
+  tipos: TipoPerfumeId[];
   facets: CollectionFacet[];
   sort: CollectionSort;
 }
@@ -40,6 +46,7 @@ export interface CollectionFilterState {
 export const DEFAULT_COLLECTION_FILTERS: CollectionFilterState = {
   query: '',
   propiedad: 'todos',
+  tipos: [],
   facets: [],
   sort: 'reciente',
 };
@@ -51,6 +58,8 @@ export interface FragranceDerivedSummary {
   openTrial: Trial | null;
   latestObservation: Observation | null;
   activeWish: Wish | null;
+  tipos: TipoPerfumeId[];
+  isOwnedByMe: boolean;
   isTested: boolean;
   isToExplore: boolean;
   needsReview: boolean;
@@ -132,6 +141,10 @@ export function buildFragranceSummaries(
         openTrial,
         latestObservation,
         activeWish,
+        tipos: classifyPerfumeTypes(fragrance),
+        isOwnedByMe:
+          fragrance.propiedad === 'confirmada' ||
+          fragrance.propiedad === 'compra_historica',
         isTested,
         isToExplore,
         needsReview,
@@ -174,12 +187,15 @@ export function filterAndSortSummaries(
       }
     }
 
+    if (filters.propiedad === 'mios' && !item.isOwnedByMe) {
+      return false;
+    }
     if (filters.propiedad === 'poseidos' && fragrance.propiedad !== 'confirmada') {
       return false;
     }
     if (
       filters.propiedad === 'sin_frasco' &&
-      fragrance.propiedad === 'confirmada'
+      item.isOwnedByMe
     ) {
       return false;
     }
@@ -189,6 +205,12 @@ export function filterAndSortSummaries(
       !fragrance.compraPorConfirmar
     ) {
       return false;
+    }
+
+    // Filtro por tipos de perfume (si se seleccionan uno o más, coincide con cualquiera seleccionado)
+    if (filters.tipos && filters.tipos.length > 0) {
+      const matchesType = filters.tipos.some((t) => item.tipos.includes(t));
+      if (!matchesType) return false;
     }
 
     for (const facet of filters.facets) {
@@ -207,6 +229,28 @@ export function filterAndSortSummaries(
   return filtered.sort((a, b) => {
     if (filters.sort === 'alfabetico') {
       return a.fragrance.nombre.localeCompare(b.fragrance.nombre, 'es');
+    }
+    if (filters.sort === 'afinidad') {
+      const weight = (af: string | null) => {
+        switch ((af ?? '').toLowerCase()) {
+          case 'favorito':
+            return 5;
+          case 'muy_alta':
+            return 4;
+          case 'alta':
+            return 3;
+          case 'media_alta':
+            return 2;
+          case 'media':
+            return 1;
+          default:
+            return 0;
+        }
+      };
+      const diff =
+        weight(b.fragrance.afinidadOrigen) -
+        weight(a.fragrance.afinidadOrigen);
+      if (diff !== 0) return diff;
     }
     const cmp = b.lastActivityAt.localeCompare(a.lastActivityAt);
     return cmp !== 0

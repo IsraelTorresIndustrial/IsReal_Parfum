@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="ir-nav-link"
               aria-current={isCurrent('/coleccion') ? 'page' : undefined}
             >
-              Colección
+              Mi Colección
             </Link>
             <Link
               href="/laboratorio"
@@ -174,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="ir-nav-link"
               aria-current={isCurrent('/deseos') ? 'page' : undefined}
             >
-              Guía de Regalos
+              Próximos Perfumes
             </Link>
           </nav>
 
@@ -194,7 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 id="ir-global-search"
                 type="search"
                 className="ir-search-input"
-                placeholder="Buscar perfume..."
+                placeholder="Buscar..."
                 value={searchInput}
                 onChange={handleSearchChange}
                 autoComplete="off"
@@ -298,14 +298,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="ir-footer">
         <div className="ir-container ir-row-between">
           <span>
-            <strong>IsReal Parfum</strong> · Archivo olfativo personal y guía de
-            regalos
+            <strong>IsReal Parfum</strong> · Mi colección, análisis olfativo y
+            próximos perfumes
             {snapshot.meta.fechaCorteOrigen
               ? ` · Corte ${snapshot.meta.fechaCorteOrigen}`
               : ''}
           </span>
           <div className="ir-row" style={{ gap: '16px' }}>
-            <Link href="/deseos">Guía de Regalos</Link>
+            <Link href="/deseos">Próximos Perfumes</Link>
             <Link href="/atlas">Atlas Olfativo</Link>
             <Link href="/datos" style={{ opacity: 0.75 }}>
               Respaldo local
@@ -353,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-current={isCurrent('/deseos') ? 'page' : undefined}
         >
           <Gift size={22} weight="duotone" aria-hidden="true" />
-          <span>Regalos</span>
+          <span>Próximos</span>
         </Link>
       </nav>
     </>

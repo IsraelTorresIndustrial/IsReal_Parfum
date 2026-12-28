@@ -86,5 +86,17 @@
   - **Experiencia Boutique sin CRUD**: navegación limpia de 5 destinos (`Inicio`, `Colección`, `Comparador`, `Atlas`, `Guía de Regalos`), eliminación de `VisualStudioDock` y formularios de alta/edición, separación visual Cualitativo vs Técnico en `Ficha` y `Comparador`, auto-posicionamiento del mapa 2D en `Atlas` desde perfiles documentados y `Guía de Regalos` lista para invitados (incluyendo importación de `guia_regalos[]`, descarga HTML y prompt IA).
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`9/9`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`), recorrido en navegador con `?modo=demo` en Día y Noche (`1440×900` y `390×844`, `0` errores de consola, `0` desbordes).
 
+---
+
+## Foco en «Mis perfumes», filtros por tipo de perfume y «Próximos Perfumes» · 2026-12-27 (Sesión 5)
+- **Decisión del propietario**: centrar la vitrina de Inicio y la vista principal de Colección exclusivamente en **«Mis perfumes»** (los frascos propios), incorporar filtros para **separar por tipo de perfume** con conteo en vivo y renombrar **«Guía de Regalos»** a **«Próximos Perfumes»** como hoja de ruta de próximas compras y exploración (manteniendo el bloque compartible para regalar dentro de la misma vista).
+- **Cambios implementados**:
+  - **Clasificación automática por tipo de perfume (`src/domain/radar.ts`, `src/domain/search.ts`)**: 6 categorías olfativas (*Fresco / Acuático*, *Cítrico / Limpio*, *Frutal*, *Dulce / Ámbar*, *Amaderado / Verde / Té*, *Especiado / Nocturno*) derivadas desde el perfil documentado, familia olfativa y acordes de cada fragancia, con badges clicables en tarjetas y fichas.
+  - **Inicio centrado en «Mis perfumes» y balance visual (`src/app/page.tsx`)**: el selector principal y la grilla inicial muestran únicamente frascos propios (`confirmada` y `compra_historica`), sumando la tarjeta interactiva **«Balance de mi colección · Tipos en mis frascos»** que enlaza directamente a `/coleccion` filtrada por ese tipo.
+  - **Mi Colección con ámbito «Mis perfumes» por defecto y filtros por tipo (`src/app/coleccion/page.tsx`)**: abre directamente en **Mis perfumes**, permite alternar a *Probados sin frasco* o *Todos*, e incorpora píldoras **Separar por tipo de perfume** con punto de color y conteo vivo sincronizadas en URL (`?prop=mios&tipos=...`).
+  - **Renombre y enfoque a «Próximos Perfumes» (`src/components/AppShell.tsx`, `src/components/StatusBadges.tsx`, `src/app/deseos/page.tsx`, `src/app/ficha/[id]/page.tsx`)**: navegación de escritorio y móvil actualizada (*Mi Colección*, *Próximos Perfumes* / *Próximos*), sección **En la mira** filtrable por tipo de perfume, bloque **Próxima frontera** y controles compartibles de regalo (descarga HTML autónoma y prompt para IA) integrados sin notas privadas.
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`9/9`, incluyendo pruebas de `classifyPerfumeTypes` y filtro `propiedad: 'mios'` + `tipos`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`), recorrido en navegador sobre compilación de producción con `?modo=demo` en `1440×900` y `390×844` (Día y Noche, `0` errores de consola, `0` desbordes) y `git ls-files private` vacío.
+
+
 
 

@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ArrowsLeftRight,
   Compass,
-  Gift,
   Sparkle,
 } from '@phosphor-icons/react';
 import { useLab } from '../context/LabContext';
@@ -16,70 +15,53 @@ import {
   OlfactoryRadarChart,
   type RadarSeries,
 } from '../components/OlfactoryRadarChart';
-import { formatAfinidadLabel, isHighAffinity } from '../domain/radar';
+import {
+  formatAfinidadLabel,
+  getPerfumeTypeDef,
+  PERFUME_TYPES,
+} from '../domain/radar';
 import { buildPublicGiftProjection } from '../domain/gifts';
-
-function pickAuraClass(seedText: string): string {
-  const lower = seedText.toLowerCase();
-  if (
-    lower.includes('blue') ||
-    lower.includes('aqua') ||
-    lower.includes('oceano') ||
-    lower.includes('ice') ||
-    lower.includes('lluvia') ||
-    lower.includes('sorrento')
-  ) {
-    return 'ir-aura-fresh';
-  }
-  if (
-    lower.includes('brun') ||
-    lower.includes('teriaq') ||
-    lower.includes('elixir') ||
-    lower.includes('ambar') ||
-    lower.includes('ámbar') ||
-    lower.includes('monaco') ||
-    lower.includes('peace')
-  ) {
-    return 'ir-aura-amber';
-  }
-  if (
-    lower.includes('dreamscape') ||
-    lower.includes('conquer') ||
-    lower.includes('iris') ||
-    lower.includes('nocturn') ||
-    lower.includes('caprice')
-  ) {
-    return 'ir-aura-prism';
-  }
-  return 'ir-aura-wood';
-}
 
 export default function InicioPage() {
   const { hydrated, summaries, snapshot, activateDemoMode } = useLab();
   const { isDark } = useThemeStudio();
   const [spotlightIndex, setSpotlightIndex] = useState(0);
 
-  const visibleShelf = useMemo(
-    () => summaries.filter((s) => !s.fragrance.esSugerenciaAsistente),
-    [summaries]
-  );
+  // Solo los perfumes propios del dueño para protagonizar Inicio y la Vitrina
+  const myPerfumes = useMemo(() => {
+    const owned = summaries.filter((s) => s.isOwnedByMe);
+    return [...owned].sort((a, b) => {
+      const score = (x: typeof a) =>
+        (x.fragrance.afinidadOrigen === 'favorito' ? 5 : 0) +
+        (x.fragrance.afinidadOrigen === 'muy_alta' ? 4 : 0) +
+        (x.fragrance.afinidadOrigen === 'alta' ? 3 : 0) +
+        (x.fragrance.perfilReferencia ? 1 : 0);
+      return score(b) - score(a);
+    });
+  }, [summaries]);
 
-  // Destacados rotables en el Hero (favoritos y anclas con perfil técnico)
   const heroCandidates = useMemo(() => {
-    const favorites = visibleShelf.filter(
-      (s) =>
-        isHighAffinity(s.fragrance) &&
-        (s.fragrance.propiedad === 'confirmada' ||
-          s.fragrance.afinidadOrigen?.toLowerCase() === 'favorito')
-    );
-    const pool = favorites.length > 0 ? favorites : visibleShelf;
+    const pool = myPerfumes.length > 0 ? myPerfumes : summaries;
     return pool.slice(0, 6);
-  }, [visibleShelf]);
+  }, [myPerfumes, summaries]);
 
-  const publicGifts = useMemo(
+  const publicNextList = useMemo(
     () => buildPublicGiftProjection(snapshot.wishes, snapshot.fragrances),
     [snapshot.wishes, snapshot.fragrances]
   );
+
+  // Distribución real de MIS perfumes por tipo olfativo
+  const myCollectionTypeBalance = useMemo(() => {
+    const total = Math.max(1, myPerfumes.length);
+    return PERFUME_TYPES.map((typeDef) => {
+      const count = myPerfumes.filter((p) => p.tipos.includes(typeDef.id)).length;
+      return {
+        ...typeDef,
+        count,
+        pct: Math.round((count / total) * 100),
+      };
+    }).sort((a, b) => b.count - a.count);
+  }, [myPerfumes]);
 
   if (!hydrated) {
     return (
@@ -89,7 +71,6 @@ export default function InicioPage() {
     );
   }
 
-  // Fallback limpio solo si corre en despliegue remoto sin archivo privado
   if (summaries.length === 0) {
     const fullLogoSrc = isDark
       ? '/brand/isreal-logo-gold.webp'
@@ -103,12 +84,12 @@ export default function InicioPage() {
         <div className="col-7 ir-stack-6">
           <span className="ir-eyebrow">
             <span className="ir-live-dot" aria-hidden="true" />
-            IsReal Parfum · Casa y archivo olfativo
+            IsReal Parfum · Mi colección y próximos perfumes
           </span>
           <h1 className="ir-display-xl">
-            Tu archivo personal de perfumería{' '}
+            Tu vitrina personal de perfumería{' '}
             <span className="ir-text-gradient">
-              y guía curada para regalar con criterio.
+              y tu mapa de próximos perfumes.
             </span>
           </h1>
           <p
@@ -119,8 +100,7 @@ export default function InicioPage() {
             }}
           >
             En este entorno no hay un archivo privado local montado. Puedes
-            explorar la vitrina de demostración con datos sintéticos o cargar tu
-            respaldo desde el pie de página.
+            explorar la vitrina de demostración con perfumes ficticios.
           </p>
           <div className="ir-row">
             <button
@@ -160,13 +140,16 @@ export default function InicioPage() {
   }
 
   const safeIndex = spotlightIndex % Math.max(1, heroCandidates.length);
-  const protagonist = heroCandidates[safeIndex] ?? visibleShelf[0]!;
+  const protagonist = heroCandidates[safeIndex] ?? summaries[0]!;
 
-  const ownedCount = summaries.filter(
-    (s) => s.fragrance.propiedad === 'confirmada'
+  const testedNoBottleCount = summaries.filter(
+    (s) => !s.isOwnedByMe && !s.fragrance.esSugerenciaAsistente && s.isTested
   ).length;
-  const testedCount = visibleShelf.filter((s) => s.isTested).length;
-  const exploreCount = summaries.filter(
+  const pendingBuyCount = summaries.filter(
+    (s) => s.fragrance.compraPorConfirmar
+  ).length;
+  const upcomingTotal = publicNextList.length + pendingBuyCount;
+  const candidatesCount = summaries.filter(
     (s) => s.isToExplore || s.fragrance.esSugerenciaAsistente
   ).length;
 
@@ -176,7 +159,7 @@ export default function InicioPage() {
   const qualitativeQuote =
     protagonist.latestObservation?.frase ??
     protagonist.fragrance.experienciaOriginal ??
-    'En archivo personal.';
+    'En mi colección personal.';
 
   const protagonistRadarSeries: RadarSeries[] = [];
   if (protagonist.fragrance.perfilReferencia) {
@@ -191,22 +174,10 @@ export default function InicioPage() {
     });
   }
 
-  // Vitrina priorizando favoritos y poseídos con ficha técnica
-  const showcaseItems = [...visibleShelf]
-    .sort((a, b) => {
-      const score = (x: typeof a) =>
-        (x.fragrance.afinidadOrigen === 'favorito' ? 4 : 0) +
-        (x.fragrance.propiedad === 'confirmada' ? 3 : 0) +
-        (x.fragrance.afinidadOrigen === 'muy_alta' ? 2 : 0) +
-        (x.fragrance.perfilReferencia ? 1 : 0);
-      return score(b) - score(a);
-    })
-    .slice(0, 6);
-
   return (
     <div className="ir-stack-6">
       {/* ====================================================================
-          FILA 1 · BENTO HERO PROTAGONISTA (8 col) + MÉTRICAS & RADAR (4 col)
+          FILA 1 · BENTO HERO (Solo tus perfumes) + MÉTRICAS & RADAR
          ==================================================================== */}
       <section
         className="ir-grid-12 ir-animate-in"
@@ -216,9 +187,7 @@ export default function InicioPage() {
           <div className="ir-row-between">
             <span className="ir-eyebrow">
               <span className="ir-live-dot" aria-hidden="true" />
-              {protagonist.fragrance.propiedad === 'confirmada'
-                ? 'Ancla de mi colección'
-                : 'Favorito destacado'}
+              En mi colección
               {protagonist.fragrance.perfilReferencia?.familiaOlfativa
                 ? ` · ${protagonist.fragrance.perfilReferencia.familiaOlfativa}`
                 : ''}
@@ -242,6 +211,33 @@ export default function InicioPage() {
               {protagonist.fragrance.nombre}
             </h1>
           </div>
+
+          {protagonist.tipos.length > 0 && (
+            <div className="ir-row" style={{ gap: '8px' }}>
+              {protagonist.tipos.map((tid) => {
+                const td = getPerfumeTypeDef(tid);
+                return (
+                  <Link
+                    key={tid}
+                    href={`/coleccion?prop=mios&tipos=${tid}`}
+                    className="ir-badge"
+                    style={{ borderColor: td.color }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '999px',
+                        background: td.color,
+                      }}
+                    />
+                    {td.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
 
           <blockquote className="ir-observation-quote">
             <p className="ir-eyebrow" style={{ marginBottom: '6px' }}>
@@ -271,12 +267,11 @@ export default function InicioPage() {
               Comparar
             </Link>
             <Link href="/deseos" className="ir-btn ir-btn-secondary">
-              <Gift size={18} weight="duotone" aria-hidden="true" />
-              Guía de Regalos
+              <Sparkle size={18} weight="duotone" aria-hidden="true" />
+              Próximos Perfumes
             </Link>
           </div>
 
-          {/* Selector elegante para recorrer tus perfumes destacados en el Hero */}
           {heroCandidates.length > 1 && (
             <div
               className="ir-row"
@@ -285,7 +280,7 @@ export default function InicioPage() {
                 paddingTop: '12px',
                 borderTop: '1px solid var(--rule)',
               }}
-              aria-label="Cambiar perfume destacado"
+              aria-label="Cambiar perfume propio destacado"
             >
               {heroCandidates.map((cand, idx) => (
                 <button
@@ -307,7 +302,6 @@ export default function InicioPage() {
           )}
         </div>
 
-        {/* Columna derecha 4 cols: 4 contadores Bento + Radar Macro/Micro del destacado */}
         <div className="col-4 ir-stack-4">
           <div
             style={{
@@ -317,31 +311,13 @@ export default function InicioPage() {
             }}
           >
             <Link
-              href="/coleccion?prop=poseidos"
+              href="/coleccion?prop=mios"
               className="ir-card ir-card-interactive ir-stack-2"
               style={{ padding: '16px 18px' }}
             >
               <div className="ir-aura-ribbon ir-aura-fresh" />
-              <span className="ir-meta">En colección</span>
-              <span className="ir-display-lg tabular">{ownedCount}</span>
-            </Link>
-            <Link
-              href="/coleccion?facets=probados"
-              className="ir-card ir-card-interactive ir-stack-2"
-              style={{ padding: '16px 18px' }}
-            >
-              <div className="ir-aura-ribbon ir-aura-prism" />
-              <span className="ir-meta">Probados</span>
-              <span className="ir-display-lg tabular">{testedCount}</span>
-            </Link>
-            <Link
-              href="/coleccion?facets=incluir_sugerencias"
-              className="ir-card ir-card-interactive ir-stack-2"
-              style={{ padding: '16px 18px' }}
-            >
-              <div className="ir-aura-ribbon ir-aura-wood" />
-              <span className="ir-meta">En radar</span>
-              <span className="ir-display-lg tabular">{exploreCount}</span>
+              <span className="ir-meta">Mis perfumes</span>
+              <span className="ir-display-lg tabular">{myPerfumes.length}</span>
             </Link>
             <Link
               href="/deseos"
@@ -349,10 +325,28 @@ export default function InicioPage() {
               style={{ padding: '16px 18px' }}
             >
               <div className="ir-aura-ribbon ir-aura-amber" />
-              <span className="ir-meta">Para regalar</span>
+              <span className="ir-meta">Próximos</span>
+              <span className="ir-display-lg tabular">{upcomingTotal}</span>
+            </Link>
+            <Link
+              href="/coleccion?prop=sin_frasco"
+              className="ir-card ir-card-interactive ir-stack-2"
+              style={{ padding: '16px 18px' }}
+            >
+              <div className="ir-aura-ribbon ir-aura-prism" />
+              <span className="ir-meta">Probados</span>
               <span className="ir-display-lg tabular">
-                {publicGifts.length}
+                {testedNoBottleCount}
               </span>
+            </Link>
+            <Link
+              href="/coleccion?prop=todos&facets=incluir_sugerencias"
+              className="ir-card ir-card-interactive ir-stack-2"
+              style={{ padding: '16px 18px' }}
+            >
+              <div className="ir-aura-ribbon ir-aura-wood" />
+              <span className="ir-meta">Por explorar</span>
+              <span className="ir-display-lg tabular">{candidatesCount}</span>
             </Link>
           </div>
 
@@ -370,17 +364,19 @@ export default function InicioPage() {
       </section>
 
       {/* ====================================================================
-          FILA 2 · TU VITRINA OLFATIVA (8 col) + ATLAS & REGALOS (4 col)
+          FILA 2 · MIS PERFUMES (8 col) + BALANCE POR TIPO Y PRÓXIMOS (4 col)
          ==================================================================== */}
       <section className="ir-grid-12 ir-animate-in ir-delay-1">
         <div className="col-8 ir-card ir-stack-4">
           <div className="ir-row-between">
             <div>
-              <span className="ir-eyebrow">Selección destacada</span>
-              <h2 className="ir-display-md">Tu vitrina olfativa</h2>
+              <span className="ir-eyebrow">Estantería actual</span>
+              <h2 className="ir-display-md">
+                Mis perfumes ({myPerfumes.length})
+              </h2>
             </div>
-            <Link href="/coleccion" className="ir-btn ir-btn-ghost">
-              Ver toda la colección ({visibleShelf.length}) →
+            <Link href="/coleccion?prop=mios" className="ir-btn ir-btn-ghost">
+              Filtrar por tipo →
             </Link>
           </div>
           <div
@@ -390,79 +386,119 @@ export default function InicioPage() {
               gap: '14px',
             }}
           >
-            {showcaseItems.map((item) => (
-              <Link
-                key={item.fragrance.id}
-                href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
-                className="ir-card ir-card-interactive ir-stack-2"
-                style={{ padding: '16px' }}
-              >
-                <div
-                  className={`ir-aura-ribbon ${pickAuraClass(`${item.fragrance.nombre} ${item.fragrance.experienciaOriginal ?? ''}`)}`}
-                />
-                <div className="ir-row-between" style={{ gap: '6px' }}>
-                  <span className="ir-meta" style={{ fontSize: '12px' }}>
-                    {item.fragrance.propiedad === 'confirmada'
-                      ? 'En colección'
-                      : formatAfinidadLabel(item.fragrance.afinidadOrigen)}
-                  </span>
-                  {item.fragrance.perfilReferencia?.concentracionOficial && (
-                    <span className="ir-meta" style={{ fontSize: '11.5px' }}>
-                      {item.fragrance.perfilReferencia.concentracionOficial
-                        .replace('Eau de Parfum', 'EDP')
-                        .replace('Eau de Toilette', 'EDT')
-                        .replace('Extrait de Parfum', 'Extrait')}
+            {myPerfumes.slice(0, 6).map((item) => {
+              const primaryType = item.tipos[0]
+                ? getPerfumeTypeDef(item.tipos[0])
+                : null;
+              return (
+                <Link
+                  key={item.fragrance.id}
+                  href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
+                  className="ir-card ir-card-interactive ir-stack-2"
+                  style={{ padding: '16px' }}
+                >
+                  <div
+                    className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-wood'}`}
+                  />
+                  <div className="ir-row-between" style={{ gap: '6px' }}>
+                    <span className="ir-meta" style={{ fontSize: '12px' }}>
+                      {formatAfinidadLabel(item.fragrance.afinidadOrigen)}
                     </span>
-                  )}
-                </div>
-                <h3
-                  className="font-display"
-                  style={{ fontSize: '21px', lineHeight: 1.2 }}
-                >
-                  {item.fragrance.nombre}
-                </h3>
-                <p
-                  className="ir-meta"
-                  style={{
-                    fontSize: '13px',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {item.latestObservation?.frase ??
-                    item.fragrance.experienciaOriginal ??
-                    'Ver análisis olfativo.'}
-                </p>
-              </Link>
-            ))}
+                    {primaryType && (
+                      <span
+                        style={{
+                          fontSize: '11.5px',
+                          fontWeight: 600,
+                          color: primaryType.color,
+                        }}
+                      >
+                        {primaryType.shortLabel}
+                      </span>
+                    )}
+                  </div>
+                  <h3
+                    className="font-display"
+                    style={{ fontSize: '21px', lineHeight: 1.2 }}
+                  >
+                    {item.fragrance.nombre}
+                  </h3>
+                  <p
+                    className="ir-meta"
+                    style={{
+                      fontSize: '13px',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {item.latestObservation?.frase ??
+                      item.fragrance.experienciaOriginal ??
+                      'Ver análisis olfativo.'}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
         <div className="col-4 ir-stack-4">
+          {/* Balance visual de MIS perfumes por tipo (permite detectar huecos en 2 segundos) */}
+          <div className="ir-card ir-stack-3">
+            <span className="ir-eyebrow">Balance de mi colección</span>
+            <h2 className="ir-display-md">Tipos en mis frascos</h2>
+            <div className="ir-stack-2">
+              {myCollectionTypeBalance.map((row) => (
+                <Link
+                  key={row.id}
+                  href={`/coleccion?prop=mios&tipos=${row.id}`}
+                  style={{ display: 'block', paddingBlock: '2px' }}
+                >
+                  <div
+                    className="ir-row-between"
+                    style={{ fontSize: '13px', marginBottom: '4px' }}
+                  >
+                    <span style={{ fontWeight: 500 }}>{row.label}</span>
+                    <span className="ir-meta tabular">
+                      {row.count} {row.count === 1 ? 'frasco' : 'frascos'}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      height: '7px',
+                      borderRadius: '999px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.max(row.count > 0 ? 10 : 0, row.pct)}%`,
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: row.color,
+                      }}
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
           <Link
             href="/deseos"
-            className="ir-plinth ir-card-interactive ir-stack-3"
+            className="ir-plinth ir-card-interactive ir-stack-2"
           >
             <div className="ir-row-between">
-              <span className="ir-eyebrow">Vista para invitados</span>
-              <Gift size={22} weight="duotone" color="var(--electric-3)" />
+              <span className="ir-eyebrow">Siguiente paso</span>
+              <Sparkle size={20} weight="duotone" color="var(--electric-3)" />
             </div>
-            <h2 className="ir-display-md">¿Qué perfume regalarme?</h2>
+            <h2 className="ir-display-md">Próximos Perfumes</h2>
             <p className="ir-meta">
-              Guía clara con {publicGifts.length} opciones confirmadas, qué ya
-              tengo para no duplicar, qué evitar y prompt listo para IA.
+              {upcomingTotal} opciones priorizadas, territorio verde por probar
+              y vista compartible si alguien quiere regalarte.
             </p>
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 600,
-                color: 'var(--accent)',
-              }}
-            >
-              Abrir guía de regalos →
-            </span>
           </Link>
 
           <Link
@@ -471,13 +507,9 @@ export default function InicioPage() {
           >
             <div className="ir-row-between">
               <span className="ir-eyebrow">Mapa y glosario</span>
-              <Compass size={22} weight="duotone" color="var(--electric-2)" />
+              <Compass size={20} weight="duotone" color="var(--electric-2)" />
             </div>
             <h2 className="ir-display-md">Atlas sensorial de 2 ejes</h2>
-            <p className="ir-meta">
-              Explora frescor, dulzor, maderas y materias primas vinculadas a
-              tus fragancias.
-            </p>
           </Link>
         </div>
       </section>

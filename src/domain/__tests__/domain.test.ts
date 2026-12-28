@@ -11,6 +11,7 @@ import {
   renderStandaloneGiftGuideHtml,
 } from '../gifts';
 import {
+  classifyPerfumeTypes,
   computeOptionalAdvisorScore,
   formatAfinidadLabel,
 } from '../radar';
@@ -572,5 +573,24 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     expect(prompt).toContain('Herbario Sintético');
     expect(prompt).toContain('Evitar estrictamente: humo, tabaco');
     expect(prompt).not.toContain('MARCADOR_PRIVADO_PROMPT_88');
+
+    // Clasificación por tipos de perfume y filtro combinado Mis perfumes + tipo
+    const types = classifyPerfumeTypes(nextSnapshot.fragrances[0]!);
+    expect(types).toContain('amaderado_verde');
+    expect(types).toContain('citrico_limpio');
+
+    const sums = buildFragranceSummaries(nextSnapshot.fragrances, [], [], []);
+    const filteredMiosVerde = filterAndSortSummaries(sums, {
+      ...DEFAULT_COLLECTION_FILTERS,
+      propiedad: 'mios',
+      tipos: ['amaderado_verde'],
+    });
+    expect(filteredMiosVerde).toHaveLength(1);
+    const filteredMiosDulce = filterAndSortSummaries(sums, {
+      ...DEFAULT_COLLECTION_FILTERS,
+      propiedad: 'mios',
+      tipos: ['dulce_ambar'],
+    });
+    expect(filteredMiosDulce).toHaveLength(0);
   });
 });

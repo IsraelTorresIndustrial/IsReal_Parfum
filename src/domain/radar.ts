@@ -181,6 +181,164 @@ export function isHighAffinity(fragrance: Fragrance): boolean {
   return af === 'favorito' || af === 'muy_alta' || af === 'alta';
 }
 
+export type TipoPerfumeId =
+  | 'fresco_acuatico'
+  | 'citrico_limpio'
+  | 'frutal'
+  | 'dulce_ambar'
+  | 'amaderado_verde'
+  | 'especiado_nocturno';
+
+export interface TipoPerfumeDef {
+  id: TipoPerfumeId;
+  label: string;
+  shortLabel: string;
+  color: string;
+  auraClass: string;
+}
+
+export const PERFUME_TYPES: TipoPerfumeDef[] = [
+  {
+    id: 'fresco_acuatico',
+    label: 'Fresco / Acuático',
+    shortLabel: 'Acuático',
+    color: '#00B8D9',
+    auraClass: 'ir-aura-fresh',
+  },
+  {
+    id: 'citrico_limpio',
+    label: 'Cítrico / Limpio',
+    shortLabel: 'Cítrico',
+    color: '#00C896',
+    auraClass: 'ir-aura-fresh',
+  },
+  {
+    id: 'frutal',
+    label: 'Frutal',
+    shortLabel: 'Frutal',
+    color: '#F59E0B',
+    auraClass: 'ir-aura-amber',
+  },
+  {
+    id: 'dulce_ambar',
+    label: 'Dulce / Ámbar',
+    shortLabel: 'Dulce·Ámbar',
+    color: '#EA580C',
+    auraClass: 'ir-aura-amber',
+  },
+  {
+    id: 'amaderado_verde',
+    label: 'Amaderado / Verde / Té',
+    shortLabel: 'Madera·Verde',
+    color: '#10B981',
+    auraClass: 'ir-aura-wood',
+  },
+  {
+    id: 'especiado_nocturno',
+    label: 'Especiado / Nocturno',
+    shortLabel: 'Especiado',
+    color: '#4F6DFF',
+    auraClass: 'ir-aura-prism',
+  },
+];
+
+/**
+ * Clasifica de forma determinística los tipos olfativos de cualquier fragancia
+ * usando su perfil técnico documentado (Macro/Micro/Acordes/Familia) y, si no tiene ficha,
+ * sus descriptores o experiencia literal. Devuelve entre 1 y 3 tipos representativos.
+ */
+export function classifyPerfumeTypes(fragrance: Fragrance): TipoPerfumeId[] {
+  const ref = fragrance.perfilReferencia;
+  const micro = ref?.micro ?? fragrance.maticesMicro ?? {};
+  const macro = ref?.macro ?? fragrance.ejesSensoriales ?? {};
+
+  const textBlob = [
+    ref?.familiaOlfativa ?? '',
+    ...(ref?.acordesPrincipales ?? []),
+    ...(ref?.piramide.salida ?? []),
+    ...(ref?.piramide.corazon ?? []),
+    fragrance.experienciaOriginal ?? '',
+  ]
+    .join(' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  const scores: Record<TipoPerfumeId, number> = {
+    fresco_acuatico: 0,
+    citrico_limpio: 0,
+    frutal: 0,
+    dulce_ambar: 0,
+    amaderado_verde: 0,
+    especiado_nocturno: 0,
+  };
+
+  if ((micro.acuatico ?? 0) >= 3.2) scores.fresco_acuatico += 3;
+  if (/(acuatic|marin|oceano|salino|agua)/.test(textBlob)) {
+    scores.fresco_acuatico += 2;
+  }
+
+  if ((micro.citrico ?? 0) >= 3.5) scores.citrico_limpio += 3;
+  if ((macro.frescor ?? 0) >= 4.2 && (micro.citrico ?? 0) >= 2.8) {
+    scores.citrico_limpio += 1.5;
+  }
+  if (/(citric|pomelo|bergamot|limon|limpio|alpino)/.test(textBlob)) {
+    scores.citrico_limpio += 1.5;
+  }
+
+  if ((micro.frutal ?? 0) >= 3.3) scores.frutal += 3.5;
+  if (/(frutal|mango|manzana|pera|melon|ciruela|pina|higo)/.test(textBlob)) {
+    scores.frutal += 1.8;
+  }
+
+  if (
+    (macro.dulzor ?? 0) >= 3.5 ||
+    (micro.vainilla_gourmand ?? 0) >= 3.2 ||
+    (micro.ambar_calido ?? 0) >= 3.5
+  ) {
+    scores.dulce_ambar += 3.5;
+  }
+  if (/(vainilla|praline|caramelo|dulce|gourmand|licor|ambar|tonka)/.test(textBlob)) {
+    scores.dulce_ambar += 1.5;
+  }
+
+  if (
+    (macro.maderas ?? 0) >= 3.6 ||
+    (micro.bosque_musgo_vetiver ?? 0) >= 3.2 ||
+    (micro.aromatico_verde ?? 0) >= 3.8
+  ) {
+    scores.amaderado_verde += 3.2;
+  }
+  if (/(bosque|musgo|vetiver|te negro|te verde|cipres|cedro|verde|higuera|sandalo)/.test(textBlob)) {
+    scores.amaderado_verde += 1.8;
+  }
+
+  if (
+    (macro.especias ?? 0) >= 3.5 ||
+    (micro.especias_frias ?? 0) >= 3.6 ||
+    (micro.cuero_gamuza ?? 0) >= 2.8 ||
+    (micro.incienso_humo ?? 0) >= 3.0 ||
+    (macro.densidad ?? 0) >= 4.2
+  ) {
+    scores.especiado_nocturno += 3;
+  }
+  if (/(especiad|cardamomo|jengibre|cuero|tabaco|incienso|nocturn|ejecutivo)/.test(textBlob)) {
+    scores.especiado_nocturno += 1.5;
+  }
+
+  const ranked = (Object.entries(scores) as Array<[TipoPerfumeId, number]>)
+    .filter(([, sc]) => sc >= 2.5)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id]) => id);
+
+  return ranked;
+}
+
+export function getPerfumeTypeDef(id: TipoPerfumeId): TipoPerfumeDef {
+  return PERFUME_TYPES.find((t) => t.id === id) ?? PERFUME_TYPES[0]!;
+}
+
 export interface AdvisorWeightedScore {
   afinidad: number | null;
   complementariedad: number | null;

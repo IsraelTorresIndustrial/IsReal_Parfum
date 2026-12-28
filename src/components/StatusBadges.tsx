@@ -96,7 +96,7 @@ export function OwnershipAndExperienceBadges({
           <Gift size={16} weight="duotone" aria-hidden="true" />
           {activeWish.intencion === 'recibir_regalo'
             ? activeWish.compartirEnRegalos && activeWish.confirmadoParaRegalo
-              ? 'En guía de regalos'
+              ? 'En Próximos'
               : 'Deseo privado'
             : activeWish.intencion === 'comprar'
               ? 'Por comprar'

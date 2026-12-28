@@ -3,12 +3,13 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowsLeftRight,
   CheckCircle,
+  Compass,
   Copy,
   DownloadSimple,
   Gift,
   Prohibit,
-  ShieldCheck,
   Sparkle,
   WarningCircle,
 } from '@phosphor-icons/react';
@@ -18,9 +19,17 @@ import {
   renderShareableGiftPrompt,
   renderStandaloneGiftGuideHtml,
 } from '../../domain/gifts';
+import {
+  getPerfumeTypeDef,
+  PERFUME_TYPES,
+  type TipoPerfumeId,
+} from '../../domain/radar';
 
-export default function GuiaRegalosPage() {
-  const { hydrated, snapshot } = useLab();
+export default function ProximosPerfumesPage() {
+  const { hydrated, summaries, snapshot } = useLab();
+  const [selectedType, setSelectedType] = useState<TipoPerfumeId | 'todos'>(
+    'todos'
+  );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [promptCopied, setPromptCopied] = useState(false);
 
@@ -29,35 +38,50 @@ export default function GuiaRegalosPage() {
     [snapshot.wishes, snapshot.fragrances]
   );
 
+  const summaryByName = useMemo(
+    () => new Map(summaries.map((s) => [s.fragrance.nombre.trim(), s])),
+    [summaries]
+  );
+
   const ownedFragrances = useMemo(
-    () =>
-      snapshot.fragrances.filter(
-        (f) => !f.descartado && f.propiedad === 'confirmada'
-      ),
-    [snapshot.fragrances]
+    () => summaries.filter((s) => s.isOwnedByMe),
+    [summaries]
   );
 
-  const pendingPurchaseFragrances = useMemo(
-    () =>
-      snapshot.fragrances.filter(
-        (f) => !f.descartado && f.compraPorConfirmar
-      ),
-    [snapshot.fragrances]
+  const immediateEvaluation = useMemo(
+    () => summaries.filter((s) => s.fragrance.compraPorConfirmar),
+    [summaries]
   );
 
-  const fragByName = useMemo(
-    () => new Map(snapshot.fragrances.map((f) => [f.nombre.trim(), f])),
-    [snapshot.fragrances]
-  );
+  // Candidatos de territorio nuevo (interés por probar + sugerencias con foco amaderado/verde/té)
+  const explorationFrontier = useMemo(() => {
+    const explicitInterest = summaries.filter(
+      (s) => s.fragrance.estadoOrigen === 'interes_probar'
+    );
+    const greenCandidates = summaries.filter(
+      (s) =>
+        s.fragrance.esSugerenciaAsistente &&
+        s.tipos.includes('amaderado_verde')
+    );
+    const seen = new Set<string>();
+    return [...explicitInterest, ...greenCandidates].filter((s) => {
+      if (seen.has(s.fragrance.id)) return false;
+      seen.add(s.fragrance.id);
+      return true;
+    });
+  }, [summaries]);
 
   if (!hydrated) {
-    return <p className="ir-meta">Preparando guía de regalos...</p>;
+    return <p className="ir-meta">Cargando tus próximos perfumes...</p>;
   }
 
   const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
-  const ownerTitle = snapshot.meta.nombrePropietario
-    ? `¿Qué perfume regalarle a ${snapshot.meta.nombrePropietario.split(' ')[0]}?`
-    : 'Guía rápida para regalarme un perfume';
+
+  const filteredUpcoming = publicProjection.filter((item) => {
+    if (selectedType === 'todos') return true;
+    const sum = summaryByName.get(item.nombre);
+    return sum ? sum.tipos.includes(selectedType) : false;
+  });
 
   const handleDownloadHtml = () => {
     const html = renderStandaloneGiftGuideHtml(publicProjection, {
@@ -69,13 +93,13 @@ export default function GuiaRegalosPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'guia-regalos-isreal-parfum.html';
+    a.download = 'proximos-perfumes-guia-regalo-isreal.html';
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
     setFeedback(
-      `Guía HTML autónoma descargada (${publicProjection.length} opciones confirmadas, cero notas privadas).`
+      `Guía HTML compartible descargada (${publicProjection.length} opciones confirmadas, cero notas privadas).`
     );
   };
 
@@ -88,27 +112,29 @@ export default function GuiaRegalosPage() {
     void navigator.clipboard?.writeText(text);
     setPromptCopied(true);
     setFeedback(
-      'Prompt para elegir regalo con IA copiado al portapapeles (sin apuntes privados ni datos de terceros).'
+      'Prompt para elegir regalo con IA copiado (solo preferencias generales, tu colección para no duplicar y opciones autorizadas).'
     );
   };
 
+  const anchorForCompare = ownedFragrances[0]?.fragrance.id ?? '';
+
   return (
     <div className="ir-stack-8">
-      {/* Cabecera Boutique orientada directamente a quien quiere hacer un regalo */}
+      {/* Cabecera: Próximos Perfumes (ruta personal + lista segura si alguien quiere regalar) */}
       <header className="ir-plinth ir-stack-4 ir-animate-in">
         <div className="ir-row-between">
           <span className="ir-eyebrow">
-            <Gift size={16} weight="duotone" aria-hidden="true" />
-            IsReal Parfum · Guía curada para invitados
+            <Sparkle size={16} weight="duotone" aria-hidden="true" />
+            IsReal Parfum · Hoja de ruta olfativa
           </span>
           {snapshot.meta.fechaCorteOrigen && (
             <span className="ir-badge tabular">
-              Actualizada al {snapshot.meta.fechaCorteOrigen}
+              Actualizado al {snapshot.meta.fechaCorteOrigen}
             </span>
           )}
         </div>
 
-        <h1 className="ir-display-xl">{ownerTitle}</h1>
+        <h1 className="ir-display-xl">Próximos Perfumes</h1>
 
         <p
           style={{
@@ -117,10 +143,17 @@ export default function GuiaRegalosPage() {
             fontSize: '16.5px',
           }}
         >
-          Esta selección reúne únicamente opciones con afinidad demostrada para
-          elegir con tranquilidad en menos de un minuto, junto con los frascos
-          que ya están en colección para evitar duplicados.
+          Tu selección curada de próximas compras y pruebas prioritarias para
+          hacer crecer tu colección con intención — y lista segura si alguien
+          quiere elegir un regalo sin repetir lo que ya tienes.
         </p>
+
+        {prefs?.presupuesto && (
+          <p className="ir-meta" style={{ fontSize: '14px' }}>
+            <strong style={{ color: 'var(--ink)' }}>Criterio personal:</strong>{' '}
+            {prefs.presupuesto}
+          </p>
+        )}
 
         <div className="ir-row">
           <button
@@ -129,7 +162,7 @@ export default function GuiaRegalosPage() {
             onClick={handleDownloadHtml}
           >
             <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
-            Descargar guía HTML compartible
+            Compartir como guía de regalo (HTML)
           </button>
           <button
             type="button"
@@ -139,7 +172,7 @@ export default function GuiaRegalosPage() {
             <Copy size={19} weight="duotone" aria-hidden="true" />
             {promptCopied
               ? 'Prompt de regalo copiado'
-              : 'Copiar prompt para elegir con IA'}
+              : 'Copiar prompt para regalar (IA)'}
           </button>
         </div>
 
@@ -150,26 +183,150 @@ export default function GuiaRegalosPage() {
         )}
       </header>
 
-      {/* 1. Opciones con afinidad demostrada */}
+      {/* 1. En evaluación inmediata / Compra anunciada */}
+      {immediateEvaluation.length > 0 && (
+        <section className="ir-stack-4 ir-animate-in ir-delay-1">
+          <div>
+            <span className="ir-eyebrow">
+              <WarningCircle size={16} weight="duotone" /> Prioridad inmediata ·
+              Por confirmar
+            </span>
+            <h2 className="ir-display-lg">En evaluación directa de compra</h2>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+              gap: '20px',
+            }}
+          >
+            {immediateEvaluation.map((item) => (
+              <article
+                key={item.fragrance.id}
+                className="ir-card ir-stack-3"
+                style={{ borderColor: 'rgba(232, 155, 40, 0.5)' }}
+              >
+                <div className="ir-aura-ribbon ir-aura-amber" />
+                <div className="ir-row-between">
+                  <span className="ir-badge ir-badge-warn">
+                    Compra anunciada · consultar antes de regalar
+                  </span>
+                </div>
+                <div>
+                  {item.fragrance.marca && (
+                    <p className="ir-meta">{item.fragrance.marca}</p>
+                  )}
+                  <h3 className="ir-display-md">{item.fragrance.nombre}</h3>
+                </div>
+                {item.tipos.length > 0 && (
+                  <div className="ir-row" style={{ gap: '6px' }}>
+                    {item.tipos.map((tid) => {
+                      const td = getPerfumeTypeDef(tid);
+                      return (
+                        <span
+                          key={tid}
+                          className="ir-badge"
+                          style={{
+                            fontSize: '12px',
+                            padding: '3px 9px',
+                            borderColor: td.color,
+                          }}
+                        >
+                          {td.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {item.fragrance.experienciaOriginal && (
+                  <p className="ir-meta">
+                    “{item.fragrance.experienciaOriginal}”
+                  </p>
+                )}
+                <div className="ir-row">
+                  <Link
+                    href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
+                    className="ir-btn ir-btn-primary"
+                  >
+                    Ver radar y ficha
+                  </Link>
+                  {anchorForCompare && (
+                    <Link
+                      href={`/laboratorio?a=${encodeURIComponent(item.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
+                      className="ir-btn ir-btn-secondary"
+                    >
+                      <ArrowsLeftRight size={16} weight="duotone" />
+                      Comparar con mi colección
+                    </Link>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 2. Próximos en la mira (con afinidad demostrada y filtro por tipo) */}
       <section className="ir-stack-4 ir-animate-in ir-delay-1">
         <div className="ir-row-between">
           <div>
-            <span className="ir-eyebrow">Acierto seguro</span>
+            <span className="ir-eyebrow">Afinidad demostrada</span>
             <h2 className="ir-display-lg">
-              Opciones recomendadas ({publicProjection.length})
+              En la mira ({filteredUpcoming.length})
             </h2>
           </div>
-          <span className="ir-badge ir-badge-owned">
-            <ShieldCheck size={16} weight="duotone" /> Sin notas privadas
-          </span>
+
+          <div
+            className="ir-row"
+            style={{ gap: '8px' }}
+            role="group"
+            aria-label="Filtrar próximos por tipo de perfume"
+          >
+            <button
+              type="button"
+              className="ir-chip"
+              style={{ minHeight: '36px', fontSize: '13px' }}
+              aria-pressed={selectedType === 'todos'}
+              onClick={() => setSelectedType('todos')}
+            >
+              Todos ({publicProjection.length})
+            </button>
+            {PERFUME_TYPES.map((t) => {
+              const cnt = publicProjection.filter((it) =>
+                summaryByName.get(it.nombre)?.tipos.includes(t.id)
+              ).length;
+              if (cnt === 0) return null;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="ir-chip"
+                  style={{ minHeight: '36px', fontSize: '13px' }}
+                  aria-pressed={selectedType === t.id}
+                  onClick={() => setSelectedType(t.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '999px',
+                      background: t.color,
+                    }}
+                  />
+                  {t.shortLabel} ({cnt})
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {publicProjection.length === 0 ? (
+        {filteredUpcoming.length === 0 ? (
           <div className="ir-card">
             <p className="ir-meta">
-              Aún no hay opciones individuales publicadas; revisa abajo el
-              territorio de exploración para regalar un set de muestras o
-              decants.
+              No hay próximos perfumes en este tipo específico; revisa el
+              territorio de exploración abajo.
             </p>
           </div>
         ) : (
@@ -180,21 +337,20 @@ export default function GuiaRegalosPage() {
               gap: '20px',
             }}
           >
-            {publicProjection.map((item, idx) => {
-              const linkedFrag = fragByName.get(item.nombre);
-              const aura =
-                item.prioridadPublica === 'Alta'
-                  ? 'ir-aura-fresh'
-                  : item.prioridadPublica === 'Media'
-                    ? 'ir-aura-prism'
-                    : 'ir-aura-amber';
+            {filteredUpcoming.map((item, idx) => {
+              const linkedSum = summaryByName.get(item.nombre);
+              const primaryType = linkedSum?.tipos[0]
+                ? getPerfumeTypeDef(linkedSum.tipos[0])
+                : null;
 
               return (
                 <article
                   key={item.idPublico}
                   className="ir-card ir-card-interactive ir-stack-3"
                 >
-                  <div className={`ir-aura-ribbon ${aura}`} />
+                  <div
+                    className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-prism'}`}
+                  />
                   <div className="ir-row-between">
                     <span className="ir-meta tabular">
                       {String(idx + 1).padStart(2, '0')}
@@ -210,6 +366,27 @@ export default function GuiaRegalosPage() {
                     {item.marca && <p className="ir-meta">{item.marca}</p>}
                     <h3 className="ir-display-md">{item.nombre}</h3>
                   </div>
+
+                  {linkedSum && linkedSum.tipos.length > 0 && (
+                    <div className="ir-row" style={{ gap: '6px' }}>
+                      {linkedSum.tipos.map((tid) => {
+                        const td = getPerfumeTypeDef(tid);
+                        return (
+                          <span
+                            key={tid}
+                            className="ir-badge"
+                            style={{
+                              fontSize: '12px',
+                              padding: '3px 9px',
+                              borderColor: td.color,
+                            }}
+                          >
+                            {td.shortLabel}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <p style={{ fontSize: '14px', color: 'var(--ink)' }}>
                     <span className="ir-meta">Formato sugerido: </span>
@@ -230,18 +407,30 @@ export default function GuiaRegalosPage() {
                     </p>
                   )}
 
-                  {linkedFrag && (
-                    <div style={{ marginTop: 'auto', paddingTop: '6px' }}>
+                  {linkedSum && (
+                    <div
+                      className="ir-row-between"
+                      style={{ marginTop: 'auto', paddingTop: '8px' }}
+                    >
                       <Link
-                        href={`/ficha/${encodeURIComponent(linkedFrag.id)}`}
+                        href={`/ficha/${encodeURIComponent(linkedSum.fragrance.id)}`}
                         style={{
                           fontSize: '13.5px',
                           fontWeight: 600,
                           color: 'var(--accent)',
                         }}
                       >
-                        Ver perfil olfativo y pirámide →
+                        Ver radar y pirámide →
                       </Link>
+                      {anchorForCompare && (
+                        <Link
+                          href={`/laboratorio?a=${encodeURIComponent(linkedSum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
+                          className="ir-meta"
+                          style={{ fontSize: '13px' }}
+                        >
+                          Comparar
+                        </Link>
+                      )}
                     </div>
                   )}
                 </article>
@@ -251,41 +440,75 @@ export default function GuiaRegalosPage() {
         )}
       </section>
 
-      {/* 2. Sorprender con criterio (Decants) + Qué evitar siempre */}
-      <section className="ir-grid-12 ir-animate-in ir-delay-2">
-        {prefs && prefs.exploracion.length > 0 && (
-          <div className="col-6 ir-card ir-stack-4">
+      {/* 3. Próxima frontera: Territorio por descubrir en decants */}
+      <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
+        <div className="ir-row-between">
+          <div>
             <span className="ir-eyebrow">
-              <Sparkle size={16} weight="duotone" /> Si quieres sorprender
+              <Compass size={16} weight="duotone" /> Próxima frontera (probar en
+              muestras / decants)
             </span>
             <h2 className="ir-display-md">
-              Set de muestras o decants en territorio nuevo
+              Territorio que falta en tu colección
             </h2>
-            <p className="ir-meta">
-              Para perfiles que todavía está descubriendo, un set de decants de
-              tiendas confiables es mucho mejor que comprar un frasco grande a
-              ciegas:
-            </p>
-            <div className="ir-row" style={{ gap: '8px' }}>
-              {prefs.exploracion.map((ex) => (
-                <span key={ex} className="ir-badge ir-badge-gold">
-                  {ex}
-                </span>
-              ))}
-            </div>
+          </div>
+        </div>
+
+        {prefs && prefs.exploracion.length > 0 && (
+          <div className="ir-row" style={{ gap: '8px' }}>
+            {prefs.exploracion.map((ex) => (
+              <span key={ex} className="ir-badge ir-badge-gold">
+                {ex}
+              </span>
+            ))}
           </div>
         )}
 
+        {explorationFrontier.length > 0 && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+              gap: '14px',
+            }}
+          >
+            {explorationFrontier.map((cand) => (
+              <Link
+                key={cand.fragrance.id}
+                href={`/ficha/${encodeURIComponent(cand.fragrance.id)}`}
+                className="ir-card ir-card-interactive ir-stack-2"
+                style={{ padding: '16px' }}
+              >
+                <div className="ir-aura-ribbon ir-aura-wood" />
+                <span className="ir-meta" style={{ fontSize: '12px' }}>
+                  {cand.fragrance.estadoOrigen === 'interes_probar'
+                    ? 'Interés propio por probar'
+                    : 'Candidato verde / madera en archivo'}
+                </span>
+                <h3 className="font-display" style={{ fontSize: '20px' }}>
+                  {cand.fragrance.nombre}
+                </h3>
+                {cand.fragrance.perfilReferencia?.acordesPrincipales && (
+                  <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                    {cand.fragrance.perfilReferencia.acordesPrincipales
+                      .slice(0, 4)
+                      .join(' · ')}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. Referencia rápida para regalar (Evitar + Ya tengo para no duplicar) */}
+      <section className="ir-grid-12">
         {prefs && prefs.evitar.length > 0 && (
-          <div className="col-6 ir-card ir-stack-4">
+          <div className="col-5 ir-card ir-stack-3">
             <span className="ir-eyebrow" style={{ color: 'var(--danger)' }}>
-              <Prohibit size={16} weight="duotone" /> Regla de seguridad
+              <Prohibit size={16} weight="duotone" /> Acordes a evitar
             </span>
-            <h2 className="ir-display-md">Qué evitar al elegir</h2>
-            <p className="ir-meta">
-              El dulzor equilibrado sí le gusta; lo que conviene evitar como
-              regalo a ciegas son estos acordes dominantes:
-            </p>
+            <h2 className="ir-display-md">Qué evitar al elegir o regalar</h2>
             <div className="ir-row" style={{ gap: '8px' }}>
               {prefs.evitar.map((ev) => (
                 <span
@@ -302,57 +525,31 @@ export default function GuiaRegalosPage() {
             </div>
           </div>
         )}
-      </section>
 
-      {/* 3. Ya está en colección (No duplicar) + Compras en evaluación */}
-      <section className="ir-card ir-stack-4">
-        <div className="ir-row-between">
-          <div>
-            <span className="ir-eyebrow">
-              <CheckCircle size={16} weight="duotone" /> Para evitar duplicados
-            </span>
-            <h2 className="ir-display-md">
-              Ya confirmados en mi colección ({ownedFragrances.length})
-            </h2>
+        <div
+          className={`${prefs && prefs.evitar.length > 0 ? 'col-7' : 'col-12'} ir-card ir-stack-3`}
+        >
+          <span className="ir-eyebrow">
+            <CheckCircle size={16} weight="duotone" /> Para no duplicar si es
+            regalo
+          </span>
+          <h2 className="ir-display-md">
+            Ya están en mi colección ({ownedFragrances.length})
+          </h2>
+          <div className="ir-row" style={{ gap: '8px' }}>
+            {ownedFragrances.map((s) => (
+              <span key={s.fragrance.id} className="ir-badge">
+                {s.fragrance.nombre}
+              </span>
+            ))}
           </div>
+          <p className="ir-meta" style={{ fontSize: '13px' }}>
+            <Gift size={14} weight="duotone" style={{ verticalAlign: 'middle' }} />{' '}
+            Nota para invitados: si tienes duda sobre un frasco completo, un
+            decant o set de muestras del territorio de exploración siempre es un
+            gran acierto.
+          </p>
         </div>
-
-        <div className="ir-row" style={{ gap: '8px' }}>
-          {ownedFragrances.map((f) => (
-            <span key={f.id} className="ir-badge">
-              {f.nombre}
-            </span>
-          ))}
-        </div>
-
-        {pendingPurchaseFragrances.length > 0 && (
-          <div
-            className="ir-alert ir-stack-2"
-            style={{
-              background: 'var(--input-bg)',
-              borderColor: 'rgba(232, 155, 40, 0.45)',
-            }}
-          >
-            <p
-              className="ir-row"
-              style={{ gap: '8px', fontWeight: 600, color: 'var(--ink)' }}
-            >
-              <WarningCircle
-                size={18}
-                weight="duotone"
-                color="var(--electric-3)"
-              />
-              Consultar antes de regalar (compra anunciada sin confirmar):
-            </p>
-            <div className="ir-row" style={{ gap: '8px' }}>
-              {pendingPurchaseFragrances.map((f) => (
-                <span key={f.id} className="ir-badge ir-badge-warn">
-                  {f.nombre}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
     </div>
   );
