@@ -52,4 +52,16 @@
   2. Git no está en el `PATH` global del sistema, pero se utilizó el binario local instalado en `C:\Users\Usuario\AppData\Local\GitHubDesktop\app-3.6.4\resources\app\git\cmd\git.exe` para inicializar el repositorio local, verificar `git check-ignore` sobre `private/` y dejar preparada la rama `feat/laboratorio`.
   3. El navegador aislado de pruebas bloquea por política de seguridad guardar archivos `text/html` en disco al disparar descargas; el contenido íntegro del HTML exportado y la ausencia de marcadores privados se verificaron tanto en la suite automatizada (`renderStandaloneGiftGuideHtml`) como sobre el DOM de vista previa en navegador.
 - **Pendientes por instrucción expresa**: conectar remoto privado en GitHub y desplegar en Vercel solo cuando el propietario autorice la publicación.
-- **Siguiente tarea concreta recomendada**: importar `private/contexto/perfil_olfativo.json` en el navegador personal (`http://localhost:3000/datos`), revisar los registros marcados con nombre incierto o compra histórica por confirmar y registrar en piel la primera sesión completa (salida + secado) sobre una fragancia de uso real para calibrar coordenadas del Atlas.
+- **Siguiente tarea concreta recomendada**: elegir tu atmósfera cromática y formato favorito entre las 4 opciones activas en el botón **Estudio** de `http://localhost:3000` y pegar aquí en el chat el próximo consolidado de perfumes o notas de tu GPT/bloc para estructurarlo juntos.
+
+---
+
+## Actualización visual y flujo mensual desde chat · 2026-12-27 (Sesión 2)
+- **Objetivo**: Responder a la preferencia del propietario por una experiencia más viva, luminosa, con degradados, acentos eléctricos, botones esculpidos con brillo y movimiento fluido, orientada a visitas ocasionales (pocos días al mes) actualizando datos mediante este chat.
+- **Cambios implementados**:
+  - Motor de temas en vivo (`src/context/ThemeStudioContext.tsx`) con **4 atmósferas**: *Esmeralda Eléctrica* (default oscuro luminoso), *Prisma Nocturno* (violeta/orquídea/turquesa), *Día Luminoso* (modo claro marfil-jade-iris con variantes oficiales de marca en obsidiana) y *Sol de Bergamota* (ámbar-coral-menta).
+  - **3 formatos de portada en Inicio** alternables en vivo (`src/app/page.tsx`): *Bento Vitrina* (default para lectura rápida mensual), *Editorial Vivo (7+5)* y *Galería de Auras* con cintas cromáticas según el perfil de cada perfume.
+  - Fondo aurora animado (`src/components/AmbientBackdrop.tsx`) con control de movimiento (`Fluido` / `Sutil`, respetando `prefers-reduced-motion`), tarjetas de vidrio translúcido con reflejo superior y botones con destello diagonal en hover (`src/app/globals.css`).
+  - Panel flotante **Estudio** (`src/components/VisualStudioDock.tsx`) accesible desde cualquier vista y opción **«Pegar consolidado JSON del chat»** en `/datos` para sincronizar actualizaciones generadas en conversación manteniendo `private/` aislado.
+- **Validación**: `check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`8/8`), `next build` y verificación en navegador (`1440×900` y `390×844`) en los 4 temas y 3 formatos con `0` errores de consola y `0` desbordes horizontales.
+

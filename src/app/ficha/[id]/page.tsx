@@ -1220,7 +1220,7 @@ export default function FichaDetailPage() {
                       style={{
                         padding: '12px',
                         borderRadius: '10px',
-                        background: 'rgba(34, 60, 52, 0.35)',
+                        background: 'var(--quote-bg)',
                         border: '1px solid var(--botanical-border)',
                       }}
                     >

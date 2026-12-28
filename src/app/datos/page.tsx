@@ -41,6 +41,8 @@ export default function DatosPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDeleteStep, setConfirmDeleteStep] = useState(false);
+  const [pasteJsonOpen, setPasteJsonOpen] = useState(false);
+  const [pastedJson, setPastedJson] = useState('');
 
   if (!hydrated) {
     return <p className="ir-meta">Cargando administración de datos...</p>;
@@ -199,7 +201,61 @@ export default function DatosPage() {
               Ir a Colección ({summaries.length})
             </Link>
           )}
+          <button
+            type="button"
+            className="ir-btn ir-btn-botanical"
+            onClick={() => setPasteJsonOpen(!pasteJsonOpen)}
+          >
+            {pasteJsonOpen
+              ? 'Ocultar pegado directo'
+              : 'Pegar consolidado JSON del chat'}
+          </button>
         </div>
+
+        {pasteJsonOpen && (
+          <div className="ir-stack-3">
+            <label htmlFor="paste-json-area" className="ir-label">
+              Pega aquí el bloque JSON consolidado desde nuestra conversación
+            </label>
+            <textarea
+              id="paste-json-area"
+              className="ir-textarea"
+              placeholder='{"version":"...","fragancias":[...]}'
+              value={pastedJson}
+              onChange={(e) => setPastedJson(e.target.value)}
+            />
+            <div className="ir-row">
+              <button
+                type="button"
+                className="ir-btn ir-btn-primary"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setStatusMsg(null);
+                  void importProfileJson(pastedJson)
+                    .then((res) => {
+                      setReport(res);
+                      setResolvedConflictIds(new Set());
+                      setPastedJson('');
+                      setPasteJsonOpen(false);
+                      setStatusMsg(
+                        'Consolidado pegado procesado sin duplicados en el almacén activo.'
+                      );
+                    })
+                    .catch((err) => {
+                      clearError();
+                      setErrorMsg(
+                        err instanceof Error
+                          ? err.message
+                          : 'JSON inválido en el texto pegado.'
+                      );
+                    });
+                }}
+              >
+                Aplicar consolidado pegado
+              </button>
+            </div>
+          </div>
+        )}
 
         {report && (
           <div

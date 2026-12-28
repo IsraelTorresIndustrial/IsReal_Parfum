@@ -11,25 +11,28 @@ import {
   Gift,
   House,
   MagnifyingGlass,
+  Palette,
   X,
 } from '@phosphor-icons/react';
 import { useLab } from '../context/LabContext';
+import { useThemeStudio } from '../context/ThemeStudioContext';
+import { VisualStudioDock } from './VisualStudioDock';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { mode, switchMode, lastError, clearError } = useLab();
+  const { themeMeta, studioOpen, toggleStudio } = useThemeStudio();
 
   const isOnCollection = pathname === '/coleccion';
   const urlQuery = isOnCollection ? (searchParams.get('q') ?? '') : '';
   const [draftSearch, setDraftSearch] = useState('');
   const searchInput = isOnCollection ? urlQuery : draftSearch;
 
-  // Ocultar barra inferior móvil cuando el teclado virtual está activo
   useEffect(() => {
     const handleFocusIn = (e: FocusEvent) => {
-      if (typeof window === 'undefined' || window.innerWidth > 900) return;
+      if (typeof window === 'undefined' || window.innerWidth > 960) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const tag = target.tagName.toLowerCase();
@@ -120,14 +123,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return pathname.startsWith(href);
   };
 
+  const monogramSrc = themeMeta.esClaro
+    ? '/brand/isreal-monograma-obsidian.png'
+    : '/brand/isreal-monograma-gold.webp';
+
   return (
     <>
       <header className="ir-header">
         <div className="ir-container ir-header-inner">
-          <Link href="/" className="ir-brand-link" aria-label="IsReal Parfum · Inicio">
+          <Link
+            href="/"
+            className="ir-brand-link"
+            aria-label="IsReal Parfum · Inicio"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/isreal-monograma-gold.webp"
+              src={monogramSrc}
               alt="IR"
               width={38}
               height={38}
@@ -177,7 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="ir-nav-link"
               aria-current={isCurrent('/datos') ? 'page' : undefined}
             >
-              <Database size={18} weight="duotone" aria-hidden="true" />
+              <Database size={17} weight="duotone" aria-hidden="true" />
               Datos
             </Link>
           </nav>
@@ -189,7 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onSubmit={handleSearchSubmit}
             >
               <span className="ir-search-icon" aria-hidden="true">
-                <MagnifyingGlass size={18} weight="duotone" />
+                <MagnifyingGlass size={17} weight="duotone" />
               </span>
               <label htmlFor="ir-global-search" className="sr-only">
                 Buscar fragancia por nombre, casa o nota
@@ -210,32 +221,64 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={handleClearSearch}
                   aria-label="Limpiar búsqueda"
                 >
-                  <X size={16} weight="bold" />
+                  <X size={15} weight="bold" />
                 </button>
               )}
             </form>
+
+            <button
+              type="button"
+              className="ir-btn ir-btn-electric"
+              style={{
+                minHeight: '42px',
+                padding: '6px 14px',
+                fontSize: '13.5px',
+                flexShrink: 0,
+              }}
+              aria-expanded={studioOpen}
+              onClick={toggleStudio}
+              title="Cambiar colores, degradados y formato"
+            >
+              <Palette size={18} weight="duotone" aria-hidden="true" />
+              <span>Estudio</span>
+            </button>
           </div>
         </div>
       </header>
 
+      <VisualStudioDock />
+
       {mode === 'demo' && (
-        <div className="ir-mode-banner" role="region" aria-label="Modo de demostración">
+        <div
+          className="ir-mode-banner"
+          role="region"
+          aria-label="Modo de demostración"
+        >
           <div className="ir-container ir-mode-banner-inner">
             <span>
-              <strong>Modo Demo activo:</strong> exploras datos ficticios en un almacén separado de tus frascos reales.
+              <strong>Modo Demo activo:</strong> exploras datos ficticios en un
+              almacén separado de tus frascos reales.
             </span>
             <div className="ir-row">
               <Link
                 href="/datos"
                 className="ir-btn ir-btn-secondary"
-                style={{ minHeight: '36px', padding: '4px 12px', fontSize: '13px' }}
+                style={{
+                  minHeight: '36px',
+                  padding: '4px 12px',
+                  fontSize: '13px',
+                }}
               >
                 Datos y respaldo
               </Link>
               <button
                 type="button"
                 className="ir-btn ir-btn-primary"
-                style={{ minHeight: '36px', padding: '4px 12px', fontSize: '13px' }}
+                style={{
+                  minHeight: '36px',
+                  padding: '4px 12px',
+                  fontSize: '13px',
+                }}
                 onClick={() => void switchMode('personal')}
               >
                 Volver a mi perfil personal
@@ -264,7 +307,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="ir-container">{children}</div>
       </main>
 
-      {/* Cuatro destinos inferiores móviles con texto (docs/DISENO.md): Inicio, Colección, Laboratorio y Deseos */}
       <nav className="ir-mobile-nav" aria-label="Navegación móvil">
         <Link
           href="/"
