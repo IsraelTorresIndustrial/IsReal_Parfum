@@ -25,6 +25,20 @@
     "contraste_dulce": "Acepta matices resinosos o ambarados siempre que mantengan aire fresco y equilibrio.",
     "presupuesto": "Ejemplo ficticio · priorizar muestras antes de frasco completo."
   },
+  "guia_regalos": [
+    {
+      "fragancia_id": "demo-2",
+      "prioridad": "alta",
+      "variante_solicitada": "Eau de Toilette Concentrée · 50 ml",
+      "comentario_invitado": "Perfil botánico de té negro y bosque; formato de 50 ml ideal."
+    },
+    {
+      "fragancia_id": "demo-3",
+      "prioridad": "media",
+      "variante_solicitada": "Extrait de Parfum · 50 ml o decant de exploración",
+      "comentario_invitado": "Aroma nocturno amaderado y especiado para clima fresco."
+    }
+  ],
   "pendientes": [
     "Ejemplo ficticio: confirmar formato ml de los frascos activos en estantería.",
     "Ejemplo ficticio: probar Té del bosque sobre piel frente a papel."

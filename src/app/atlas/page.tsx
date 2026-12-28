@@ -4,10 +4,9 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
+  ArrowsLeftRight,
   Compass,
   MagnifyingGlass,
-  Sparkle,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
 import {
@@ -15,11 +14,13 @@ import {
   findAtlasLinkedFragrances,
   SENSORY_AXES_LABELS,
 } from '../../domain/learning';
-import { normalizeSearchText, type FragranceDerivedSummary } from '../../domain/search';
+import {
+  normalizeSearchText,
+  type FragranceDerivedSummary,
+} from '../../domain/search';
 import type { EjeSensorial } from '../../domain/types';
 
 const VALID_AXES = Object.keys(SENSORY_AXES_LABELS) as EjeSensorial[];
-
 type AtlasScopeFilter = 'todos' | 'poseidos' | 'probados' | 'deseos';
 
 export default function AtlasPage() {
@@ -27,7 +28,6 @@ export default function AtlasPage() {
   const searchParams = useSearchParams();
   const { hydrated, summaries } = useLab();
 
-  // Ejes persistidos en URL para abrir una ficha y regresar sin perder ejes (docs/PRODUCTO.md)
   const rawX = searchParams.get('x') as EjeSensorial | null;
   const rawY = searchParams.get('y') as EjeSensorial | null;
   const axisX: EjeSensorial =
@@ -45,6 +45,7 @@ export default function AtlasPage() {
       ? rawScope
       : 'todos';
 
+  const [includeCandidates, setIncludeCandidates] = useState(true);
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [selectedClusterKey, setSelectedClusterKey] = useState<string | null>(
     null
@@ -70,15 +71,18 @@ export default function AtlasPage() {
 
   const scopedSummaries = useMemo(() => {
     return summaries
-      .filter((s) => !s.fragrance.esSugerenciaAsistente)
+      .filter((s) =>
+        includeCandidates ? true : !s.fragrance.esSugerenciaAsistente
+      )
       .filter((s) => {
         if (scope === 'poseidos') return s.fragrance.propiedad === 'confirmada';
         if (scope === 'probados') return s.isTested;
         if (scope === 'deseos') return Boolean(s.activeWish);
         return true;
       });
-  }, [summaries, scope]);
+  }, [summaries, scope, includeCandidates]);
 
+  // Toma coordenadas documentadas de internet (o ajuste personal si existe) para auto-poblar el mapa
   const { plotted, pending, clusters } = useMemo(() => {
     const withCoords: Array<{
       summary: FragranceDerivedSummary;
@@ -88,8 +92,13 @@ export default function AtlasPage() {
     const withoutCoords: FragranceDerivedSummary[] = [];
 
     for (const s of scopedSummaries) {
-      const valX = s.fragrance.ejesSensoriales[axisX];
-      const valY = s.fragrance.ejesSensoriales[axisY];
+      const valX =
+        s.fragrance.ejesSensoriales[axisX] ??
+        s.fragrance.perfilReferencia?.macro[axisX];
+      const valY =
+        s.fragrance.ejesSensoriales[axisY] ??
+        s.fragrance.perfilReferencia?.macro[axisY];
+
       if (typeof valX === 'number' && typeof valY === 'number') {
         withCoords.push({ summary: s, x: valX, y: valY });
       } else {
@@ -102,11 +111,14 @@ export default function AtlasPage() {
       { key: string; x: number; y: number; items: FragranceDerivedSummary[] }
     >();
     for (const p of withCoords) {
-      const key = `${p.x}-${p.y}`;
+      // Agrupa puntos muy cercanos (redondeados a 0.5) para evitar superposición ilegible
+      const bx = Math.round(p.x * 2) / 2;
+      const by = Math.round(p.y * 2) / 2;
+      const key = `${bx}-${by}`;
       const existing = clusterMap.get(key) ?? {
         key,
-        x: p.x,
-        y: p.y,
+        x: bx,
+        y: by,
         items: [],
       };
       existing.items.push(p.summary);
@@ -152,21 +164,21 @@ export default function AtlasPage() {
     <div className="ir-stack-8">
       <header className="ir-row-between">
         <div>
-          <span className="ir-eyebrow">Aprendizaje sensorial · Hito 2</span>
-          <h1 className="ir-display-lg">Atlas de ingredientes y mapa olfativo</h1>
+          <span className="ir-eyebrow">Mapa técnico y glosario</span>
+          <h1 className="ir-display-lg">Atlas de ingredientes y coordenadas</h1>
         </div>
-        <Link href="/laboratorio" className="ir-btn ir-btn-secondary">
-          <ArrowLeft size={16} weight="bold" />
-          Mesa de laboratorio
+        <Link href="/laboratorio" className="ir-btn ir-btn-botanical">
+          <ArrowsLeftRight size={17} weight="duotone" />
+          Ir al Comparador
         </Link>
       </header>
 
-      {/* Mapa sensorial 2D + Tabla accesible sincronizada + Pendientes sin coordenadas */}
       <section className="ir-card ir-stack-6" aria-labelledby="mapa-heading">
         <div className="ir-row-between">
           <div>
             <span className="ir-eyebrow">
-              <Compass size={16} weight="duotone" /> Mapa personal de dos ejes
+              <Compass size={16} weight="duotone" /> Mapa de dos ejes (perfiles
+              documentados)
             </span>
             <h2 id="mapa-heading" className="ir-display-md">
               {xInfo.titulo} frente a {yInfo.titulo}
@@ -179,7 +191,7 @@ export default function AtlasPage() {
                 ['todos', 'Todos'],
                 ['poseidos', 'Lo tengo'],
                 ['probados', 'Probados'],
-                ['deseos', 'En deseos'],
+                ['deseos', 'Regalos'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -192,6 +204,14 @@ export default function AtlasPage() {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              className="ir-chip"
+              aria-pressed={includeCandidates}
+              onClick={() => setIncludeCandidates(!includeCandidates)}
+            >
+              Candidatos
+            </button>
           </div>
         </div>
 
@@ -238,48 +258,28 @@ export default function AtlasPage() {
             </select>
           </div>
 
-          {/* Verificación explícita ir-atlas: visibles + pendientes === selección filtrada */}
           <span className="ir-meta tabular" style={{ marginLeft: 'auto' }}>
-            En mapa: <strong>{plotted.length}</strong> + Pendientes:{' '}
-            <strong>{pending.length}</strong> = Total filtrado:{' '}
+            En mapa: <strong>{plotted.length}</strong> + Sin ficha técnica:{' '}
+            <strong>{pending.length}</strong> = Total:{' '}
             <strong>{scopedSummaries.length}</strong>
           </span>
         </div>
 
-        {plotted.length === 0 ? (
-          <div
-            className="ir-alert ir-stack-2"
-            style={{ background: 'var(--surface)' }}
-          >
-            <p className="ir-row" style={{ gap: '8px', fontWeight: 600 }}>
-              <Sparkle size={18} weight="duotone" color="var(--accent)" />
-              ¿Cómo empezar a poblar tu mapa sensorial?
-            </p>
-            <p className="ir-meta">
-              No inventamos coordenadas automáticas. Abre cualquiera de tus
-              fragancias abajo y califica del 1 al 5 su{' '}
-              <strong>{xInfo.titulo.toLowerCase()}</strong> y{' '}
-              <strong>{yInfo.titulo.toLowerCase()}</strong> según lo que hayas
-              percibido en tu piel.
-            </p>
-          </div>
-        ) : (
+        {plotted.length > 0 && (
           <div className="ir-grid-12">
-            {/* Plano cartesiano interactivo 5x5 con agrupación de colisiones por teclado */}
             <div className="col-7">
               <div
                 style={{
                   position: 'relative',
-                  height: '340px',
-                  background: 'var(--surface)',
+                  height: '380px',
+                  background: 'var(--input-bg)',
                   border: '1px solid var(--rule)',
-                  borderRadius: '12px',
+                  borderRadius: '14px',
                   padding: '28px',
                 }}
                 role="region"
                 aria-label={`Mapa sensorial: ${xInfo.titulo} frente a ${yInfo.titulo}`}
               >
-                {/* Líneas guía centrales */}
                 <div
                   aria-hidden="true"
                   style={{
@@ -301,12 +301,11 @@ export default function AtlasPage() {
                   }}
                 />
 
-                {/* Etiquetas de extremos */}
                 <span
                   className="ir-meta"
                   style={{
                     position: 'absolute',
-                    top: '6px',
+                    top: '8px',
                     left: '50%',
                     transform: 'translateX(-50%)',
                     fontSize: '12px',
@@ -318,7 +317,7 @@ export default function AtlasPage() {
                   className="ir-meta"
                   style={{
                     position: 'absolute',
-                    bottom: '6px',
+                    bottom: '8px',
                     left: '50%',
                     transform: 'translateX(-50%)',
                     fontSize: '12px',
@@ -330,8 +329,8 @@ export default function AtlasPage() {
                   className="ir-meta"
                   style={{
                     position: 'absolute',
-                    left: '10px',
-                    bottom: '28px',
+                    left: '12px',
+                    bottom: '30px',
                     fontSize: '12px',
                   }}
                 >
@@ -341,21 +340,21 @@ export default function AtlasPage() {
                   className="ir-meta"
                   style={{
                     position: 'absolute',
-                    right: '10px',
-                    bottom: '28px',
+                    right: '12px',
+                    bottom: '30px',
                     fontSize: '12px',
                   }}
                 >
                   {xInfo.alto} (5) →
                 </span>
 
-                {/* Puntos y grupos en colisión */}
                 {clusters.map((cluster) => {
-                  const pctX = 12 + ((cluster.x - 1) / 4) * 76;
-                  const pctY = 86 - ((cluster.y - 1) / 4) * 72;
+                  const pctX = 11 + ((Math.max(1, Math.min(5, cluster.x)) - 1) / 4) * 78;
+                  const pctY = 86 - ((Math.max(1, Math.min(5, cluster.y)) - 1) / 4) * 72;
 
                   if (cluster.items.length === 1) {
                     const item = cluster.items[0]!;
+                    const isOwned = item.fragrance.propiedad === 'confirmada';
                     return (
                       <Link
                         key={cluster.key}
@@ -367,17 +366,19 @@ export default function AtlasPage() {
                           transform: 'translate(-50%, -50%)',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 10px',
+                          padding: '5px 10px',
                           borderRadius: '999px',
-                          background: 'var(--selected)',
-                          border: '1px solid var(--accent)',
-                          fontSize: '12px',
+                          background: isOwned
+                            ? 'var(--btn-botanical-bg)'
+                            : 'var(--raised-strong)',
+                          border: `1.5px solid ${isOwned ? 'var(--electric-1)' : 'var(--electric-2)'}`,
+                          fontSize: '11.5px',
                           fontWeight: 600,
-                          maxWidth: '170px',
+                          maxWidth: '145px',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
+                          color: 'var(--ink)',
                         }}
                         title={`${item.fragrance.nombre} (${xInfo.titulo}: ${cluster.x}, ${yInfo.titulo}: ${cluster.y})`}
                       >
@@ -402,18 +403,18 @@ export default function AtlasPage() {
                         left: `${pctX}%`,
                         top: `${pctY}%`,
                         transform: 'translate(-50%, -50%)',
-                        padding: '6px 12px',
+                        padding: '5px 11px',
                         borderRadius: '999px',
-                        background: 'var(--accent)',
-                        color: 'var(--isreal-obsidian)',
+                        background: 'var(--btn-primary-bg)',
+                        color: 'var(--btn-primary-ink)',
                         border: 'none',
                         fontWeight: 700,
-                        fontSize: '12px',
+                        fontSize: '11.5px',
                         cursor: 'pointer',
                       }}
                       aria-expanded={selectedClusterKey === cluster.key}
                     >
-                      {cluster.items.length} fragancias ({cluster.x},{cluster.y})
+                      {cluster.items.length} perfumes
                     </button>
                   );
                 })}
@@ -425,7 +426,7 @@ export default function AtlasPage() {
                   style={{ marginTop: '12px', padding: '16px' }}
                 >
                   <p className="ir-label">
-                    Fragancias agrupadas en coordenada ({selectedClusterKey}):
+                    Perfumes cercanos en ({selectedClusterKey}):
                   </p>
                   <div className="ir-row">
                     {clusters
@@ -444,17 +445,17 @@ export default function AtlasPage() {
               )}
             </div>
 
-            {/* Lista / tabla accesible equivalente para quien prefiera texto (docs/PRODUCTO.md) */}
             <div className="col-5 ir-stack-3">
               <span className="ir-label">
-                Vista en tabla accesible ({plotted.length})
+                Tabla de coordenadas ({plotted.length})
               </span>
               <div
                 style={{
-                  background: 'var(--surface)',
+                  background: 'var(--input-bg)',
                   border: '1px solid var(--rule)',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
+                  borderRadius: '14px',
+                  maxHeight: '380px',
+                  overflowY: 'auto',
                 }}
               >
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -464,7 +465,7 @@ export default function AtlasPage() {
                         style={{
                           textAlign: 'left',
                           padding: '10px 14px',
-                          fontSize: '13px',
+                          fontSize: '12.5px',
                           color: 'var(--secondary)',
                         }}
                       >
@@ -474,8 +475,8 @@ export default function AtlasPage() {
                         className="tabular"
                         style={{
                           textAlign: 'right',
-                          padding: '10px 14px',
-                          fontSize: '13px',
+                          padding: '10px 12px',
+                          fontSize: '12.5px',
                           color: 'var(--secondary)',
                         }}
                       >
@@ -485,8 +486,8 @@ export default function AtlasPage() {
                         className="tabular"
                         style={{
                           textAlign: 'right',
-                          padding: '10px 14px',
-                          fontSize: '13px',
+                          padding: '10px 12px',
+                          fontSize: '12.5px',
                           color: 'var(--secondary)',
                         }}
                       >
@@ -500,23 +501,23 @@ export default function AtlasPage() {
                         key={p.summary.fragrance.id}
                         style={{ borderBottom: '1px solid var(--rule)' }}
                       >
-                        <td style={{ padding: '10px 14px', fontSize: '14px' }}>
+                        <td style={{ padding: '10px 14px', fontSize: '13.5px' }}>
                           <Link
                             href={`/ficha/${encodeURIComponent(p.summary.fragrance.id)}?from=${returnFromParam}`}
-                            style={{ color: 'var(--accent)', fontWeight: 500 }}
+                            style={{ color: 'var(--accent)', fontWeight: 600 }}
                           >
                             {p.summary.fragrance.nombre}
                           </Link>
                         </td>
                         <td
                           className="tabular"
-                          style={{ textAlign: 'right', padding: '10px 14px' }}
+                          style={{ textAlign: 'right', padding: '10px 12px' }}
                         >
                           {p.x}/5
                         </td>
                         <td
                           className="tabular"
-                          style={{ textAlign: 'right', padding: '10px 14px' }}
+                          style={{ textAlign: 'right', padding: '10px 12px' }}
                         >
                           {p.y}/5
                         </td>
@@ -528,30 +529,8 @@ export default function AtlasPage() {
             </div>
           </div>
         )}
-
-        {/* Elementos pendientes de coordenadas */}
-        {pending.length > 0 && (
-          <div className="ir-stack-2">
-            <span className="ir-meta">
-              Pendientes de calificar en {xInfo.titulo.toLowerCase()} o{' '}
-              {yInfo.titulo.toLowerCase()} ({pending.length}):
-            </span>
-            <div className="ir-row">
-              {pending.slice(0, 14).map((s) => (
-                <Link
-                  key={s.fragrance.id}
-                  href={`/ficha/${encodeURIComponent(s.fragrance.id)}?from=${returnFromParam}`}
-                  className="ir-chip"
-                >
-                  Calificar “{s.fragrance.nombre}”
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* Glosario y procedencia con pruebas vinculadas */}
       <section className="ir-stack-4" aria-labelledby="glosario-heading">
         <div className="ir-row-between">
           <div>
@@ -603,7 +582,7 @@ export default function AtlasPage() {
 
                 <h3 className="ir-display-md">{entry.nombre}</h3>
 
-                <div className="ir-stack-2" style={{ fontSize: '15px' }}>
+                <div className="ir-stack-2" style={{ fontSize: '14.5px' }}>
                   <p>
                     <strong>Cómo reconocerlo:</strong>{' '}
                     <span style={{ color: 'var(--secondary)' }}>
@@ -630,43 +609,22 @@ export default function AtlasPage() {
                   className="ir-stack-2"
                 >
                   <span className="ir-meta">
-                    Evidencia vinculada en tu archivo ({linked.length}):
+                    Presente en tu archivo ({linked.length}):
                   </span>
                   {linked.length === 0 ? (
-                    <p className="ir-meta">
-                      Pendiente de respaldo en tus sesiones actuales.
-                    </p>
+                    <p className="ir-meta">Sin vínculos aún en tu archivo.</p>
                   ) : (
-                    <ul
-                      style={{
-                        listStyle: 'none',
-                        padding: 0,
-                        margin: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '8px',
-                      }}
-                    >
-                      {linked.slice(0, 3).map((ev) => (
-                        <li
+                    <div className="ir-row" style={{ gap: '8px' }}>
+                      {linked.slice(0, 4).map((ev) => (
+                        <Link
                           key={ev.fragrance.id}
-                          style={{ fontSize: '14px' }}
+                          href={`/ficha/${encodeURIComponent(ev.fragrance.id)}?from=${returnFromParam}`}
+                          className="ir-badge ir-badge-gold"
                         >
-                          <Link
-                            href={`/ficha/${encodeURIComponent(ev.fragrance.id)}?from=${returnFromParam}`}
-                            style={{ color: 'var(--accent)', fontWeight: 600 }}
-                          >
-                            {ev.fragrance.nombre}
-                            {ev.versionExacta ? ` (${ev.versionExacta})` : ''}
-                          </Link>
-                          <span className="ir-meta">
-                            {' '}
-                            · {ev.fuente}
-                            {ev.fecha ? ` · ${ev.fecha}` : ''}
-                          </span>
-                        </li>
+                          {ev.fragrance.nombre}
+                        </Link>
                       ))}
-                    </ul>
+                    </div>
                   )}
                 </div>
               </article>

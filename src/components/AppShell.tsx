@@ -4,26 +4,25 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  ArrowsLeftRight,
   BookOpenText,
   Compass,
-  Database,
-  Flask,
   Gift,
   House,
   MagnifyingGlass,
-  Palette,
+  MoonStars,
+  Sun,
   X,
 } from '@phosphor-icons/react';
 import { useLab } from '../context/LabContext';
 import { useThemeStudio } from '../context/ThemeStudioContext';
-import { VisualStudioDock } from './VisualStudioDock';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { mode, switchMode, lastError, clearError } = useLab();
-  const { themeMeta, studioOpen, toggleStudio } = useThemeStudio();
+  const { mode, switchMode, lastError, clearError, snapshot } = useLab();
+  const { isDark, toggleTheme } = useThemeStudio();
 
   const isOnCollection = pathname === '/coleccion';
   const urlQuery = isOnCollection ? (searchParams.get('q') ?? '') : '';
@@ -36,17 +35,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const tag = target.tagName.toLowerCase();
-      if (tag === 'textarea') {
+      if (
+        tag === 'textarea' ||
+        (tag === 'input' &&
+          !['checkbox', 'radio', 'file', 'button', 'submit'].includes(
+            (target as HTMLInputElement).type
+          ))
+      ) {
         document.body.classList.add('ir-keyboard-open');
-        return;
-      }
-      if (tag === 'input') {
-        const type = (target as HTMLInputElement).type;
-        if (
-          !['checkbox', 'radio', 'file', 'button', 'submit'].includes(type)
-        ) {
-          document.body.classList.add('ir-keyboard-open');
-        }
       }
     };
 
@@ -117,15 +113,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (href === '/coleccion') {
       return pathname === '/coleccion' || pathname.startsWith('/ficha');
     }
-    if (href === '/laboratorio') {
-      return pathname.startsWith('/laboratorio');
-    }
     return pathname.startsWith(href);
   };
 
-  const monogramSrc = themeMeta.esClaro
-    ? '/brand/isreal-monograma-obsidian.png'
-    : '/brand/isreal-monograma-gold.webp';
+  const monogramSrc = isDark
+    ? '/brand/isreal-monograma-gold.webp'
+    : '/brand/isreal-monograma-obsidian.png';
 
   return (
     <>
@@ -167,7 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="ir-nav-link"
               aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
             >
-              Laboratorio
+              Comparador
             </Link>
             <Link
               href="/atlas"
@@ -181,15 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="ir-nav-link"
               aria-current={isCurrent('/deseos') ? 'page' : undefined}
             >
-              Deseos
-            </Link>
-            <Link
-              href="/datos"
-              className="ir-nav-link"
-              aria-current={isCurrent('/datos') ? 'page' : undefined}
-            >
-              <Database size={17} weight="duotone" aria-hidden="true" />
-              Datos
+              Guía de Regalos
             </Link>
           </nav>
 
@@ -203,13 +188,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <MagnifyingGlass size={17} weight="duotone" />
               </span>
               <label htmlFor="ir-global-search" className="sr-only">
-                Buscar fragancia por nombre, casa o nota
+                Buscar perfume por nombre, casa o nota
               </label>
               <input
                 id="ir-global-search"
                 type="search"
                 className="ir-search-input"
-                placeholder="Buscar fragancia..."
+                placeholder="Buscar perfume..."
                 value={searchInput}
                 onChange={handleSearchChange}
                 autoComplete="off"
@@ -226,6 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </form>
 
+            {/* Conmutador único Día Luminoso ⇄ Noche Luminosa */}
             <button
               type="button"
               className="ir-btn ir-btn-electric"
@@ -235,18 +221,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 fontSize: '13.5px',
                 flexShrink: 0,
               }}
-              aria-expanded={studioOpen}
-              onClick={toggleStudio}
-              title="Cambiar colores, degradados y formato"
+              onClick={toggleTheme}
+              aria-label={
+                isDark
+                  ? 'Cambiar a Día Luminoso'
+                  : 'Cambiar a Noche Luminosa'
+              }
+              title={
+                isDark
+                  ? 'Cambiar a versión Día Luminoso'
+                  : 'Cambiar a versión Noche Luminosa'
+              }
             >
-              <Palette size={18} weight="duotone" aria-hidden="true" />
-              <span>Estudio</span>
+              {isDark ? (
+                <>
+                  <Sun size={18} weight="duotone" aria-hidden="true" />
+                  <span>Día</span>
+                </>
+              ) : (
+                <>
+                  <MoonStars size={18} weight="duotone" aria-hidden="true" />
+                  <span>Noche</span>
+                </>
+              )}
             </button>
           </div>
         </div>
       </header>
-
-      <VisualStudioDock />
 
       {mode === 'demo' && (
         <div
@@ -256,34 +257,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <div className="ir-container ir-mode-banner-inner">
             <span>
-              <strong>Modo Demo activo:</strong> exploras datos ficticios en un
-              almacén separado de tus frascos reales.
+              <strong>Vitrina de demostración:</strong> visualizando perfumes
+              ficticios en un espacio separado.
             </span>
-            <div className="ir-row">
-              <Link
-                href="/datos"
-                className="ir-btn ir-btn-secondary"
-                style={{
-                  minHeight: '36px',
-                  padding: '4px 12px',
-                  fontSize: '13px',
-                }}
-              >
-                Datos y respaldo
-              </Link>
-              <button
-                type="button"
-                className="ir-btn ir-btn-primary"
-                style={{
-                  minHeight: '36px',
-                  padding: '4px 12px',
-                  fontSize: '13px',
-                }}
-                onClick={() => void switchMode('personal')}
-              >
-                Volver a mi perfil personal
-              </button>
-            </div>
+            <button
+              type="button"
+              className="ir-btn ir-btn-primary"
+              style={{
+                minHeight: '36px',
+                padding: '4px 14px',
+                fontSize: '13px',
+              }}
+              onClick={() => void switchMode('personal')}
+            >
+              Ver mi colección real
+            </button>
           </div>
         </div>
       )}
@@ -306,6 +294,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="ir-main">
         <div className="ir-container">{children}</div>
       </main>
+
+      <footer className="ir-footer">
+        <div className="ir-container ir-row-between">
+          <span>
+            <strong>IsReal Parfum</strong> · Archivo olfativo personal y guía de
+            regalos
+            {snapshot.meta.fechaCorteOrigen
+              ? ` · Corte ${snapshot.meta.fechaCorteOrigen}`
+              : ''}
+          </span>
+          <div className="ir-row" style={{ gap: '16px' }}>
+            <Link href="/deseos">Guía de Regalos</Link>
+            <Link href="/atlas">Atlas Olfativo</Link>
+            <Link href="/datos" style={{ opacity: 0.75 }}>
+              Respaldo local
+            </Link>
+          </div>
+        </div>
+      </footer>
 
       <nav className="ir-mobile-nav" aria-label="Navegación móvil">
         <Link
@@ -336,9 +343,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {isCurrent('/atlas') ? (
             <Compass size={22} weight="duotone" aria-hidden="true" />
           ) : (
-            <Flask size={22} weight="duotone" aria-hidden="true" />
+            <ArrowsLeftRight size={22} weight="duotone" aria-hidden="true" />
           )}
-          <span>Laboratorio</span>
+          <span>Comparar</span>
         </Link>
         <Link
           href="/deseos"
@@ -346,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-current={isCurrent('/deseos') ? 'page' : undefined}
         >
           <Gift size={22} weight="duotone" aria-hidden="true" />
-          <span>Deseos</span>
+          <span>Regalos</span>
         </Link>
       </nav>
     </>

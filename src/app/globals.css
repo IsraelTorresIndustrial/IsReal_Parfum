@@ -13,14 +13,14 @@
 }
 
 /* ==========================================================================
-   SISTEMA DE TEMAS VIVOS Y ELÉCTRICOS · ISREAL PARFUM
-   Respeta la tipografía editorial y tokens base, añadiendo profundidad,
-   degradados luminosos, botones esculpidos y 4 atmósferas seleccionables.
+   ISREAL PARFUM · IDENTIDAD DEFINITIVA: DÍA LUMINOSO & NOCHE LUMINOSA
+   Dos versiones cromáticamente hermanas construidas sobre el mismo ADN:
+   Jade Eléctrico + Azul Iris Cobalto + Oro Miel + Marfil / Obsidiana.
    ========================================================================== */
 
 :root,
-:root[data-theme="electric-noir"] {
-  color-scheme: dark;
+:root[data-theme="lumina-day"] {
+  color-scheme: light;
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -31,171 +31,39 @@
   --sp-18: 72px;
   --max-width: 1280px;
   --header-h: 76px;
-  --radius: 16px;
+  --radius: 18px;
   --radius-pill: 999px;
   --speed: 220ms;
 
-  --surface: #07111e;
-  --surface-deep: #040a13;
-  --raised: rgba(13, 27, 46, 0.72);
-  --raised-strong: rgba(15, 33, 56, 0.88);
-  --input-bg: rgba(6, 15, 28, 0.78);
-  --header-bg: rgba(7, 17, 30, 0.78);
-  --ink: #f5f2eb;
-  --secondary: #b4c6d8;
-  --accent: #f3cb7a;
-  --electric-1: #00e5a0;
-  --electric-2: #00d4ff;
-  --electric-3: #7c5cff;
-  --selected: rgba(0, 229, 160, 0.16);
-  --quote-bg: linear-gradient(
-    135deg,
-    rgba(0, 229, 160, 0.14) 0%,
-    rgba(0, 212, 255, 0.08) 100%
-  );
-  --quote-border: #00e5a0;
-  --rule: rgba(190, 224, 255, 0.15);
-  --rule-top: rgba(255, 255, 255, 0.22);
-  --botanical-border: rgba(0, 229, 160, 0.44);
-  --gold-border: rgba(243, 203, 122, 0.5);
-  --card-shadow:
-    0 18px 42px rgba(2, 8, 18, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --card-hover-shadow:
-    0 24px 52px rgba(0, 0, 0, 0.6),
-    0 0 32px rgba(0, 229, 160, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-
-  --btn-primary-bg: linear-gradient(
-    135deg,
-    #fae09c 0%,
-    #e2b25a 55%,
-    #35e6b3 135%
-  );
-  --btn-primary-ink: #07111e;
-  --btn-primary-shadow:
-    0 10px 28px rgba(243, 203, 122, 0.3),
-    0 0 22px rgba(0, 229, 160, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
-
-  --btn-botanical-bg: linear-gradient(
-    135deg,
-    rgba(0, 229, 160, 0.26) 0%,
-    rgba(0, 212, 255, 0.22) 100%
-  );
-  --btn-botanical-ink: #ecfff9;
-
-  --plinth-bg: linear-gradient(
-    155deg,
-    rgba(14, 34, 58, 0.88) 0%,
-    rgba(10, 48, 46, 0.78) 60%,
-    rgba(22, 26, 62, 0.85) 100%
-  );
-  --orb-1: radial-gradient(circle, rgba(0, 229, 160, 0.32) 0%, transparent 68%);
-  --orb-2: radial-gradient(circle, rgba(0, 212, 255, 0.26) 0%, transparent 68%);
-  --orb-3: radial-gradient(circle, rgba(243, 203, 122, 0.22) 0%, transparent 68%);
-  --danger: #ff9494;
-  --danger-bg: rgba(255, 102, 118, 0.15);
-  --sage-text: #8ff0cb;
-}
-
-:root[data-theme="nocturne-prism"] {
-  color-scheme: dark;
-  --surface: #0a071d;
-  --surface-deep: #060412;
-  --raised: rgba(23, 17, 54, 0.72);
-  --raised-strong: rgba(28, 20, 66, 0.9);
-  --input-bg: rgba(12, 8, 32, 0.82);
-  --header-bg: rgba(10, 7, 29, 0.8);
-  --ink: #faf5ff;
-  --secondary: #c7bfe4;
-  --accent: #18f2d5;
-  --electric-1: #a855f7;
-  --electric-2: #ff4fd8;
-  --electric-3: #18f2d5;
-  --selected: rgba(168, 85, 247, 0.24);
-  --quote-bg: linear-gradient(
-    135deg,
-    rgba(168, 85, 247, 0.22) 0%,
-    rgba(255, 79, 216, 0.12) 100%
-  );
-  --quote-border: #ff4fd8;
-  --rule: rgba(212, 190, 255, 0.18);
-  --rule-top: rgba(255, 255, 255, 0.24);
-  --botanical-border: rgba(24, 242, 213, 0.45);
-  --gold-border: rgba(255, 79, 216, 0.5);
-  --card-shadow:
-    0 18px 46px rgba(4, 2, 16, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --card-hover-shadow:
-    0 24px 56px rgba(5, 2, 20, 0.68),
-    0 0 36px rgba(168, 85, 247, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-
-  --btn-primary-bg: linear-gradient(
-    135deg,
-    #18f2d5 0%,
-    #63b3ff 48%,
-    #d96bff 105%
-  );
-  --btn-primary-ink: #0a061b;
-  --btn-primary-shadow:
-    0 10px 30px rgba(168, 85, 247, 0.36),
-    0 0 26px rgba(24, 242, 213, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.58);
-
-  --btn-botanical-bg: linear-gradient(
-    135deg,
-    rgba(168, 85, 247, 0.32) 0%,
-    rgba(255, 79, 216, 0.24) 100%
-  );
-  --btn-botanical-ink: #fff4ff;
-
-  --plinth-bg: linear-gradient(
-    155deg,
-    rgba(34, 20, 74, 0.88) 0%,
-    rgba(56, 18, 76, 0.78) 55%,
-    rgba(14, 48, 66, 0.84) 100%
-  );
-  --orb-1: radial-gradient(circle, rgba(168, 85, 247, 0.38) 0%, transparent 68%);
-  --orb-2: radial-gradient(circle, rgba(255, 79, 216, 0.28) 0%, transparent 68%);
-  --orb-3: radial-gradient(circle, rgba(24, 242, 213, 0.28) 0%, transparent 68%);
-  --danger: #ff9eb5;
-  --danger-bg: rgba(255, 79, 136, 0.16);
-  --sage-text: #7bfae7;
-}
-
-:root[data-theme="lumina-botanica"] {
-  color-scheme: light;
   --surface: #f7f4ec;
   --surface-deep: #ede8dc;
-  --raised: rgba(255, 255, 255, 0.82);
+  --raised: rgba(255, 255, 255, 0.84);
   --raised-strong: rgba(255, 255, 255, 0.94);
   --input-bg: rgba(255, 255, 255, 0.92);
-  --header-bg: rgba(249, 246, 239, 0.84);
+  --header-bg: rgba(249, 246, 239, 0.86);
   --ink: #0d1726;
   --secondary: #415268;
   --accent: #008f6b;
   --electric-1: #00c896;
   --electric-2: #4f6dff;
   --electric-3: #e89b28;
-  --selected: rgba(0, 196, 140, 0.15);
+  --selected: rgba(0, 200, 150, 0.14);
   --quote-bg: linear-gradient(
     135deg,
     rgba(0, 200, 150, 0.13) 0%,
     rgba(79, 109, 255, 0.08) 100%
   );
   --quote-border: #00a87e;
-  --rule: rgba(13, 23, 38, 0.12);
-  --rule-top: rgba(255, 255, 255, 0.95);
-  --botanical-border: rgba(0, 168, 126, 0.42);
-  --gold-border: rgba(79, 109, 255, 0.36);
+  --rule: rgba(13, 23, 38, 0.11);
+  --rule-top: rgba(255, 255, 255, 0.96);
+  --botanical-border: rgba(0, 168, 126, 0.38);
+  --gold-border: rgba(79, 109, 255, 0.34);
   --card-shadow:
-    0 14px 36px rgba(15, 34, 58, 0.08),
+    0 14px 36px rgba(15, 34, 58, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --card-hover-shadow:
-    0 22px 48px rgba(15, 34, 58, 0.13),
-    0 0 28px rgba(0, 200, 150, 0.16),
+    0 22px 48px rgba(15, 34, 58, 0.12),
+    0 0 28px rgba(0, 200, 150, 0.15),
     inset 0 1px 0 #ffffff;
 
   --btn-primary-bg: linear-gradient(
@@ -206,99 +74,97 @@
   );
   --btn-primary-ink: #faf8f2;
   --btn-primary-shadow:
-    0 10px 26px rgba(0, 143, 107, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    0 10px 26px rgba(0, 143, 107, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
   --btn-botanical-bg: linear-gradient(
     135deg,
-    rgba(0, 200, 150, 0.18) 0%,
-    rgba(79, 109, 255, 0.16) 100%
+    rgba(0, 200, 150, 0.17) 0%,
+    rgba(79, 109, 255, 0.15) 100%
   );
   --btn-botanical-ink: #0b2c25;
 
   --plinth-bg: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(230, 249, 243, 0.86) 55%,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(232, 249, 243, 0.88) 54%,
     rgba(236, 240, 255, 0.88) 100%
   );
   --orb-1: radial-gradient(circle, rgba(0, 212, 154, 0.26) 0%, transparent 66%);
   --orb-2: radial-gradient(circle, rgba(79, 109, 255, 0.22) 0%, transparent 66%);
-  --orb-3: radial-gradient(circle, rgba(242, 178, 62, 0.24) 0%, transparent 66%);
+  --orb-3: radial-gradient(circle, rgba(242, 178, 62, 0.22) 0%, transparent 66%);
   --danger: #b42334;
   --danger-bg: rgba(210, 48, 68, 0.1);
   --sage-text: #066e52;
+  --isreal-sage: #066e52;
 }
 
-:root[data-theme="amber-sol"] {
+/* Noche Luminosa · Espejo oscuro coherente de Día Luminoso (mismo Jade + Iris + Oro Miel) */
+:root[data-theme="lumina-night"] {
   color-scheme: dark;
-  --surface: #140b18;
-  --surface-deep: #0b050e;
-  --raised: rgba(34, 18, 41, 0.74);
-  --raised-strong: rgba(42, 22, 50, 0.9);
-  --input-bg: rgba(18, 9, 24, 0.84);
-  --header-bg: rgba(20, 11, 24, 0.8);
-  --ink: #fdf5ed;
-  --secondary: #d7bed4;
-  --accent: #ffad42;
-  --electric-1: #ff9f2e;
-  --electric-2: #ff4d8d;
-  --electric-3: #1de9b6;
-  --selected: rgba(255, 159, 46, 0.22);
+  --surface: #07101d;
+  --surface-deep: #040912;
+  --raised: rgba(14, 26, 44, 0.78);
+  --raised-strong: rgba(17, 32, 54, 0.92);
+  --input-bg: rgba(8, 17, 31, 0.84);
+  --header-bg: rgba(7, 16, 29, 0.82);
+  --ink: #f7f4ec;
+  --secondary: #b6c6da;
+  --accent: #00e0a4;
+  --electric-1: #00e0a4;
+  --electric-2: #708eff;
+  --electric-3: #f3c669;
+  --selected: rgba(0, 224, 164, 0.16);
   --quote-bg: linear-gradient(
     135deg,
-    rgba(255, 159, 46, 0.18) 0%,
-    rgba(255, 77, 141, 0.12) 100%
+    rgba(0, 224, 164, 0.15) 0%,
+    rgba(112, 142, 255, 0.11) 100%
   );
-  --quote-border: #ff9f2e;
-  --rule: rgba(255, 212, 185, 0.17);
-  --rule-top: rgba(255, 232, 206, 0.24);
-  --botanical-border: rgba(29, 233, 182, 0.44);
-  --gold-border: rgba(255, 173, 66, 0.52);
+  --quote-border: #00e0a4;
+  --rule: rgba(188, 214, 245, 0.15);
+  --rule-top: rgba(255, 255, 255, 0.2);
+  --botanical-border: rgba(0, 224, 164, 0.42);
+  --gold-border: rgba(112, 142, 255, 0.46);
   --card-shadow:
-    0 18px 46px rgba(10, 3, 14, 0.58),
-    inset 0 1px 0 rgba(255, 232, 206, 0.14);
+    0 18px 44px rgba(2, 7, 16, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --card-hover-shadow:
-    0 24px 56px rgba(10, 3, 14, 0.68),
-    0 0 36px rgba(255, 159, 46, 0.24),
-    inset 0 1px 0 rgba(255, 232, 206, 0.24);
+    0 24px 54px rgba(2, 7, 16, 0.68),
+    0 0 32px rgba(0, 224, 164, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
   --btn-primary-bg: linear-gradient(
     135deg,
-    #ffd67e 0%,
-    #ff8d38 52%,
-    #ff4d8d 125%
+    #00e0a4 0%,
+    #3dd4cc 52%,
+    #7894ff 125%
   );
-  --btn-primary-ink: #170a14;
+  --btn-primary-ink: #06101c;
   --btn-primary-shadow:
-    0 10px 30px rgba(255, 141, 56, 0.36),
-    0 0 24px rgba(255, 77, 141, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    0 10px 28px rgba(0, 224, 164, 0.28),
+    0 0 22px rgba(112, 142, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
 
   --btn-botanical-bg: linear-gradient(
     135deg,
-    rgba(29, 233, 182, 0.24) 0%,
-    rgba(255, 159, 46, 0.22) 100%
+    rgba(0, 224, 164, 0.22) 0%,
+    rgba(112, 142, 255, 0.2) 100%
   );
-  --btn-botanical-ink: #fff6ee;
+  --btn-botanical-ink: #f0fffb;
 
   --plinth-bg: linear-gradient(
     155deg,
-    rgba(50, 22, 46, 0.88) 0%,
-    rgba(68, 28, 36, 0.78) 55%,
-    rgba(20, 44, 50, 0.84) 100%
+    rgba(13, 28, 48, 0.9) 0%,
+    rgba(10, 44, 44, 0.8) 54%,
+    rgba(22, 28, 66, 0.86) 100%
   );
-  --orb-1: radial-gradient(circle, rgba(255, 159, 46, 0.34) 0%, transparent 68%);
-  --orb-2: radial-gradient(circle, rgba(255, 77, 141, 0.28) 0%, transparent 68%);
-  --orb-3: radial-gradient(circle, rgba(29, 233, 182, 0.24) 0%, transparent 68%);
-  --danger: #ff9ea6;
-  --danger-bg: rgba(255, 77, 114, 0.17);
-  --sage-text: #7ef5d8;
-}
-
-/* Mapeo de compatibilidad para componentes que leen --isreal-sage */
-:root {
-  --isreal-sage: var(--sage-text);
+  --orb-1: radial-gradient(circle, rgba(0, 224, 164, 0.28) 0%, transparent 66%);
+  --orb-2: radial-gradient(circle, rgba(112, 142, 255, 0.26) 0%, transparent 66%);
+  --orb-3: radial-gradient(circle, rgba(243, 198, 105, 0.2) 0%, transparent 66%);
+  --danger: #ff94a2;
+  --danger-bg: rgba(255, 102, 126, 0.16);
+  --sage-text: #7ef2cd;
+  --isreal-sage: #7ef2cd;
 }
 
 html,
@@ -314,7 +180,7 @@ body {
   text-rendering: optimizeLegibility;
   overflow-x: clip;
   transition:
-    background-color 360ms ease,
+    background-color 340ms ease,
     color 260ms ease;
 }
 
@@ -327,7 +193,7 @@ body {
     transform: translate3d(-4%, -3%, 0) scale(1);
   }
   50% {
-    transform: translate3d(5%, 4%, 0) scale(1.12);
+    transform: translate3d(5%, 4%, 0) scale(1.1);
   }
   100% {
     transform: translate3d(-4%, -3%, 0) scale(1);
@@ -336,13 +202,13 @@ body {
 
 @keyframes ir-aurora-drift-b {
   0% {
-    transform: translate3d(4%, 3%, 0) scale(1.06);
+    transform: translate3d(4%, 3%, 0) scale(1.05);
   }
   50% {
-    transform: translate3d(-6%, -4%, 0) scale(0.95);
+    transform: translate3d(-6%, -4%, 0) scale(0.96);
   }
   100% {
-    transform: translate3d(4%, 3%, 0) scale(1.06);
+    transform: translate3d(4%, 3%, 0) scale(1.05);
   }
 }
 
@@ -392,7 +258,7 @@ body {
   max-width: 780px;
   max-height: 780px;
   background: var(--orb-1);
-  animation: ir-aurora-drift-a 19s ease-in-out infinite;
+  animation: ir-aurora-drift-a 20s ease-in-out infinite;
 }
 
 .ir-ambient-orb-2 {
@@ -403,7 +269,7 @@ body {
   max-width: 720px;
   max-height: 720px;
   background: var(--orb-2);
-  animation: ir-aurora-drift-b 23s ease-in-out infinite;
+  animation: ir-aurora-drift-b 24s ease-in-out infinite;
 }
 
 .ir-ambient-orb-3 {
@@ -414,7 +280,7 @@ body {
   max-width: 760px;
   max-height: 760px;
   background: var(--orb-3);
-  animation: ir-aurora-drift-a 27s ease-in-out infinite reverse;
+  animation: ir-aurora-drift-a 28s ease-in-out infinite reverse;
 }
 
 .ir-ambient-grid {
@@ -424,10 +290,6 @@ body {
   background-size: 28px 28px;
   opacity: 0.45;
   mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 78%);
-}
-
-:root[data-motion="sutil"] .ir-ambient-orb {
-  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -492,20 +354,19 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-/* Texto con degradado editorial eléctrico para énfasis sutil */
 .ir-text-gradient {
   background: linear-gradient(
     120deg,
-    var(--ink) 18%,
-    var(--accent) 62%,
-    var(--electric-1) 100%
+    var(--accent) 0%,
+    var(--electric-2) 60%,
+    var(--electric-3) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Contenedor principal 1280 px y margen móvil 20 px */
+/* Contenedor principal */
 .ir-container {
   width: 100%;
   max-width: calc(var(--max-width) + 48px);
@@ -519,7 +380,7 @@ select {
   }
 }
 
-/* Grilla editorial de 12 columnas con separación de 24 px */
+/* Grilla editorial de 12 columnas */
 .ir-grid-12 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -529,23 +390,18 @@ select {
 .col-7 {
   grid-column: span 7;
 }
-
 .col-5 {
   grid-column: span 5;
 }
-
 .col-8 {
   grid-column: span 8;
 }
-
 .col-4 {
   grid-column: span 4;
 }
-
 .col-6 {
   grid-column: span 6;
 }
-
 .col-12 {
   grid-column: span 12;
 }
@@ -560,7 +416,7 @@ select {
   }
 }
 
-/* Cabecera translúcida con reflejo superior */
+/* Cabecera */
 .ir-header {
   position: sticky;
   top: 0;
@@ -628,7 +484,7 @@ select {
   align-items: center;
   gap: 6px;
   min-height: 42px;
-  padding: 7px 13px;
+  padding: 7px 14px;
   border-radius: var(--radius-pill);
   font-size: 14.5px;
   font-weight: 500;
@@ -643,7 +499,7 @@ select {
 
 .ir-nav-link:hover {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--selected);
   transform: translateY(-1px);
 }
 
@@ -651,7 +507,7 @@ select {
   color: var(--ink);
   background: var(--selected);
   border-color: var(--botanical-border);
-  box-shadow: 0 0 18px rgba(0, 229, 160, 0.14);
+  box-shadow: 0 0 18px rgba(0, 200, 150, 0.14);
 }
 
 .ir-header-tools {
@@ -660,7 +516,7 @@ select {
   gap: var(--sp-2);
   flex: 1;
   justify-content: flex-end;
-  max-width: 440px;
+  max-width: 410px;
 }
 
 .ir-search-form {
@@ -685,7 +541,7 @@ select {
 
 .ir-search-input:focus {
   border-color: var(--electric-1);
-  box-shadow: 0 0 0 3px rgba(0, 229, 160, 0.18);
+  box-shadow: 0 0 0 3px rgba(0, 200, 150, 0.18);
   outline: none;
 }
 
@@ -740,13 +596,14 @@ select {
 /* Área principal */
 .ir-main {
   padding-top: var(--sp-8);
-  padding-bottom: 112px;
+  padding-bottom: 88px;
   min-height: calc(100vh - var(--header-h));
 }
 
 @media (max-width: 640px) {
   .ir-main {
     padding-top: var(--sp-4);
+    padding-bottom: 108px;
   }
 
   .ir-observation-quote {
@@ -756,7 +613,22 @@ select {
   }
 
   .ir-display-xl {
-    font-size: clamp(1.85rem, 7.5vw, 2.35rem);
+    font-size: clamp(1.9rem, 7.4vw, 2.4rem);
+  }
+}
+
+/* Pie discreto */
+.ir-footer {
+  border-top: 1px solid var(--rule);
+  padding-block: var(--sp-6);
+  margin-top: var(--sp-8);
+  font-size: 13.5px;
+  color: var(--secondary);
+}
+
+@media (max-width: 960px) {
+  .ir-footer {
+    padding-bottom: 86px;
   }
 }
 
@@ -778,7 +650,6 @@ select {
     backdrop-filter: blur(18px) saturate(160%);
     border-top: 1px solid var(--rule);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    transition: opacity var(--speed) ease;
   }
 
   body.ir-keyboard-open .ir-mobile-nav {
@@ -805,10 +676,7 @@ select {
   background: var(--selected);
 }
 
-/* ==========================================================================
-   TARJETAS DE VIDRIO LUMINOSO, PLIEGOS Y AURAS OLFATIVAS
-   ========================================================================== */
-
+/* Tarjetas luminosas */
 .ir-card {
   position: relative;
   background: var(--raised);
@@ -837,7 +705,7 @@ select {
     135deg,
     rgba(255, 255, 255, 0.08) 0%,
     transparent 45%,
-    rgba(0, 229, 160, 0.07) 100%
+    rgba(0, 200, 150, 0.07) 100%
   );
   opacity: 0;
   transition: opacity 260ms ease;
@@ -845,7 +713,7 @@ select {
 }
 
 .ir-card-interactive:hover {
-  border-color: var(--gold-border);
+  border-color: var(--botanical-border);
   box-shadow: var(--card-hover-shadow);
   transform: translateY(-3px);
 }
@@ -873,7 +741,6 @@ select {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 300px;
 }
 
 .ir-plinth::after {
@@ -882,45 +749,36 @@ select {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 3.5px;
   background: linear-gradient(
     90deg,
     var(--electric-1),
     var(--electric-2),
-    var(--accent)
+    var(--electric-3)
   );
-  opacity: 0.9;
 }
 
-/* Cabecera de aura cromática para tarjetas de Galería y Bento */
+/* Cintas de aura olfativa */
 .ir-aura-ribbon {
-  height: 6px;
+  height: 5px;
   width: 100%;
   border-radius: 999px;
   margin-bottom: var(--sp-2);
 }
 
 .ir-aura-fresh {
-  background: linear-gradient(90deg, #00e5a0 0%, #00d4ff 100%);
-  box-shadow: 0 0 14px rgba(0, 229, 160, 0.45);
+  background: linear-gradient(90deg, #00c896 0%, #38bdf8 100%);
 }
-
 .ir-aura-wood {
-  background: linear-gradient(90deg, #f2ca7b 0%, #00c48c 100%);
-  box-shadow: 0 0 14px rgba(242, 202, 123, 0.42);
+  background: linear-gradient(90deg, #10b981 0%, #0f766e 100%);
 }
-
 .ir-aura-prism {
-  background: linear-gradient(90deg, #a855f7 0%, #ff4fd8 55%, #18f2d5 100%);
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+  background: linear-gradient(90deg, #4f6dff 0%, #a855f7 100%);
 }
-
 .ir-aura-amber {
-  background: linear-gradient(90deg, #ff9f2e 0%, #ff4d8d 100%);
-  box-shadow: 0 0 14px rgba(255, 159, 46, 0.45);
+  background: linear-gradient(90deg, #f59e0b 0%, #f43f5e 100%);
 }
 
-/* Punto indicador vivo en ensayo activo */
 .ir-live-dot {
   position: relative;
   display: inline-block;
@@ -940,11 +798,11 @@ select {
   animation: ir-live-pulse 2s ease-in-out infinite;
 }
 
-/* Tipografía editorial */
+/* Tipografía */
 .ir-eyebrow {
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--accent);
   display: inline-flex;
@@ -955,7 +813,7 @@ select {
 .ir-display-xl {
   font-family: var(--display);
   font-weight: 500;
-  font-size: clamp(2.15rem, 4.3vw, 3.6rem);
+  font-size: clamp(2.15rem, 4.2vw, 3.55rem);
   line-height: 1.1;
   word-break: break-word;
 }
@@ -981,7 +839,7 @@ select {
   color: var(--secondary);
 }
 
-/* Frase literal de observación con degradado luminoso */
+/* Frase cualitativa del dueño */
 .ir-observation-quote {
   border-left: 3px solid var(--quote-border);
   background: var(--quote-bg);
@@ -989,14 +847,10 @@ select {
   border-radius: 0 var(--radius) var(--radius) 0;
   color: var(--ink);
   font-size: 17px;
-  line-height: 1.6;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  line-height: 1.62;
 }
 
-/* ==========================================================================
-   BOTONES ESCULPIDOS CON DEGRADADO, BRILLO ESPECULAR Y MICRO-INTERACCIÓN
-   ========================================================================== */
-
+/* Botones esculpidos */
 .ir-btn {
   position: relative;
   overflow: hidden;
@@ -1021,7 +875,6 @@ select {
   text-align: center;
 }
 
-/* Destello diagonal al pasar el puntero */
 .ir-btn-primary::after,
 .ir-btn-botanical::after,
 .ir-btn-electric::after {
@@ -1034,7 +887,7 @@ select {
   background: linear-gradient(
     110deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0.4) 50%,
     transparent 100%
   );
   transform: skewX(-18deg);
@@ -1073,14 +926,12 @@ select {
   backdrop-filter: blur(12px);
   color: var(--ink);
   border-color: var(--rule);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 var(--rule-top);
 }
 
 .ir-btn-secondary:hover:not(:disabled) {
   border-color: var(--electric-2);
-  box-shadow:
-    0 8px 24px rgba(0, 212, 255, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 24px rgba(79, 109, 255, 0.16);
   transform: translateY(-2px);
 }
 
@@ -1088,34 +939,28 @@ select {
   background: var(--btn-botanical-bg);
   color: var(--btn-botanical-ink);
   border-color: var(--botanical-border);
-  box-shadow:
-    0 8px 24px rgba(0, 229, 160, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 22px rgba(0, 200, 150, 0.16);
 }
 
 .ir-btn-botanical:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow:
-    0 12px 30px rgba(0, 229, 160, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 28px rgba(0, 200, 150, 0.26);
 }
 
 .ir-btn-electric {
   background: linear-gradient(
     135deg,
-    rgba(0, 229, 160, 0.18),
-    rgba(0, 212, 255, 0.18),
-    rgba(168, 85, 247, 0.18)
+    rgba(0, 200, 150, 0.15),
+    rgba(79, 109, 255, 0.15)
   );
   color: var(--ink);
   border-color: var(--gold-border);
-  box-shadow: 0 6px 20px rgba(0, 212, 255, 0.16);
 }
 
 .ir-btn-electric:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--electric-1);
-  box-shadow: 0 10px 28px rgba(0, 229, 160, 0.28);
+  box-shadow: 0 8px 22px rgba(0, 200, 150, 0.22);
 }
 
 .ir-btn-ghost {
@@ -1127,16 +972,16 @@ select {
 
 .ir-btn-ghost:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--selected);
 }
 
 .ir-btn-danger {
   background: var(--danger-bg);
   color: var(--danger);
-  border-color: rgba(255, 118, 128, 0.42);
+  border-color: rgba(210, 48, 68, 0.35);
 }
 
-/* Etiquetas luminosas */
+/* Badges y chips */
 .ir-badge {
   display: inline-flex;
   align-items: center;
@@ -1164,17 +1009,16 @@ select {
 
 .ir-badge-gold {
   border-color: var(--gold-border);
-  color: var(--accent);
-  background: rgba(243, 203, 122, 0.1);
+  color: var(--electric-2);
+  background: rgba(79, 109, 255, 0.08);
 }
 
 .ir-badge-warn {
-  background: rgba(255, 173, 66, 0.14);
-  border-color: var(--gold-border);
-  color: var(--accent);
+  background: rgba(232, 155, 40, 0.14);
+  border-color: rgba(232, 155, 40, 0.45);
+  color: var(--electric-3);
 }
 
-/* Chips de filtro interactivos */
 .ir-chip {
   display: inline-flex;
   align-items: center;
@@ -1207,83 +1051,10 @@ select {
   background: var(--btn-botanical-bg);
   color: var(--ink);
   border-color: var(--electric-1);
-  box-shadow: 0 0 18px rgba(0, 229, 160, 0.22);
+  box-shadow: 0 0 18px rgba(0, 200, 150, 0.2);
 }
 
-/* Panel flotante de Estudio Visual (selector de paletas y formatos en vivo) */
-.ir-studio-panel {
-  position: fixed;
-  top: calc(var(--header-h) + 12px);
-  right: 20px;
-  z-index: 60;
-  width: min(410px, calc(100% - 40px));
-  max-height: calc(100vh - var(--header-h) - 96px);
-  overflow-y: auto;
-  background: var(--raised-strong);
-  backdrop-filter: blur(26px) saturate(170%);
-  border: 1px solid var(--gold-border);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow:
-    0 28px 70px rgba(0, 0, 0, 0.55),
-    0 0 36px rgba(0, 229, 160, 0.16);
-  animation: ir-rise-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (max-width: 520px) {
-  .ir-studio-panel {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    padding: 16px;
-  }
-}
-
-.ir-theme-option {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--rule);
-  background: var(--input-bg);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--speed) ease,
-    transform 160ms ease,
-    box-shadow var(--speed) ease;
-}
-
-.ir-theme-option:hover {
-  border-color: var(--electric-2);
-  transform: translateY(-1px);
-}
-
-.ir-theme-option[aria-pressed="true"] {
-  border-color: var(--electric-1);
-  background: var(--selected);
-  box-shadow: 0 0 20px rgba(0, 229, 160, 0.18);
-}
-
-.ir-swatch-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.ir-swatch-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.25);
-}
-
-/* Formularios */
+/* Inputs utilitarios */
 .ir-field {
   display: flex;
   flex-direction: column;
@@ -1307,9 +1078,6 @@ select {
   border-radius: 12px;
   color: var(--ink);
   font-size: 16px;
-  transition:
-    border-color var(--speed) ease,
-    box-shadow var(--speed) ease;
 }
 
 .ir-textarea {
@@ -1322,10 +1090,10 @@ select {
 .ir-textarea:focus,
 .ir-select:focus {
   border-color: var(--electric-1);
-  box-shadow: 0 0 0 3px rgba(0, 229, 160, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 200, 150, 0.16);
 }
 
-/* Línea de tiempo cronológica luminosa */
+/* Línea de tiempo */
 .ir-timeline {
   list-style: none;
   margin: 0;
@@ -1349,8 +1117,8 @@ select {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
+  background: var(--electric-2);
+  box-shadow: 0 0 10px var(--electric-2);
 }
 
 .ir-timeline-dot-sage {
@@ -1359,31 +1127,11 @@ select {
 }
 
 /* Utilidades de disposición */
-.ir-stack-2 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-.ir-stack-3 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-.ir-stack-4 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-.ir-stack-6 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-}
-.ir-stack-8 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
-}
+.ir-stack-2 { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ir-stack-3 { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ir-stack-4 { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ir-stack-6 { display: flex; flex-direction: column; gap: var(--sp-6); }
+.ir-stack-8 { display: flex; flex-direction: column; gap: var(--sp-8); }
 
 .ir-row {
   display: flex;
@@ -1416,7 +1164,7 @@ select {
 
 .ir-alert-error {
   background: var(--danger-bg);
-  border-color: rgba(255, 118, 128, 0.48);
+  border-color: rgba(210, 48, 68, 0.45);
   color: var(--danger);
 }
 

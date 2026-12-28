@@ -184,18 +184,79 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const init = async () => {
       try {
+        const params =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search)
+            : null;
+        const forceDemo = params?.get('modo') === 'demo';
+        const forcePersonal = params?.get('modo') === 'personal';
+
+        if (params?.get('qa_storage_fail') === '1') {
+          setSimulatedStorageFailure(true);
+          setSimulatedFailureState(true);
+        }
+
+        // Modo demo explícito para pruebas sintéticas o capturas sin datos privados
+        if (forceDemo) {
+          const payload = validateProfileJsonString(
+            JSON.stringify(demoExploracionFixture)
+          );
+          const empty = createEmptySnapshot('demo');
+          const { nextSnapshot } = applyValidatedImportToSnapshot(
+            empty,
+            payload,
+            'demo'
+          );
+          await saveSnapshotTransactional('demo', nextSnapshot);
+          if (!active) return;
+          setMode('demo');
+          setSnapshot(nextSnapshot);
+          return;
+        }
+
         let initialMode: StoreMode = 'personal';
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && !forcePersonal) {
           const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
-          if (saved === 'demo' || saved === 'personal') {
-            initialMode = saved;
-          }
-          const params = new URLSearchParams(window.location.search);
-          if (params.get('qa_storage_fail') === '1') {
-            setSimulatedStorageFailure(true);
-            setSimulatedFailureState(true);
+          if (saved === 'demo') {
+            initialMode = 'demo';
           }
         }
+
+        // Si existe perfil local privado en el servidor local, sincronizarlo automáticamente en el almacén personal
+        if (initialMode === 'personal' || forcePersonal) {
+          let loadedPersonal = await loadSnapshot('personal');
+          try {
+            const resp = await fetch('/api/local-profile', {
+              cache: 'no-store',
+            });
+            if (resp.ok) {
+              const data = (await resp.json()) as {
+                available?: boolean;
+                rawJson?: string | null;
+              };
+              if (data.available && data.rawJson) {
+                const payload = validateProfileJsonString(data.rawJson);
+                const { nextSnapshot } = applyValidatedImportToSnapshot(
+                  loadedPersonal,
+                  payload,
+                  'perfil_olfativo_json'
+                );
+                await saveSnapshotTransactional('personal', nextSnapshot);
+                loadedPersonal = nextSnapshot;
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem(MODE_STORAGE_KEY, 'personal');
+                }
+              }
+            }
+          } catch {
+            // Si el endpoint no responde o no existe archivo local, conservamos el almacén actual
+          }
+          if (!active) return;
+          setMode('personal');
+          setSnapshot(loadedPersonal);
+          return;
+        }
+
         const loaded = await loadSnapshot(initialMode);
         if (!active) return;
         setMode(initialMode);

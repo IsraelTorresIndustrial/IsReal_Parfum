@@ -7,9 +7,9 @@ import { AmbientBackdrop } from '../components/AmbientBackdrop';
 import { AppShell } from '../components/AppShell';
 
 export const metadata: Metadata = {
-  title: 'IsReal Parfum · Laboratorio Olfativo Personal',
+  title: 'IsReal Parfum · Casa y Archivo Olfativo Personal',
   description:
-    'Cuaderno vivo de perfumería de autor: ensayos en piel y papel, evolución temporal, vitrina de colección, atlas sensorial y guía de regalos.',
+    'Vitrina personal de perfumería de autor: colección curada, análisis olfativo Macro y Micro, comparador, atlas sensorial y guía de regalos.',
   icons: {
     icon: '/favicon.ico',
     apple: '/apple-touch-icon.png',
@@ -22,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" data-theme="lumina-botanica" data-motion="fluido">
+    <html lang="es" data-theme="lumina-day">
       <body>
         <ThemeStudioProvider>
           <AmbientBackdrop />
@@ -31,7 +31,7 @@ export default function RootLayout({
               <Suspense
                 fallback={
                   <div className="ir-container" style={{ paddingBlock: '48px' }}>
-                    <p className="ir-meta">Abriendo laboratorio olfativo...</p>
+                    <p className="ir-meta">Abriendo IsReal Parfum...</p>
                   </div>
                 }
               >

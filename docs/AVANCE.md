@@ -76,4 +76,15 @@
   - Se enriqueció `fixtures/demo-exploracion.json` con datos sintéticos y se generó el archivo privado local `private/contexto/perfil_olfativo_enriquecido.json` (estrictamente ignorado por Git y compilación).
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`9/9`), `next build`, verificación en navegador (`1440×900` y `390×844`, `0` errores de consola, `0` desbordes) y `git ls-files private` vacío.
 
+---
+
+## Edición Boutique sin CRUD, carga local en tiempo de ejecución y Noche Luminosa · 2026-12-27 (Sesión 4)
+- **Decisión del propietario**: consolidar la página como una vitrina limpia de perfumería de autor (sin formularios de ingreso manual, gestionando las actualizaciones mediante IA en el chat), cargar automáticamente el perfil local del propietario, separar explícitamente **Mirada cualitativa** de **Análisis técnico de internet (Radar Macro/Micro + Pirámide)**, y ofrecer **Noche Luminosa** como espejo oscuro coherente de **Día Luminoso**.
+- **Cambios implementados**:
+  - **Carga local segura en tiempo de ejecución (`src/app/api/local-profile/route.ts`, `force-dynamic`)**: lee `private/contexto/perfil_olfativo_enriquecido.json` solo en el servidor local cuando existe en disco, sin empaquetar jamás `private/` en `.next/` (`PRIVATE_LEAKS_IN_NEXT: 0`) ni rastrearlo en Git (`git ls-files private` vacío). En modo `?modo=demo` o entornos sin carpeta privada opera con datos sintéticos.
+  - **Paleta coherente Día Luminoso ⇄ Noche Luminosa (`src/context/ThemeStudioContext.tsx`, `src/app/globals.css`, `src/components/AppShell.tsx`)**: un único botón **Día / Noche** en cabecera alternando entre marfil perlado (`lumina-day`, monograma obsidiana) y obsidiana zafiro profunda (`lumina-night`, monograma dorado) conservando el mismo sistema cromático Jade Eléctrico + Azul Iris + Oro Miel.
+  - **Experiencia Boutique sin CRUD**: navegación limpia de 5 destinos (`Inicio`, `Colección`, `Comparador`, `Atlas`, `Guía de Regalos`), eliminación de `VisualStudioDock` y formularios de alta/edición, separación visual Cualitativo vs Técnico en `Ficha` y `Comparador`, auto-posicionamiento del mapa 2D en `Atlas` desde perfiles documentados y `Guía de Regalos` lista para invitados (incluyendo importación de `guia_regalos[]`, descarga HTML y prompt IA).
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`9/9`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`), recorrido en navegador con `?modo=demo` en Día y Noche (`1440×900` y `390×844`, `0` errores de consola, `0` desbordes).
+
+
 

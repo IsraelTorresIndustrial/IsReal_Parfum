@@ -9,9 +9,11 @@ import {
   type ImportReport,
   type LabSnapshot,
   type MatizMicro,
+  type PrioridadDeseo,
   type PropiedadEstado,
   type ReferenceOlfactoryProfile,
   type StructuredPreferences,
+  type Wish,
 } from './types';
 
 export class ImportValidationError extends Error {
@@ -41,6 +43,14 @@ interface ValidatedRawFragrance {
   perfilReferencia: ReferenceOlfactoryProfile | null;
 }
 
+export interface ValidatedGiftSeed {
+  fraganciaIdExterno: string;
+  prioridad: PrioridadDeseo;
+  varianteSolicitada: string | null;
+  comentarioInvitado: string;
+  enlaceHttps: string | null;
+}
+
 export interface ValidatedImportPayload {
   version: string;
   nombrePropietario: string | null;
@@ -49,6 +59,7 @@ export interface ValidatedImportPayload {
   fechaCorte: string | null;
   preferencias: unknown | null;
   preferenciasEstructuradas: StructuredPreferences | null;
+  guiaRegalos: ValidatedGiftSeed[];
   pendientes: string[];
   fuentes: string[];
   fragancias: ValidatedRawFragrance[];
@@ -419,6 +430,30 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
     });
   }
 
+  const rawGuia = parsed['guia_regalos'];
+  const guiaRegalos: ValidatedGiftSeed[] = [];
+  if (Array.isArray(rawGuia)) {
+    for (const g of rawGuia) {
+      if (!isPlainObject(g)) continue;
+      const fid = toOptionalText(g['fragancia_id']);
+      if (!fid) continue;
+      const rawPrio = (toOptionalText(g['prioridad']) ?? 'media').toLowerCase();
+      const prioridad: PrioridadDeseo =
+        rawPrio === 'alta'
+          ? 'alta'
+          : rawPrio === 'exploratoria'
+            ? 'exploratoria'
+            : 'media';
+      guiaRegalos.push({
+        fraganciaIdExterno: fid,
+        prioridad,
+        varianteSolicitada: toOptionalText(g['variante_solicitada']),
+        comentarioInvitado: toOptionalText(g['comentario_invitado']) ?? '',
+        enlaceHttps: toOptionalText(g['enlace_https']),
+      });
+    }
+  }
+
   return {
     version: String(rawVersion).trim(),
     nombrePropietario: toOptionalText(parsed['nombre']),
@@ -430,6 +465,7 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
         : null,
     preferencias: rawPreferencias ?? null,
     preferenciasEstructuradas: parseStructuredPreferences(rawPreferencias),
+    guiaRegalos,
     pendientes: toStringArray(parsed['pendientes']),
     fuentes: toStringArray(parsed['fuentes']),
     fragancias,
@@ -445,6 +481,7 @@ export function applyValidatedImportToSnapshot(
   const nextFragrances = [...current.fragrances];
   const nextBottles = [...current.bottles];
   const nextEvidences = [...current.evidences];
+  const nextWishes: Wish[] = [...current.wishes];
 
   const byExternalKey = new Map<string, number>();
   nextFragrances.forEach((f, idx) => {
@@ -657,6 +694,33 @@ export function applyValidatedImportToSnapshot(
     }
   }
 
+  // Sincronizar deseos públicos autorizados desde guia_regalos (respetando exclusión de compraPorConfirmar)
+  for (const g of payload.guiaRegalos) {
+    const fIdx = byExternalKey.get(g.fraganciaIdExterno);
+    if (fIdx === undefined) continue;
+    const frag = nextFragrances[fIdx];
+    if (!frag || frag.descartado || frag.compraPorConfirmar) continue;
+    const existingWish = nextWishes.find(
+      (w) => w.fraganciaId === frag.id && w.estado === 'activo'
+    );
+    if (!existingWish) {
+      nextWishes.push({
+        id: `wish_${frag.id}`,
+        fraganciaId: frag.id,
+        intencion: 'recibir_regalo',
+        prioridad: g.prioridad,
+        varianteSolicitada: g.varianteSolicitada,
+        estado: 'activo',
+        compartirEnRegalos: true,
+        confirmadoParaRegalo: true,
+        comentarioPublicoInvitado: g.comentarioInvitado,
+        enlaceHttpsOpcional: g.enlaceHttps,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+  }
+
   const nextSnapshot: LabSnapshot = {
     ...current,
     meta: {
@@ -686,6 +750,7 @@ export function applyValidatedImportToSnapshot(
     },
     fragrances: nextFragrances,
     bottles: nextBottles,
+    wishes: nextWishes,
     evidences: nextEvidences,
   };
 

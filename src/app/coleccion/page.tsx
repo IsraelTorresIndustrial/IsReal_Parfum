@@ -4,8 +4,8 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  ArrowsLeftRight,
   FunnelSimple,
-  Plus,
   SortAscending,
   X,
 } from '@phosphor-icons/react';
@@ -29,12 +29,25 @@ const VALID_PROPS: CollectionPropertyFilter[] = [
 const FACET_OPTIONS: Array<{ id: CollectionFacet; label: string }> = [
   { id: 'favoritos', label: 'Favoritos / alta afinidad' },
   { id: 'probados', label: 'Probados' },
-  { id: 'ensayo_abierto', label: 'Ensayo abierto' },
   { id: 'por_explorar', label: 'Por explorar' },
-  { id: 'deseos', label: 'En deseos' },
-  { id: 'revision_pendiente', label: 'Por confirmar / revisar' },
-  { id: 'incluir_sugerencias', label: 'Incluir sugerencias históricas' },
+  { id: 'deseos', label: 'En guía de regalos' },
+  { id: 'revision_pendiente', label: 'Por confirmar' },
+  { id: 'incluir_sugerencias', label: 'Incluir candidatos históricos' },
 ];
+
+function pickAuraClass(seed: string): string {
+  const s = seed.toLowerCase();
+  if (s.includes('blue') || s.includes('oceano') || s.includes('ice') || s.includes('lluvia') || s.includes('sorrento')) {
+    return 'ir-aura-fresh';
+  }
+  if (s.includes('brun') || s.includes('teriaq') || s.includes('elixir') || s.includes('monaco') || s.includes('ambar')) {
+    return 'ir-aura-amber';
+  }
+  if (s.includes('dreamscape') || s.includes('conquer') || s.includes('iris') || s.includes('nocturn')) {
+    return 'ir-aura-prism';
+  }
+  return 'ir-aura-wood';
+}
 
 export default function ColeccionPage() {
   const { hydrated, summaries } = useLab();
@@ -65,7 +78,6 @@ export default function ColeccionPage() {
 
   const scrollStorageKey = `ir_scroll_${pathname}?${searchParams.toString()}`;
 
-  // Restaurar posición exacta de scroll al volver con el botón Atrás
   useEffect(() => {
     if (!hydrated || typeof window === 'undefined') return;
     const savedScroll = window.sessionStorage.getItem(scrollStorageKey);
@@ -112,22 +124,18 @@ export default function ColeccionPage() {
     return <p className="ir-meta">Cargando colección...</p>;
   }
 
-  // Distinción estricta entre colección vacía y cero resultados (ir-ux-movil)
   if (summaries.length === 0) {
     return (
       <section className="ir-card ir-stack-4">
         <span className="ir-eyebrow">Colección vacía</span>
-        <h1 className="ir-display-lg">Aún no hay fragancias en este almacén</h1>
+        <h1 className="ir-display-lg">Aún no hay fragancias cargadas</h1>
         <p className="ir-meta">
-          Importa tu archivo JSON local desde Datos o registra manualmente tu
-          primera prueba en el Laboratorio.
+          Puedes volver al inicio para ver la vitrina de demostración o revisar
+          tu respaldo local.
         </p>
         <div className="ir-row">
-          <Link href="/datos" className="ir-btn ir-btn-primary">
-            Importar perfil JSON
-          </Link>
-          <Link href="/laboratorio" className="ir-btn ir-btn-secondary">
-            Registrar primera prueba
+          <Link href="/" className="ir-btn ir-btn-primary">
+            Ir a Inicio
           </Link>
         </div>
       </section>
@@ -135,9 +143,10 @@ export default function ColeccionPage() {
   }
 
   const results = filterAndSortSummaries(summaries, filters);
-  const baseTotal = facets.includes('incluir_sugerencias') || query.trim()
-    ? summaries.length
-    : summaries.filter((s) => !s.fragrance.esSugerenciaAsistente).length;
+  const baseTotal =
+    facets.includes('incluir_sugerencias') || query.trim()
+      ? summaries.length
+      : summaries.filter((s) => !s.fragrance.esSugerenciaAsistente).length;
   const suggestionCount = summaries.filter(
     (s) => s.fragrance.esSugerenciaAsistente
   ).length;
@@ -156,15 +165,14 @@ export default function ColeccionPage() {
       <header className="ir-row-between">
         <div>
           <span className="ir-eyebrow">Archivo olfativo</span>
-          <h1 className="ir-display-lg">Colección y experiencias</h1>
+          <h1 className="ir-display-lg">Colección, probados y radar</h1>
         </div>
-        <Link href="/laboratorio" className="ir-btn ir-btn-primary">
-          <Plus size={18} weight="bold" aria-hidden="true" />
-          Nueva prueba
+        <Link href="/laboratorio" className="ir-btn ir-btn-botanical">
+          <ArrowsLeftRight size={18} weight="duotone" aria-hidden="true" />
+          Comparar perfumes
         </Link>
       </header>
 
-      {/* Controles de filtrado combinables */}
       <section className="ir-card ir-stack-4" aria-label="Filtros de colección">
         <div className="ir-row-between">
           <div className="ir-row" role="group" aria-label="Filtrar por propiedad">
@@ -174,7 +182,7 @@ export default function ColeccionPage() {
                 ['todos', 'Todos'],
                 ['poseidos', 'Lo tengo'],
                 ['sin_frasco', 'Sin frasco'],
-                ['por_confirmar', 'Compra por confirmar'],
+                ['por_confirmar', 'Por confirmar'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -262,30 +270,23 @@ export default function ColeccionPage() {
             Ninguna fragancia coincide con la selección actual
           </h2>
           <p className="ir-meta">
-            Prueba quitando un filtro, revisa la búsqueda sin tildes o incluye las
-            sugerencias históricas separadas.
+            Prueba quitando un filtro o activando los candidatos históricos.
           </p>
           <div className="ir-row">
             <button
               type="button"
-              className="ir-btn ir-btn-secondary"
+              className="ir-btn ir-btn-primary"
               onClick={clearAllFilters}
             >
               Mostrar toda la colección
             </button>
-            <Link
-              href={`/laboratorio${query.trim() ? `?nuevoNombre=${encodeURIComponent(query.trim())}` : ''}`}
-              className="ir-btn ir-btn-primary"
-            >
-              Registrar “{query.trim() || 'nueva fragancia'}”
-            </Link>
           </div>
         </section>
       ) : (
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(305px, 1fr))',
             gap: '20px',
           }}
         >
@@ -294,7 +295,7 @@ export default function ColeccionPage() {
               item.latestObservation?.frase ??
               item.fragrance.experienciaOriginal ??
               item.fragrance.notasOriginales ??
-              'Sin observación personal registrada todavía.';
+              'Sin reseña cualitativa todavía.';
 
             return (
               <Link
@@ -305,11 +306,18 @@ export default function ColeccionPage() {
                 style={{ justifyContent: 'space-between' }}
               >
                 <div className="ir-stack-3">
+                  <div
+                    className={`ir-aura-ribbon ${pickAuraClass(item.fragrance.nombre)}`}
+                  />
                   <OwnershipAndExperienceBadges summary={item} />
                   <div>
-                    {(item.fragrance.marca || item.fragrance.version) && (
+                    {(item.fragrance.marca ||
+                      item.fragrance.perfilReferencia?.familiaOlfativa) && (
                       <p className="ir-meta">
-                        {[item.fragrance.marca, item.fragrance.version]
+                        {[
+                          item.fragrance.marca,
+                          item.fragrance.perfilReferencia?.familiaOlfativa,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
@@ -319,7 +327,7 @@ export default function ColeccionPage() {
                   <p
                     style={{
                       color: 'var(--secondary)',
-                      fontSize: '15px',
+                      fontSize: '14.5px',
                       display: '-webkit-box',
                       WebkitLineClamp: 3,
                       WebkitBoxOrient: 'vertical',
@@ -338,14 +346,14 @@ export default function ColeccionPage() {
                   }}
                 >
                   <span>
-                    {item.trials.length > 0
-                      ? `${item.trials.length} ${item.trials.length === 1 ? 'ensayo' : 'ensayos'}`
+                    {item.fragrance.perfilReferencia
+                      ? 'Con radar y pirámide'
                       : item.fragrance.fechaReferenciaOriginal
                         ? `Ref. ${item.fragrance.fechaReferenciaOriginal}`
-                        : 'Sin ensayos'}
+                        : 'Ficha cualitativa'}
                   </span>
-                  <span style={{ color: 'var(--accent)', fontWeight: 500 }}>
-                    Abrir ficha →
+                  <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
+                    Explorar →
                   </span>
                 </div>
               </Link>
