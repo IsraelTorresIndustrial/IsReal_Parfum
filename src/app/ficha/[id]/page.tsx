@@ -408,13 +408,7 @@ export default function FichaDetailPage() {
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '14px',
-              }}
-            >
+            <div className="ir-grid-cards-sm">
               {(
                 [
                   ['Salida (Apertura)', fragrance.perfilReferencia.piramide.salida],
@@ -446,10 +440,8 @@ export default function FichaDetailPage() {
               (fragrance.perfilReferencia.acordesMatriz &&
                 Object.keys(fragrance.perfilReferencia.acordesMatriz).length > 0)) && (
               <div
+                className="ir-grid-2"
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  gap: '16px',
                   paddingTop: '14px',
                   borderTop: '1px solid var(--rule)',
                 }}

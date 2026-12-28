@@ -3,7 +3,6 @@
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowsLeftRight,
   DownloadSimple,
   FileArrowUp,
   ShieldCheck,
@@ -17,17 +16,12 @@ import type { ImportFieldConflict, ImportReport } from '../../domain/types';
 export default function DatosPage() {
   const {
     hydrated,
-    mode,
     snapshot,
     summaries,
-    switchMode,
-    activateDemoMode,
     importProfileJson,
     resolveImportConflict,
     restoreBackupJson,
     wipeCurrentStore,
-    simulatedFailure,
-    toggleSimulatedFailure,
     clearError,
   } = useLab();
 
@@ -61,9 +55,7 @@ export default function DatosPage() {
       const res = await importProfileJson(raw);
       setReport(res);
       setResolvedConflictIds(new Set());
-      setStatusMsg(
-        `Archivo "${file.name}" procesado en el almacén ${mode === 'personal' ? 'personal' : 'de demostración'}.`
-      );
+      setStatusMsg(`Archivo "${file.name}" sincronizado en tu archivo personal.`);
     } catch (err) {
       clearError();
       setErrorMsg(
@@ -95,7 +87,7 @@ export default function DatosPage() {
     const a = document.createElement('a');
     const dateStamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `respaldo-isreal-parfum-${mode}-${dateStamp}.json`;
+    a.download = `respaldo-isreal-parfum-${dateStamp}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -130,9 +122,7 @@ export default function DatosPage() {
     await wipeCurrentStore();
     setConfirmDeleteStep(false);
     setReport(null);
-    setStatusMsg(
-      `Datos locales del almacén ${mode === 'personal' ? 'personal' : 'demo'} eliminados.`
-    );
+    setStatusMsg('Datos locales del archivo personal eliminados.');
   };
 
   return (
@@ -168,8 +158,8 @@ export default function DatosPage() {
               Importar perfil olfativo (.json)
             </h2>
           </div>
-          <span className="ir-badge ir-badge-gold">
-            Almacén activo: {mode === 'personal' ? 'Personal' : 'Demo separada'}
+          <span className="ir-badge ir-badge-owned">
+            Archivo personal · {summaries.length} registros
           </span>
         </div>
 
@@ -362,46 +352,6 @@ export default function DatosPage() {
         )}
       </section>
 
-      {/* Separación estricta Personal vs Demo */}
-      <section className="ir-card ir-stack-4" aria-labelledby="mode-heading">
-        <div className="ir-row-between">
-          <div>
-            <span className="ir-eyebrow">Aislamiento de almacenes</span>
-            <h2 id="mode-heading" className="ir-display-md">
-              Espacio Personal frente a Modo Demo
-            </h2>
-          </div>
-          <ArrowsLeftRight size={22} weight="duotone" color="var(--accent)" />
-        </div>
-        <p className="ir-meta">
-          Puedes alternar en cualquier momento entre tu almacén privado y el
-          almacén de demostración con datos sintéticos sin mezclar registros.
-        </p>
-        <div className="ir-row">
-          <button
-            type="button"
-            className={`ir-btn ${mode === 'personal' ? 'ir-btn-primary' : 'ir-btn-secondary'}`}
-            onClick={() => void switchMode('personal')}
-          >
-            Usar almacén Personal
-          </button>
-          <button
-            type="button"
-            className="ir-btn ir-btn-secondary"
-            onClick={() => void activateDemoMode('minimal')}
-          >
-            Cargar Demo base (fixtures/demo.json)
-          </button>
-          <button
-            type="button"
-            className="ir-btn ir-btn-botanical"
-            onClick={() => void activateDemoMode('exploracion')}
-          >
-            Cargar Demo completa (ensayo abierto + nombres largos)
-          </button>
-        </div>
-      </section>
-
       {/* Respaldo privado completo y eliminación con confirmación */}
       <section className="ir-grid-12">
         <div className="col-7 ir-card ir-stack-4">
@@ -453,8 +403,9 @@ export default function DatosPage() {
             <Warning size={22} weight="duotone" color="var(--danger)" />
           </div>
           <p className="ir-meta">
-            Borra únicamente el almacén activo ({mode === 'personal' ? 'Personal' : 'Demo'}).
-            Exporta un respaldo antes si deseas conservar tu historial.
+            Borra la caché local de este navegador (al recargar volverá a
+            sincronizarse desde tu perfil local). Exporta un respaldo antes si
+            deseas guardar copia.
           </p>
 
           {!confirmDeleteStep ? (
@@ -464,12 +415,12 @@ export default function DatosPage() {
               onClick={() => setConfirmDeleteStep(true)}
             >
               <Trash size={18} weight="duotone" aria-hidden="true" />
-              Eliminar datos de este almacén
+              Limpiar caché local
             </button>
           ) : (
             <div className="ir-stack-3">
               <p style={{ color: 'var(--danger)', fontSize: '14px', fontWeight: 600 }}>
-                ¿Confirmas vaciar el almacén {mode}? Esta acción no se puede deshacer sin respaldo.
+                ¿Confirmas limpiar la caché local del navegador?
               </p>
               <div className="ir-row">
                 <button
@@ -477,7 +428,7 @@ export default function DatosPage() {
                   className="ir-btn ir-btn-danger"
                   onClick={() => void handleWipeConfirmed()}
                 >
-                  Sí, eliminar ahora
+                  Sí, limpiar ahora
                 </button>
                 <button
                   type="button"
@@ -489,22 +440,6 @@ export default function DatosPage() {
               </div>
             </div>
           )}
-
-          <hr className="ir-divider" style={{ marginBlock: '8px' }} />
-
-          <div className="ir-row-between">
-            <span className="ir-meta">Diagnóstico QA · fallo de escritura:</span>
-            <button
-              type="button"
-              className="ir-chip"
-              aria-pressed={simulatedFailure}
-              onClick={() => toggleSimulatedFailure(!simulatedFailure)}
-            >
-              {simulatedFailure
-                ? 'Rechazo simulado ACTIVO'
-                : 'Simular rechazo local'}
-            </button>
-          </div>
         </div>
       </section>
     </div>

@@ -8,8 +8,6 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import demoFixture from '../../fixtures/demo.json';
-import demoExploracionFixture from '../../fixtures/demo-exploracion.json';
 import {
   applyValidatedImportToSnapshot,
   validateProfileJsonString,
@@ -46,15 +44,11 @@ import {
   clearStoreData,
   createEmptySnapshot,
   deleteDraftEntry,
-  isSimulatedStorageFailure,
   loadSnapshot,
   parseAndValidateBackupJson,
   saveDraftEntry,
   saveSnapshotTransactional,
-  setSimulatedStorageFailure,
 } from '../storage/indexeddb';
-
-const MODE_STORAGE_KEY = 'isreal_parfum_active_mode_v1';
 
 export interface SaveTrialInput {
   fraganciaId?: string | null;
@@ -86,10 +80,6 @@ interface LabContextValue {
   activeOpenSummary: FragranceDerivedSummary | null;
   lastError: string | null;
   clearError: () => void;
-  simulatedFailure: boolean;
-  toggleSimulatedFailure: (enabled: boolean) => void;
-  switchMode: (nextMode: StoreMode) => Promise<void>;
-  activateDemoMode: (variant?: 'minimal' | 'exploracion') => Promise<void>;
   importProfileJson: (rawJson: string) => Promise<ImportReport>;
   resolveImportConflict: (
     conflict: ImportFieldConflict,
@@ -173,12 +163,11 @@ export function getLocalDateTimeValue(date = new Date()): string {
 
 export function LabProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
-  const [mode, setMode] = useState<StoreMode>('personal');
+  const mode: StoreMode = 'personal';
   const [snapshot, setSnapshot] = useState<LabSnapshot>(() =>
     createEmptySnapshot('personal')
   );
   const [lastError, setLastError] = useState<string | null>(null);
-  const [simulatedFailure, setSimulatedFailureState] = useState(false);
 
   const loadAndSyncPersonalStore = useCallback(async (): Promise<{
     snapshot: LabSnapshot;
@@ -217,62 +206,9 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const init = async () => {
       try {
-        const params =
-          typeof window !== 'undefined'
-            ? new URLSearchParams(window.location.search)
-            : null;
-        const forceDemo = params?.get('modo') === 'demo';
-
-        if (params?.get('qa_storage_fail') === '1') {
-          setSimulatedStorageFailure(true);
-          setSimulatedFailureState(true);
-        }
-
-        // Modo demo SOLO si se solicita explícitamente en la URL (?modo=demo)
-        if (forceDemo) {
-          const payload = validateProfileJsonString(
-            JSON.stringify(demoExploracionFixture)
-          );
-          const empty = createEmptySnapshot('demo');
-          const { nextSnapshot } = applyValidatedImportToSnapshot(
-            empty,
-            payload,
-            'demo'
-          );
-          await saveSnapshotTransactional('demo', nextSnapshot);
-          if (!active) return;
-          setMode('demo');
-          setSnapshot(nextSnapshot);
-          return;
-        }
-
-        // Siempre priorizar y sincronizar el perfil real local del propietario
-        const { snapshot: syncedPersonal, syncedFromLocalFile } =
-          await loadAndSyncPersonalStore();
+        const { snapshot: syncedPersonal } = await loadAndSyncPersonalStore();
         if (!active) return;
-
-        if (syncedFromLocalFile || syncedPersonal.fragrances.length > 0) {
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(MODE_STORAGE_KEY, 'personal');
-          }
-          setMode('personal');
-          setSnapshot(syncedPersonal);
-          return;
-        }
-
-        // Si no existe carpeta privada local (ej. despliegue remoto sin private/), respetar modo guardado
-        let fallbackMode: StoreMode = 'personal';
-        if (typeof window !== 'undefined') {
-          const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
-          if (saved === 'demo') fallbackMode = 'demo';
-        }
-        const loaded =
-          fallbackMode === 'personal'
-            ? syncedPersonal
-            : await loadSnapshot('demo');
-        if (!active) return;
-        setMode(fallbackMode);
-        setSnapshot(loaded);
+        setSnapshot(syncedPersonal);
       } catch (err) {
         if (!active) return;
         setLastError(
@@ -289,11 +225,6 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, [loadAndSyncPersonalStore]);
-
-  const toggleSimulatedFailure = useCallback((enabled: boolean) => {
-    setSimulatedStorageFailure(enabled);
-    setSimulatedFailureState(isSimulatedStorageFailure());
-  }, []);
 
   const clearError = useCallback(() => setLastError(null), []);
 
@@ -319,160 +250,17 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const switchMode = useCallback(
-    async (nextMode: StoreMode) => {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
-      }
-      if (nextMode === 'personal') {
-        const { snapshot: synced } = await loadAndSyncPersonalStore();
-        setMode('personal');
-        setSnapshot(synced);
-        setLastError(null);
-        return;
-      }
-      const loaded = await loadSnapshot(nextMode);
-      setMode(nextMode);
-      setSnapshot(loaded);
-      setLastError(null);
-    },
-    [loadAndSyncPersonalStore]
-  );
-
-  const activateDemoMode = useCallback(
-    async (variant: 'minimal' | 'exploracion' = 'minimal') => {
-      const targetMode: StoreMode = 'demo';
-      const rawJson = JSON.stringify(
-        variant === 'exploracion' ? demoExploracionFixture : demoFixture
-      );
-      const payload = validateProfileJsonString(rawJson);
-      const empty = createEmptySnapshot(targetMode);
-      const { nextSnapshot } = applyValidatedImportToSnapshot(
-        empty,
-        payload,
-        'demo'
-      );
-
-      if (variant === 'exploracion') {
-        const longFrag = nextSnapshot.fragrances.find(
-          (f) => f.externalId === 'demo-3'
-        );
-        const herbario = nextSnapshot.fragrances.find(
-          (f) => f.externalId === 'demo-1'
-        );
-        const higuera = nextSnapshot.fragrances.find(
-          (f) => f.externalId === 'demo-4'
-        );
-        const teBosque = nextSnapshot.fragrances.find(
-          (f) => f.externalId === 'demo-2'
-        );
-
-        if (herbario) {
-          herbario.ejesSensoriales = { frescor: 5, dulzor: 1, maderas: 3 };
-        }
-        if (higuera) {
-          higuera.ejesSensoriales = { frescor: 4, dulzor: 2, maderas: 3 };
-        }
-        if (longFrag) {
-          longFrag.ejesSensoriales = {
-            frescor: 2,
-            dulzor: 1,
-            maderas: 5,
-            resinas: 4,
-          };
-          const trialId = 'demo_ensayo_abierto_1';
-          nextSnapshot.trials.push({
-            id: trialId,
-            fraganciaId: longFrag.id,
-            fechaInicio: '2026-12-27T15:10',
-            zonaHoraria: 'America/Santiago',
-            soporte: 'piel',
-            clima: 'templado',
-            aireAcondicionado: false,
-            ocasion: 'Tarde de estudio en escritorio',
-            estado: 'abierto',
-            createdAt: '2026-12-27T15:10:00.000Z',
-            updatedAt: '2026-12-27T16:40:00.000Z',
-          });
-          nextSnapshot.observations.push(
-            {
-              id: 'demo_obs_1',
-              ensayoId: trialId,
-              fraganciaId: longFrag.id,
-              instante: '2026-12-27T15:10',
-              orden: 1,
-              etapa: 'salida',
-              frase:
-                'Agujas de ciprés húmedo y cardamomo frío, vertical y resinoso desde el primer minuto en muñeca.',
-              gusto: 5,
-              estela: 'moderada',
-              proyeccion: 'media',
-              ultimaDeteccionHoras: null,
-              createdAt: '2026-12-27T15:10:00.000Z',
-              updatedAt: '2026-12-27T15:10:00.000Z',
-            },
-            {
-              id: 'demo_obs_2',
-              ensayoId: trialId,
-              fraganciaId: longFrag.id,
-              instante: '2026-12-27T16:40',
-              orden: 2,
-              etapa: 'evolucion',
-              frase:
-                'Baja el filo verde y asoma un incienso mineral limpio sobre madera seca; falta comprobar el secado nocturno.',
-              gusto: 5,
-              estela: 'moderada',
-              proyeccion: 'corta',
-              ultimaDeteccionHoras: 1.5,
-              createdAt: '2026-12-27T16:40:00.000Z',
-              updatedAt: '2026-12-27T16:40:00.000Z',
-            }
-          );
-        }
-
-        if (teBosque) {
-          nextSnapshot.wishes.push({
-            id: 'demo_wish_1',
-            fraganciaId: teBosque.id,
-            intencion: 'recibir_regalo',
-            prioridad: 'alta',
-            varianteSolicitada: 'Eau de Toilette Concentrée · 50 ml',
-            estado: 'activo',
-            compartirEnRegalos: true,
-            confirmadoParaRegalo: true,
-            comentarioPublicoInvitado:
-              'Perfil botánico de té negro y bosque; formato de 50 ml ideal.',
-            enlaceHttpsOpcional: null,
-            createdAt: '2026-12-27T12:00:00.000Z',
-            updatedAt: '2026-12-27T12:00:00.000Z',
-          });
-        }
-      }
-
-      await saveSnapshotTransactional(targetMode, nextSnapshot);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(MODE_STORAGE_KEY, targetMode);
-      }
-      setMode(targetMode);
-      setSnapshot(nextSnapshot);
-      setLastError(null);
-    },
-    []
-  );
-
   const importProfileJson = useCallback(
     async (rawJson: string): Promise<ImportReport> => {
       try {
         const payload = validateProfileJsonString(rawJson);
-        const current = await loadSnapshot(mode);
-        const sourceName =
-          mode === 'demo' ? 'demo' : 'perfil_olfativo_json';
+        const current = await loadSnapshot('personal');
         const { nextSnapshot, report } = applyValidatedImportToSnapshot(
           current,
           payload,
-          sourceName
+          'perfil_olfativo_json'
         );
-        await persistSnapshot(mode, nextSnapshot, {
+        await persistSnapshot('personal', nextSnapshot, {
           createPreImportBackup: true,
         });
         return report;
@@ -485,7 +273,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [mode, persistSnapshot]
+    [persistSnapshot]
   );
 
   const resolveImportConflict = useCallback(
@@ -1029,10 +817,6 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
       activeOpenSummary,
       lastError,
       clearError,
-      simulatedFailure,
-      toggleSimulatedFailure,
-      switchMode,
-      activateDemoMode,
       importProfileJson,
       resolveImportConflict,
       recordTrialObservation,
@@ -1056,10 +840,6 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
       activeOpenSummary,
       lastError,
       clearError,
-      simulatedFailure,
-      toggleSimulatedFailure,
-      switchMode,
-      activateDemoMode,
       importProfileJson,
       resolveImportConflict,
       recordTrialObservation,

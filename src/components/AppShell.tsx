@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { mode, switchMode, lastError, clearError, snapshot } = useLab();
+  const { lastError, clearError, snapshot } = useLab();
   const { isDark, toggleTheme } = useThemeStudio();
 
   const isOnCollection = pathname === '/coleccion';
@@ -249,33 +249,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {mode === 'demo' && (
-        <div
-          className="ir-mode-banner"
-          role="region"
-          aria-label="Modo de demostración"
-        >
-          <div className="ir-container ir-mode-banner-inner">
-            <span>
-              <strong>Vitrina de demostración:</strong> visualizando perfumes
-              ficticios en un espacio separado.
-            </span>
-            <button
-              type="button"
-              className="ir-btn ir-btn-primary"
-              style={{
-                minHeight: '36px',
-                padding: '4px 14px',
-                fontSize: '13px',
-              }}
-              onClick={() => void switchMode('personal')}
-            >
-              Ver mi colección real
-            </button>
-          </div>
-        </div>
-      )}
-
       {lastError && (
         <div className="ir-container" style={{ paddingTop: '16px' }}>
           <div className="ir-alert ir-alert-error ir-row-between" role="alert">
@@ -320,7 +293,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="ir-mobile-tab"
           aria-current={isCurrent('/') ? 'page' : undefined}
         >
-          <House size={22} weight="duotone" aria-hidden="true" />
+          <House size={20} weight="duotone" aria-hidden="true" />
           <span>Inicio</span>
         </Link>
         <Link
@@ -328,31 +301,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="ir-mobile-tab"
           aria-current={isCurrent('/coleccion') ? 'page' : undefined}
         >
-          <BookOpenText size={22} weight="duotone" aria-hidden="true" />
+          <BookOpenText size={20} weight="duotone" aria-hidden="true" />
           <span>Colección</span>
         </Link>
         <Link
           href="/laboratorio"
           className="ir-mobile-tab"
-          aria-current={
-            isCurrent('/laboratorio') || isCurrent('/atlas')
-              ? 'page'
-              : undefined
-          }
+          aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
         >
-          {isCurrent('/atlas') ? (
-            <Compass size={22} weight="duotone" aria-hidden="true" />
-          ) : (
-            <ArrowsLeftRight size={22} weight="duotone" aria-hidden="true" />
-          )}
+          <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
           <span>Comparar</span>
+        </Link>
+        <Link
+          href="/atlas"
+          className="ir-mobile-tab"
+          aria-current={isCurrent('/atlas') ? 'page' : undefined}
+        >
+          <Compass size={20} weight="duotone" aria-hidden="true" />
+          <span>Atlas</span>
         </Link>
         <Link
           href="/deseos"
           className="ir-mobile-tab"
           aria-current={isCurrent('/deseos') ? 'page' : undefined}
         >
-          <Gift size={22} weight="duotone" aria-hidden="true" />
+          <Gift size={20} weight="duotone" aria-hidden="true" />
           <span>Próximos</span>
         </Link>
       </nav>

@@ -30,7 +30,6 @@ export default function ComparadorPage() {
   const [manualCompareIds, setManualCompareIds] = useState<string[] | null>(
     null
   );
-  const [mobilePairOffset, setMobilePairOffset] = useState(0);
   const [evalTargetId, setEvalTargetId] = useState<string>('');
   const [evalInputs, setEvalInputs] = useState<{
     afinidad: string;
@@ -228,7 +227,7 @@ export default function ComparadorPage() {
             Se necesitan al menos dos fragancias cargadas para comparar.
           </p>
         ) : (
-          <div className="ir-row" style={{ gap: '8px' }}>
+          <div className="ir-scroll-strip" style={{ gap: '8px' }}>
             {selectableSummaries.map((s) => {
               const active = compareIds.includes(s.fragrance.id);
               return (
@@ -355,42 +354,16 @@ export default function ComparadorPage() {
             </section>
           )}
 
-          {matrix.columns.length === 3 && (
-            <div className="ir-row-between">
-              <span className="ir-meta">
-                En pantallas estrechas puedes alternar el par visible:
-              </span>
-              <div className="ir-row">
-                <button
-                  type="button"
-                  className="ir-chip"
-                  aria-pressed={mobilePairOffset === 0}
-                  onClick={() => setMobilePairOffset(0)}
-                >
-                  Par 1 y 2
-                </button>
-                <button
-                  type="button"
-                  className="ir-chip"
-                  aria-pressed={mobilePairOffset === 1}
-                  onClick={() => setMobilePairOffset(1)}
-                >
-                  Par 2 y 3
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Tabla dual: Cualitativo (tus opiniones) vs Técnico (internet) */}
+          {/* Vista escritorio: Tabla dual Cualitativo vs Técnico */}
           <section
-            className="ir-card ir-animate-in ir-delay-1"
+            className="ir-card ir-animate-in ir-delay-1 ir-compare-desktop"
             style={{ overflowX: 'auto', padding: 0 }}
           >
             <table
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
-                minWidth: '300px',
+                minWidth: '560px',
               }}
             >
               <thead>
@@ -404,7 +377,7 @@ export default function ComparadorPage() {
                     style={{
                       textAlign: 'left',
                       padding: '16px',
-                      width: '170px',
+                      width: '185px',
                       fontSize: '12.5px',
                       color: 'var(--accent)',
                       textTransform: 'uppercase',
@@ -413,39 +386,27 @@ export default function ComparadorPage() {
                   >
                     Dimensión
                   </th>
-                  {matrix.columns.map((col, idx) => {
-                    if (
-                      matrix.columns.length === 3 &&
-                      typeof window !== 'undefined' &&
-                      window.innerWidth < 680 &&
-                      (idx < mobilePairOffset || idx > mobilePairOffset + 1)
-                    ) {
-                      return null;
-                    }
-                    return (
-                      <th
-                        key={col.summary.fragrance.id}
-                        style={{
-                          textAlign: 'left',
-                          padding: '16px',
-                          borderLeft: '1px solid var(--rule)',
-                        }}
+                  {matrix.columns.map((col) => (
+                    <th
+                      key={col.summary.fragrance.id}
+                      style={{
+                        textAlign: 'left',
+                        padding: '16px',
+                        borderLeft: '1px solid var(--rule)',
+                      }}
+                    >
+                      <Link
+                        href={`/ficha/${encodeURIComponent(col.summary.fragrance.id)}`}
+                        className="ir-display-md"
+                        style={{ color: 'var(--ink)' }}
                       >
-                        <Link
-                          href={`/ficha/${encodeURIComponent(col.summary.fragrance.id)}`}
-                          className="ir-display-md"
-                          style={{ color: 'var(--ink)' }}
-                        >
-                          {col.summary.fragrance.nombre}
-                        </Link>
-                        {col.summary.fragrance.marca && (
-                          <p className="ir-meta">
-                            {col.summary.fragrance.marca}
-                          </p>
-                        )}
-                      </th>
-                    );
-                  })}
+                        {col.summary.fragrance.nombre}
+                      </Link>
+                      {col.summary.fragrance.marca && (
+                        <p className="ir-meta">{col.summary.fragrance.marca}</p>
+                      )}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -603,32 +564,99 @@ export default function ComparadorPage() {
                     >
                       {row.label}
                     </th>
-                    {matrix.columns.map((col, idx) => {
-                      if (
-                        matrix.columns.length === 3 &&
-                        typeof window !== 'undefined' &&
-                        window.innerWidth < 680 &&
-                        (idx < mobilePairOffset || idx > mobilePairOffset + 1)
-                      ) {
-                        return null;
-                      }
-                      return (
-                        <td
-                          key={col.summary.fragrance.id}
-                          style={{
-                            padding: '16px',
-                            borderLeft: '1px solid var(--rule)',
-                            verticalAlign: 'top',
-                          }}
-                        >
-                          {row.render(col)}
-                        </td>
-                      );
-                    })}
+                    {matrix.columns.map((col) => (
+                      <td
+                        key={col.summary.fragrance.id}
+                        style={{
+                          padding: '16px',
+                          borderLeft: '1px solid var(--rule)',
+                          verticalAlign: 'top',
+                        }}
+                      >
+                        {row.render(col)}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
+          </section>
+
+          {/* Vista móvil: Tarjetas comparativas apiladas sin scroll horizontal */}
+          <section className="ir-compare-mobile ir-animate-in ir-delay-1">
+            {matrix.columns.map((col, idx) => {
+              const f = col.summary.fragrance;
+              const ref = f.perfilReferencia;
+              return (
+                <article
+                  key={f.id}
+                  className="ir-card ir-stack-3"
+                  style={{
+                    borderTop: `3px solid ${compareColors[idx % compareColors.length]}`,
+                  }}
+                >
+                  <div className="ir-row-between" style={{ gap: '8px' }}>
+                    <Link
+                      href={`/ficha/${encodeURIComponent(f.id)}`}
+                      className="ir-display-md"
+                    >
+                      {f.nombre}
+                    </Link>
+                    {typeof f.afinidadEstimada === 'number' && (
+                      <span className="ir-badge ir-badge-gold tabular">
+                        {formatScore10(f.afinidadEstimada)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="ir-meta">
+                    {[
+                      f.marca,
+                      f.propiedad === 'confirmada'
+                        ? 'En mi colección'
+                        : 'Sin frasco confirmado',
+                      ref?.duracionComunitaria !== undefined &&
+                      ref?.estelaComunitaria !== undefined &&
+                      ref?.duracionComunitaria !== null &&
+                      ref?.estelaComunitaria !== null
+                        ? `Parfumo ${formatScore10(ref.duracionComunitaria)} / ${formatScore10(ref.estelaComunitaria)}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p style={{ fontSize: '14.5px' }}>
+                    “
+                    {col.summary.latestObservation?.frase ??
+                      f.experienciaOriginal ??
+                      'Sin reseña registrada todavía.'}
+                    ”
+                  </p>
+                  {ref && (
+                    <div
+                      className="ir-stack-2"
+                      style={{
+                        paddingTop: '10px',
+                        borderTop: '1px solid var(--rule)',
+                        fontSize: '13.5px',
+                      }}
+                    >
+                      <p className="ir-meta">
+                        <strong>Salida:</strong>{' '}
+                        {ref.piramide.salida.join(' · ') || '—'}
+                      </p>
+                      <p className="ir-meta">
+                        <strong>Corazón:</strong>{' '}
+                        {ref.piramide.corazon.join(' · ') || '—'}
+                      </p>
+                      <p style={{ color: 'var(--isreal-sage)' }}>
+                        <strong>Fondo:</strong>{' '}
+                        {ref.piramide.fondo.join(' · ') || '—'}
+                      </p>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </section>
 
           {/* Evaluador ponderado v2.0 (30 / 25 / 20 / 15 / 10) sin inventar puntajes faltantes */}

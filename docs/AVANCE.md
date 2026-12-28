@@ -108,6 +108,18 @@
   - **Datos privados y fixture demo (`private/contexto/perfil_olfativo_enriquecido.json`, `private/contexto/base_conocimiento_v2_2026-12-28.md`, `fixtures/demo-exploracion.json`)**: actualización privada local v2.0 estrictamente ignorada por Git y `.next/`, con equivalentes sintéticos en `demo-exploracion.json` para QA y demostraciones.
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`, incluyendo actualización v1→v2, similitud en matriz 0–5 y modelo 30/25/20/15/10), `next build` (`CHECKING_NEEDLES: 63`, `PRIVATE_LEAKS_IN_NEXT: 0`), recorrido en navegador con `?modo=demo` (`1440×900` y `390×844`, Día y Noche, `0` errores de consola, `0` desbordes) y `git ls-files private` vacío.
 
+---
+
+## Solo datos reales en interfaz, Evaluación Directa real, responsividad mejorada y fondo de luces vivo · 2026-12-28 (Sesión 7)
+- **Decisión del propietario**: retirar de la interfaz visible todos los controles/modos de demostración y pruebas QA para trabajar exclusivamente con el perfil original, poblar «En evaluación directa de compra» con las prioridades inmediatas reales, elevar la responsividad y claridad de la información en móvil/escritorio, y dotar de mayor vida y movimiento a las luces del fondo.
+- **Cambios implementados**:
+  - **Fondo de luces vivo (`src/components/AmbientBackdrop.tsx`, `src/app/globals.css`)**: 4 orbes aurora de órbita amplia y respiración suave, 2 haces diagonales prismáticos tipo refracción en frasco y 8 destellos bokeh ascendentes GPU-acelerados (`transform`/`opacity`), manteniendo compatibilidad con Día Luminoso, Noche Luminosa y `prefers-reduced-motion`.
+  - **Interfaz 100% libre de modos demo/QA (`src/context/LabContext.tsx`, `src/components/AppShell.tsx`, `src/app/page.tsx`, `src/app/datos/page.tsx`)**: eliminación de las importaciones de fixtures de demostración en el cliente, del banner de modo demo y de los botones de datos ficticios/fallo simulado; los fixtures en `fixtures/` permanecen intactos únicamente para `scripts/check.mjs` y las pruebas automatizadas (`vitest`).
+  - **Evaluación Directa real y jerarquía en Próximos Perfumes (`src/app/deseos/page.tsx`)**: el bloque «En evaluación directa de compra» ahora destaca las prioridades inmediatas reales (`prioridad === 'inmediata'`) con barras Parfumo `/10`, afinidad editorial `/10`, notas pendientes de validar en piel y comparador en un clic, evitando duplicarlas en «En la mira».
+  - **Responsividad integral (`src/app/globals.css`, `src/components/AppShell.tsx`, `src/app/coleccion/page.tsx`, `src/app/laboratorio/page.tsx`, `src/app/atlas/page.tsx`, `src/app/ficha/[id]/page.tsx`)**: navegación inferior móvil de 5 accesos (sumando *Atlas*), tiras horizontales deslizables (`.ir-scroll-strip`) para filtros en móvil, tarjetas apiladas nativas (`.ir-compare-mobile`) en el Comparador para pantallas `<= 720px`, grillas fluidas `minmax(min(100%, ...), 1fr)` sin desbordes y ajuste de márgenes en el mapa 2D del Atlas para evitar solapamientos con etiquetas de ejes.
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`CHECKING_NEEDLES: 63`, `PRIVATE_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
+
+
 
 
 

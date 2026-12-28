@@ -279,8 +279,7 @@ export default function ColeccionPage() {
             Separar por tipo de perfume:
           </span>
           <div
-            className="ir-row"
-            style={{ gap: '8px' }}
+            className="ir-scroll-strip"
             role="group"
             aria-label="Filtrar por tipo de perfume"
           >
@@ -323,8 +322,7 @@ export default function ColeccionPage() {
 
         {/* Nivel 3: Facetas secundarias */}
         <div
-          className="ir-row"
-          style={{ gap: '8px' }}
+          className="ir-scroll-strip"
           role="group"
           aria-label="Filtros adicionales"
         >
@@ -411,13 +409,7 @@ export default function ColeccionPage() {
           </div>
         </section>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(305px, 1fr))',
-            gap: '20px',
-          }}
-        >
+        <div className="ir-grid-cards">
           {results.map((item) => {
             const snippet =
               item.latestObservation?.frase ??

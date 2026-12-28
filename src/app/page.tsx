@@ -24,7 +24,7 @@ import {
 import { buildPublicGiftProjection } from '../domain/gifts';
 
 export default function InicioPage() {
-  const { hydrated, summaries, snapshot, activateDemoMode } = useLab();
+  const { hydrated, summaries, snapshot } = useLab();
   const { isDark } = useThemeStudio();
   const [spotlightIndex, setSpotlightIndex] = useState(0);
 
@@ -103,18 +103,14 @@ export default function InicioPage() {
               fontSize: '17px',
             }}
           >
-            En este entorno no hay un archivo privado local montado. Puedes
-            explorar la vitrina de demostración con perfumes ficticios.
+            Aún no hay registros cargados en este navegador. Sincroniza tu
+            archivo local o restaura tu respaldo desde la sección de datos.
           </p>
           <div className="ir-row">
-            <button
-              type="button"
-              className="ir-btn ir-btn-primary"
-              onClick={() => void activateDemoMode('exploracion')}
-            >
+            <Link href="/datos" className="ir-btn ir-btn-primary">
               <Sparkle size={20} weight="duotone" aria-hidden="true" />
-              Explorar vitrina de demostración
-            </button>
+              Ir a respaldo e importación
+            </Link>
           </div>
         </div>
         <div className="col-5">
@@ -316,7 +312,7 @@ export default function InicioPage() {
 
           {heroCandidates.length > 1 && (
             <div
-              className="ir-row"
+              className="ir-scroll-strip"
               style={{
                 gap: '6px',
                 paddingTop: '12px',
@@ -418,16 +414,10 @@ export default function InicioPage() {
               </h2>
             </div>
             <Link href="/coleccion?prop=mios" className="ir-btn ir-btn-ghost">
-              Filtrar por tipo →
+              Ver los {myPerfumes.length} frascos →
             </Link>
           </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))',
-              gap: '14px',
-            }}
-          >
+          <div className="ir-grid-cards-sm">
             {myPerfumes.slice(0, 6).map((item) => {
               const primaryType = item.tipos[0]
                 ? getPerfumeTypeDef(item.tipos[0])

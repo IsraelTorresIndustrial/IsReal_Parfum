@@ -186,7 +186,11 @@ export default function AtlasPage() {
             </h2>
           </div>
 
-          <div className="ir-row" role="group" aria-label="Filtro del mapa">
+          <div
+            className="ir-scroll-strip"
+            role="group"
+            aria-label="Filtro del mapa"
+          >
             {(
               [
                 ['todos', 'Todos'],
@@ -350,8 +354,10 @@ export default function AtlasPage() {
                 </span>
 
                 {clusters.map((cluster) => {
-                  const pctX = 11 + ((Math.max(1, Math.min(5, cluster.x)) - 1) / 4) * 78;
-                  const pctY = 86 - ((Math.max(1, Math.min(5, cluster.y)) - 1) / 4) * 72;
+                  const pctX =
+                    16 + ((Math.max(1, Math.min(5, cluster.x)) - 1) / 4) * 68;
+                  const pctY =
+                    77 - ((Math.max(1, Math.min(5, cluster.y)) - 1) / 4) * 56;
 
                   if (cluster.items.length === 1) {
                     const item = cluster.items[0]!;
@@ -610,7 +616,7 @@ export default function AtlasPage() {
                 </h2>
               </div>
               <div
-                className="ir-row"
+                className="ir-scroll-strip"
                 style={{ gap: '6px' }}
                 role="group"
                 aria-label="Filtrar materias primas por prioridad"
@@ -715,13 +721,7 @@ export default function AtlasPage() {
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-            gap: '20px',
-          }}
-        >
+        <div className="ir-grid-cards">
           {filteredGlossary.map((entry) => {
             const linked = findAtlasLinkedFragrances(entry, summaries);
             return (
