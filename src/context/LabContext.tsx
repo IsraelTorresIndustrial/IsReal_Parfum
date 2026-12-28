@@ -30,6 +30,7 @@ import type {
   ImportReport,
   IntencionDeseo,
   LabSnapshot,
+  MatizMicro,
   NivelEstela,
   NivelProyeccion,
   Observation,
@@ -126,6 +127,7 @@ interface LabContextValue {
       requiereRevisionEstado?: boolean;
       descartado?: boolean;
       ejesSensoriales?: Partial<Record<EjeSensorial, number>>;
+      maticesMicro?: Partial<Record<MatizMicro, number>>;
       descriptores?: DescriptorVinculado[];
     }
   ) => Promise<void>;
@@ -642,6 +644,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         requiereRevisionEstado?: boolean;
         descartado?: boolean;
         ejesSensoriales?: Partial<Record<EjeSensorial, number>>;
+        maticesMicro?: Partial<Record<MatizMicro, number>>;
         descriptores?: DescriptorVinculado[];
       }
     ) => {

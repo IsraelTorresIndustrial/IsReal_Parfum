@@ -65,3 +65,15 @@
   - Panel flotante **Estudio** (`src/components/VisualStudioDock.tsx`) accesible desde cualquier vista y opción **«Pegar consolidado JSON del chat»** en `/datos` para sincronizar actualizaciones generadas en conversación manteniendo `private/` aislado.
 - **Validación**: `check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`8/8`), `next build` y verificación en navegador (`1440×900` y `390×844`) en los 4 temas y 3 formatos con `0` errores de consola y `0` desbordes horizontales.
 
+---
+
+## Radar olfativo Macro → Micro, Día Luminoso por defecto y soporte JSON enriquecido · 2026-12-27 (Sesión 3)
+- **Decisión del propietario**: fijar **Día Luminoso** (`lumina-botanica`) y **Bento Vitrina** (`bento`) como experiencia predeterminada, manteniendo el panel **Estudio** opcional en cabecera.
+- **Cambios implementados**:
+  - **Radar Olfativo interactivo Macro ↔ Micro** (`src/components/OlfactoryRadarChart.tsx`, `src/domain/radar.ts`): permite alternar entre **6 grandes ejes Macro** (*Fresco*, *Dulce*, *Madera*, *Especias*, *Resinas*, *Presencia*) y **12 matices Micro** (*Cítrico*, *Acuático*, *Verde·Té*, *Frutal*, *Floral·Iris*, *Vainilla*, *Ámbar*, *Cedro*, *Bosque*, *Especias*, *Cuero*, *Humo·Inc.*), superponiendo referencia documentada (punteada) frente a percepción personal en piel (sólida) y señalando alertas frente a límites del perfil (`evitar`).
+  - Integración del radar en **Inicio (Bento)**, **Ficha** (junto a pirámide `Salida / Corazón / Fondo`, acordes y ajuste personal Macro/Micro) y **Comparador** (superposición de 2–3 fragancias + panel opcional de **ponderación 35/30/20/15** sin totales artificiales).
+  - Soporte completo en `src/domain/importer.ts` para `preferencias` estructuradas, `pendientes[]`, `fuentes[]`, `perfil_referencia` y etiquetas humanas de `afinidad`/`prioridad` + filtro de **Favoritos / alta afinidad** en Colección y botón **«Copiar prompt para regalarme (IA)»** en `/deseos`.
+  - Se enriqueció `fixtures/demo-exploracion.json` con datos sintéticos y se generó el archivo privado local `private/contexto/perfil_olfativo_enriquecido.json` (estrictamente ignorado por Git y compilación).
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`9/9`), `next build`, verificación en navegador (`1440×900` y `390×844`, `0` errores de consola, `0` desbordes) y `git ls-files private` vacío.
+
+

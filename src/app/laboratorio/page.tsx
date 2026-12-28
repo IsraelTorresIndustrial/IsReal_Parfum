@@ -16,6 +16,11 @@ import {
   type FragranceDerivedSummary,
 } from '../../domain/search';
 import { buildComparisonMatrix } from '../../domain/learning';
+import { computeOptionalAdvisorScore } from '../../domain/radar';
+import {
+  OlfactoryRadarChart,
+  type RadarSeries,
+} from '../../components/OlfactoryRadarChart';
 import {
   formatEtapaLabel,
   formatInstanteLegible,
@@ -702,6 +707,18 @@ export default function LaboratorioPage() {
     null
   );
   const [mobilePairOffset, setMobilePairOffset] = useState(0);
+  const [showWeightedScoring, setShowWeightedScoring] = useState(false);
+  const [scoreInputs, setScoreInputs] = useState<
+    Record<
+      string,
+      {
+        afinidad: string;
+        complementariedad: string;
+        rendimiento: string;
+        valor: string;
+      }
+    >
+  >({});
 
   const isNewFragrance =
     summaries.length === 0
@@ -761,6 +778,43 @@ export default function LaboratorioPage() {
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const matrix = buildComparisonMatrix(selectedForCompare);
+
+  const compareColors = ['#00C896', '#4F6DFF', '#E89B28'];
+  const compareRadarSeries: RadarSeries[] = selectedForCompare.map((s, idx) => {
+    const hasPersonalMacro = Object.keys(s.fragrance.ejesSensoriales).length > 0;
+    const hasPersonalMicro =
+      Object.keys(s.fragrance.maticesMicro ?? {}).length > 0;
+    return {
+      id: s.fragrance.id,
+      label: s.fragrance.nombre,
+      color: compareColors[idx % compareColors.length]!,
+      fillOpacity: 0.2,
+      dashed: !hasPersonalMacro && Boolean(s.fragrance.perfilReferencia),
+      macro: hasPersonalMacro
+        ? s.fragrance.ejesSensoriales
+        : (s.fragrance.perfilReferencia?.macro ?? {}),
+      micro: hasPersonalMicro
+        ? (s.fragrance.maticesMicro ?? {})
+        : (s.fragrance.perfilReferencia?.micro ?? {}),
+    };
+  });
+
+  const updateScoreInput = (
+    fragId: string,
+    field: 'afinidad' | 'complementariedad' | 'rendimiento' | 'valor',
+    val: string
+  ) => {
+    setScoreInputs((prev) => ({
+      ...prev,
+      [fragId]: {
+        afinidad: prev[fragId]?.afinidad ?? '',
+        complementariedad: prev[fragId]?.complementariedad ?? '',
+        rendimiento: prev[fragId]?.rendimiento ?? '',
+        valor: prev[fragId]?.valor ?? '',
+        [field]: val,
+      },
+    }));
+  };
 
   return (
     <div className="ir-stack-6">
@@ -835,6 +889,18 @@ export default function LaboratorioPage() {
 
           {matrix.columns.length >= 2 && (
             <>
+              {/* Radar superpuesto de 2 a 3 perfumes (Macro ↔ Micro) */}
+              <div className="ir-card">
+                <OlfactoryRadarChart
+                  series={compareRadarSeries}
+                  title="Superposición en radar (Macro ↔ Micro)"
+                  subtitle="Compara visualmente el solapamiento entre fragancias: línea sólida = tu percepción en piel; punteada = ficha documentada."
+                  avoidTerms={
+                    snapshot.meta.preferenciasEstructuradas?.evitar ?? []
+                  }
+                />
+              </div>
+
               {matrix.columns.length === 3 && (
                 <div className="ir-row-between">
                   <span className="ir-meta">
@@ -1046,7 +1112,17 @@ export default function LaboratorioPage() {
               </div>
 
               <div className="ir-card ir-stack-3">
-                <span className="ir-eyebrow">Síntesis y próxima prueba</span>
+                <div className="ir-row-between">
+                  <span className="ir-eyebrow">Síntesis y próxima prueba</span>
+                  <button
+                    type="button"
+                    className="ir-chip"
+                    aria-pressed={showWeightedScoring}
+                    onClick={() => setShowWeightedScoring(!showWeightedScoring)}
+                  >
+                    Ponderación opcional (35/30/20/15)
+                  </button>
+                </div>
                 <p>
                   <strong>Diferencias y validez metodológica:</strong>{' '}
                   {matrix.diferenciasObservadas}
@@ -1055,6 +1131,124 @@ export default function LaboratorioPage() {
                   <strong>Próxima prueba sugerida:</strong>{' '}
                   {matrix.proximaPruebaRecomendada}
                 </p>
+
+                {showWeightedScoring && (
+                  <div
+                    className="ir-stack-4"
+                    style={{
+                      marginTop: '12px',
+                      paddingTop: '16px',
+                      borderTop: '1px solid var(--rule)',
+                    }}
+                  >
+                    <p className="ir-meta">
+                      Ponderación orientativa del asesor: 35 % Afinidad · 30 %
+                      Complementariedad · 20 % Rendimiento · 15 % Valor (0–10).
+                      Si falta un dato, no se calcula un total artificial.
+                    </p>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fit, minmax(240px, 1fr))',
+                        gap: '16px',
+                      }}
+                    >
+                      {selectedForCompare.map((s) => {
+                        const cur = scoreInputs[s.fragrance.id] ?? {
+                          afinidad: '',
+                          complementariedad: '',
+                          rendimiento: '',
+                          valor: '',
+                        };
+                        const parseNum = (v: string) =>
+                          v.trim() === '' ? null : Math.max(0, Math.min(10, Number(v)));
+                        const scored = computeOptionalAdvisorScore({
+                          afinidad: parseNum(cur.afinidad),
+                          complementariedad: parseNum(cur.complementariedad),
+                          rendimiento: parseNum(cur.rendimiento),
+                          valor: parseNum(cur.valor),
+                        });
+
+                        return (
+                          <div
+                            key={s.fragrance.id}
+                            style={{
+                              padding: '16px',
+                              borderRadius: '14px',
+                              background: 'var(--input-bg)',
+                              border: '1px solid var(--rule)',
+                            }}
+                            className="ir-stack-3"
+                          >
+                            <p style={{ fontWeight: 600 }}>
+                              {s.fragrance.nombre}
+                            </p>
+                            {(
+                              [
+                                ['afinidad', 'Afinidad (35%)'],
+                                ['complementariedad', 'Complementariedad (30%)'],
+                                ['rendimiento', 'Rendimiento (20%)'],
+                                ['valor', 'Valor / precio (15%)'],
+                              ] as const
+                            ).map(([field, lbl]) => (
+                              <div key={field} className="ir-row-between">
+                                <label
+                                  htmlFor={`sc-${s.fragrance.id}-${field}`}
+                                  className="ir-meta"
+                                >
+                                  {lbl}
+                                </label>
+                                <input
+                                  id={`sc-${s.fragrance.id}-${field}`}
+                                  type="number"
+                                  min="0"
+                                  max="10"
+                                  step="0.5"
+                                  placeholder="0–10"
+                                  className="ir-input tabular"
+                                  style={{
+                                    width: '84px',
+                                    minHeight: '34px',
+                                    padding: '4px 8px',
+                                  }}
+                                  value={cur[field]}
+                                  onChange={(e) =>
+                                    updateScoreInput(
+                                      s.fragrance.id,
+                                      field,
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </div>
+                            ))}
+                            <div
+                              style={{
+                                paddingTop: '8px',
+                                borderTop: '1px solid var(--rule)',
+                              }}
+                            >
+                              {scored.totalPonderado !== null ? (
+                                <p className="tabular">
+                                  Total ponderado:{' '}
+                                  <strong style={{ color: 'var(--accent)' }}>
+                                    {scored.totalPonderado} / 10
+                                  </strong>
+                                </p>
+                              ) : (
+                                <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                                  Comparación cualitativa (faltan:{' '}
+                                  {scored.faltantes.join(', ')})
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -1,13 +1,17 @@
 import {
   KNOWN_ESTADOS_ORIGEN,
   type Bottle,
+  type EjeSensorial,
   type EstadoOrigen,
   type Evidence,
   type Fragrance,
   type ImportFieldConflict,
   type ImportReport,
   type LabSnapshot,
+  type MatizMicro,
   type PropiedadEstado,
+  type ReferenceOlfactoryProfile,
+  type StructuredPreferences,
 } from './types';
 
 export class ImportValidationError extends Error {
@@ -34,12 +38,19 @@ interface ValidatedRawFragrance {
   notas: string | null;
   confianza: string | null;
   fechaReferencia: string | null;
+  perfilReferencia: ReferenceOlfactoryProfile | null;
 }
 
 export interface ValidatedImportPayload {
   version: string;
+  nombrePropietario: string | null;
+  mercado: string | null;
+  moneda: string | null;
   fechaCorte: string | null;
   preferencias: unknown | null;
+  preferenciasEstructuradas: StructuredPreferences | null;
+  pendientes: string[];
+  fuentes: string[];
   fragancias: ValidatedRawFragrance[];
 }
 
@@ -63,6 +74,118 @@ function toOptionalText(val: unknown): string | null {
     return parts.length > 0 ? parts.join('\n') : null;
   }
   return null;
+}
+
+function toStringArray(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+    .map((x) => x.trim());
+}
+
+function parseStructuredPreferences(raw: unknown): StructuredPreferences | null {
+  if (!isPlainObject(raw)) return null;
+  const principales = toStringArray(raw['principales'] ?? raw['familias']);
+  const exploracion = toStringArray(raw['exploracion']);
+  const evitar = toStringArray(raw['evitar']);
+  const contrasteDulce = toOptionalText(raw['contraste_dulce']);
+  const presupuesto = toOptionalText(raw['presupuesto']);
+  const regalo = toOptionalText(raw['regalo']);
+
+  if (
+    principales.length === 0 &&
+    exploracion.length === 0 &&
+    evitar.length === 0 &&
+    !contrasteDulce &&
+    !presupuesto &&
+    !regalo
+  ) {
+    return null;
+  }
+
+  return {
+    principales,
+    exploracion,
+    evitar,
+    contrasteDulce,
+    presupuesto,
+    regalo,
+  };
+}
+
+const VALID_MACRO_KEYS: readonly EjeSensorial[] = [
+  'frescor',
+  'dulzor',
+  'maderas',
+  'especias',
+  'resinas',
+  'densidad',
+];
+
+const VALID_MICRO_KEYS: readonly MatizMicro[] = [
+  'citrico',
+  'acuatico',
+  'aromatico_verde',
+  'frutal',
+  'floral_iris',
+  'vainilla_gourmand',
+  'ambar_calido',
+  'madera_fresca',
+  'bosque_musgo_vetiver',
+  'especias_frias',
+  'cuero_gamuza',
+  'incienso_humo',
+];
+
+function parseNumericScaleMap<K extends string>(
+  raw: unknown,
+  allowedKeys: readonly K[]
+): Partial<Record<K, number>> {
+  const out: Partial<Record<K, number>> = {};
+  if (!isPlainObject(raw)) return out;
+  for (const key of allowedKeys) {
+    const v = raw[key];
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 5) {
+      out[key] = Math.round(v * 10) / 10;
+    }
+  }
+  return out;
+}
+
+function parseReferenceProfile(raw: unknown): ReferenceOlfactoryProfile | null {
+  if (!isPlainObject(raw)) return null;
+  const rawPyr = isPlainObject(raw['piramide']) ? raw['piramide'] : {};
+  const piramide = {
+    salida: toStringArray(rawPyr['salida']),
+    corazon: toStringArray(rawPyr['corazon']),
+    fondo: toStringArray(rawPyr['fondo']),
+  };
+  const acordesPrincipales = toStringArray(raw['acordes_principales']);
+  const macro = parseNumericScaleMap(raw['macro'], VALID_MACRO_KEYS);
+  const micro = parseNumericScaleMap(raw['micro'], VALID_MICRO_KEYS);
+
+  const hasData =
+    acordesPrincipales.length > 0 ||
+    piramide.salida.length > 0 ||
+    piramide.corazon.length > 0 ||
+    piramide.fondo.length > 0 ||
+    Object.keys(macro).length > 0 ||
+    Object.keys(micro).length > 0;
+
+  if (!hasData) return null;
+
+  return {
+    fuente:
+      toOptionalText(raw['fuente']) ?? 'Ficha olfativa de referencia',
+    fechaConsulta: toOptionalText(raw['fecha_consulta']),
+    concentracionOficial: toOptionalText(raw['concentracion_oficial']),
+    familiaOlfativa: toOptionalText(raw['familia_olfativa']),
+    inspiracionReferencia: toOptionalText(raw['inspiracion_referencia']),
+    acordesPrincipales,
+    piramide,
+    macro,
+    micro,
+  };
 }
 
 function mapEstadoToDomain(rawState: string): {
@@ -160,7 +283,6 @@ function mapEstadoToDomain(rawState: string): {
 
 /**
  * Valida íntegramente el JSON de perfil olfativo antes de escribir un solo registro.
- * Rechaza JSON malformado, estructura raíz inválida, campos requeridos ausentes o IDs duplicados.
  */
 export function validateProfileJsonString(rawJson: string): ValidatedImportPayload {
   let parsed: unknown;
@@ -271,12 +393,17 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
         ? [rawAliases.trim()]
         : [];
 
+    const perfilReferencia = parseReferenceProfile(item['perfil_referencia']);
+
     fragancias.push({
       id,
       nombre,
       marca: toOptionalText(item['marca'] ?? item['casa']),
       version: toOptionalText(item['version']),
-      concentracion: toOptionalText(item['concentracion']),
+      concentracion:
+        toOptionalText(item['concentracion']) ??
+        perfilReferencia?.concentracionOficial ??
+        null,
       procedencia: toOptionalText(item['procedencia'] ?? item['fuente']),
       aliases,
       estadoRaw,
@@ -287,30 +414,28 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
       experiencia: toOptionalText(item['experiencia']),
       notas: toOptionalText(item['notas']),
       confianza: toOptionalText(item['confianza']),
-      // Se conserva texto literal (ej. rangos "2023-2024") sin convertir en fecha exacta
       fechaReferencia: toOptionalText(item['fecha_referencia']),
+      perfilReferencia,
     });
   }
 
   return {
     version: String(rawVersion).trim(),
+    nombrePropietario: toOptionalText(parsed['nombre']),
+    mercado: toOptionalText(parsed['mercado']),
+    moneda: toOptionalText(parsed['moneda']),
     fechaCorte:
       typeof rawFechaCorte === 'string' && rawFechaCorte.trim().length > 0
         ? rawFechaCorte.trim()
         : null,
     preferencias: rawPreferencias ?? null,
+    preferenciasEstructuradas: parseStructuredPreferences(rawPreferencias),
+    pendientes: toStringArray(parsed['pendientes']),
+    fuentes: toStringArray(parsed['fuentes']),
     fragancias,
   };
 }
 
-/**
- * Aplica de forma pura (para ejecutarse dentro de una transacción atómica)
- * una importación validada sobre un snapshot existente.
- * - Asocia por (externalSource, externalId), nunca por coincidencia difusa.
- * - No resucita descartados.
- * - Respeta ediciones manuales y reporta conflictos campo por campo.
- * - La doble importación del mismo archivo produce 0 altas y 0 duplicados.
- */
 export function applyValidatedImportToSnapshot(
   current: LabSnapshot,
   payload: ValidatedImportPayload,
@@ -378,6 +503,8 @@ export function applyValidatedImportToSnapshot(
         descartado: false,
         camposEditadosManualmente: [],
         ejesSensoriales: {},
+        maticesMicro: {},
+        perfilReferencia: item.perfilReferencia,
         descriptores: [],
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -395,7 +522,6 @@ export function applyValidatedImportToSnapshot(
         report.reviewRequiredCount += 1;
       }
 
-      // Crear registro de Frasco independiente cuando hay propiedad confirmada o histórica
       if (
         mapped.propiedad === 'confirmada' ||
         mapped.propiedad === 'compra_historica'
@@ -404,7 +530,7 @@ export function applyValidatedImportToSnapshot(
           id: `frasco_${internalId}`,
           fraganciaId: internalId,
           formato: null,
-          cantidadMl: null, // desconocido !== 0
+          cantidadMl: null,
           estado:
             mapped.propiedad === 'confirmada'
               ? 'activo'
@@ -416,7 +542,6 @@ export function applyValidatedImportToSnapshot(
         nextBottles.push(bottle);
       }
 
-      // Guardar evidencia original trazable
       const evidenceFields: Array<[string, string | null]> = [
         ['estado', item.estadoRaw],
         ['experiencia', item.experiencia],
@@ -446,7 +571,6 @@ export function applyValidatedImportToSnapshot(
     const existing = nextFragrances[existingIdx];
     if (!existing) continue;
 
-    // Nunca resucitar un descartado
     if (existing.descartado) {
       report.skippedDiscarded += 1;
       continue;
@@ -463,15 +587,14 @@ export function applyValidatedImportToSnapshot(
     ): string | null => {
       if (currentVal === incomingVal) return currentVal;
       if (edited.has(fieldKey)) {
-        const conflict: ImportFieldConflict = {
+        report.conflicts.push({
           fraganciaId: existing.id,
           externalId: item.id,
           nombreActual: existing.nombre,
           campo: fieldKey,
           valorManualActual: currentVal,
           valorArchivoEntrante: incomingVal,
-        };
-        report.conflicts.push(conflict);
+        });
         return currentVal;
       }
       changedUnedited = true;
@@ -490,6 +613,18 @@ export function applyValidatedImportToSnapshot(
       existing.notasOriginales,
       item.notas
     );
+
+    if (
+      item.perfilReferencia &&
+      JSON.stringify(existing.perfilReferencia ?? null) !==
+        JSON.stringify(item.perfilReferencia)
+    ) {
+      updated.perfilReferencia = item.perfilReferencia;
+      if (!existing.concentracion && item.concentracion) {
+        updated.concentracion = item.concentracion;
+      }
+      changedUnedited = true;
+    }
 
     if (existing.estadoOrigenRaw !== item.estadoRaw) {
       if (edited.has('estadoOrigen') || edited.has('propiedad')) {
@@ -526,10 +661,26 @@ export function applyValidatedImportToSnapshot(
     ...current,
     meta: {
       ...current.meta,
+      nombrePropietario:
+        payload.nombrePropietario ?? current.meta.nombrePropietario ?? null,
+      mercado: payload.mercado ?? current.meta.mercado ?? null,
+      moneda: payload.moneda ?? current.meta.moneda ?? null,
       versionOrigen: payload.version,
       fechaCorteOrigen: payload.fechaCorte ?? current.meta.fechaCorteOrigen,
       preferenciasOrigen:
         payload.preferencias ?? current.meta.preferenciasOrigen,
+      preferenciasEstructuradas:
+        payload.preferenciasEstructuradas ??
+        current.meta.preferenciasEstructuradas ??
+        null,
+      pendientesOrigen:
+        payload.pendientes.length > 0
+          ? payload.pendientes
+          : (current.meta.pendientesOrigen ?? []),
+      fuentesOrigen:
+        payload.fuentes.length > 0
+          ? payload.fuentes
+          : (current.meta.fuentesOrigen ?? []),
       ultimaImportacionAt: nowIso,
       updatedAt: nowIso,
     },

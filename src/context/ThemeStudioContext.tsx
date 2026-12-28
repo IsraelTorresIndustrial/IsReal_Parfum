@@ -104,7 +104,7 @@ export function ThemeStudioProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [theme, setThemeState] = useState<VisualThemeId>('electric-noir');
+  const [theme, setThemeState] = useState<VisualThemeId>('lumina-botanica');
   const [layout, setLayoutState] = useState<InicioLayoutId>('bento');
   const [motion, setMotionState] = useState<MotionLevel>('fluido');
   const [studioOpen, setStudioOpen] = useState(false);
@@ -127,7 +127,7 @@ export function ThemeStudioProvider({
         ? paramTheme
         : savedTheme && validThemes.has(savedTheme)
           ? savedTheme
-          : 'electric-noir';
+          : 'lumina-botanica';
 
     const resolvedLayout =
       paramLayout && validLayouts.has(paramLayout)

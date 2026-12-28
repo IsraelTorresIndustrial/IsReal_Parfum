@@ -27,6 +27,7 @@ const VALID_PROPS: CollectionPropertyFilter[] = [
 ];
 
 const FACET_OPTIONS: Array<{ id: CollectionFacet; label: string }> = [
+  { id: 'favoritos', label: 'Favoritos / alta afinidad' },
   { id: 'probados', label: 'Probados' },
   { id: 'ensayo_abierto', label: 'Ensayo abierto' },
   { id: 'por_explorar', label: 'Por explorar' },

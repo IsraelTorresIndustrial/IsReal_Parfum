@@ -28,6 +28,10 @@ import {
   formatSoporteLabel,
   OwnershipAndExperienceBadges,
 } from '../components/StatusBadges';
+import {
+  OlfactoryRadarChart,
+  type RadarSeries,
+} from '../components/OlfactoryRadarChart';
 import type { EtapaObservacion, ImportReport } from '../domain/types';
 
 function nextSuggestedStage(
@@ -354,6 +358,34 @@ export default function InicioPage() {
   const visibleShelf = summaries.filter(
     (s) => !s.fragrance.esSugerenciaAsistente
   );
+  const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
+  const pendientesOrigen = snapshot.meta.pendientesOrigen ?? [];
+
+  const protagonistRadarSeries: RadarSeries[] = [];
+  if (protagonist.fragrance.perfilReferencia) {
+    protagonistRadarSeries.push({
+      id: 'hero-ref',
+      label: 'Referencia',
+      color: '#4F6DFF',
+      fillOpacity: 0.16,
+      dashed: true,
+      macro: protagonist.fragrance.perfilReferencia.macro,
+      micro: protagonist.fragrance.perfilReferencia.micro,
+    });
+  }
+  if (
+    Object.keys(protagonist.fragrance.ejesSensoriales).length > 0 ||
+    Object.keys(protagonist.fragrance.maticesMicro ?? {}).length > 0
+  ) {
+    protagonistRadarSeries.push({
+      id: 'hero-personal',
+      label: 'Tu piel',
+      color: '#00C896',
+      fillOpacity: 0.28,
+      macro: protagonist.fragrance.ejesSensoriales,
+      micro: protagonist.fragrance.maticesMicro ?? {},
+    });
+  }
 
   return (
     <div className="ir-stack-6">
@@ -603,6 +635,17 @@ export default function InicioPage() {
             </div>
 
             <div className="col-4 ir-stack-4">
+              {protagonistRadarSeries.length > 0 && (
+                <div className="ir-card ir-stack-3">
+                  <OlfactoryRadarChart
+                    series={protagonistRadarSeries}
+                    compact
+                    title="Silueta del protagonista"
+                    avoidTerms={prefs?.evitar ?? []}
+                  />
+                </div>
+              )}
+
               <Link
                 href="/atlas"
                 className="ir-card ir-card-interactive ir-stack-2"
@@ -634,6 +677,108 @@ export default function InicioPage() {
               </Link>
             </div>
           </section>
+
+          {/* Tarjeta dinámica de ADN Olfativo y Pendientes (alimentada al importar JSON) */}
+          {(prefs || pendientesOrigen.length > 0) && (
+            <section className="ir-grid-12 ir-animate-in ir-delay-3">
+              {prefs && (
+                <div
+                  className={`${pendientesOrigen.length > 0 ? 'col-7' : 'col-12'} ir-card ir-stack-4`}
+                >
+                  <div className="ir-row-between">
+                    <div>
+                      <span className="ir-eyebrow">Brújula importada de tu JSON</span>
+                      <h2 className="ir-display-md">
+                        ADN Olfativo, territorio y límites
+                      </h2>
+                    </div>
+                    {snapshot.meta.fechaCorteOrigen && (
+                      <span className="ir-badge tabular">
+                        Corte {snapshot.meta.fechaCorteOrigen}
+                      </span>
+                    )}
+                  </div>
+
+                  {prefs.principales.length > 0 && (
+                    <div className="ir-stack-2">
+                      <span className="ir-meta">Centro de gravedad:</span>
+                      <div className="ir-row" style={{ gap: '8px' }}>
+                        {prefs.principales.map((p) => (
+                          <span key={p} className="ir-badge ir-badge-owned">
+                            {p}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {prefs.exploracion.length > 0 && (
+                    <div className="ir-stack-2">
+                      <span className="ir-meta">Territorio a explorar:</span>
+                      <div className="ir-row" style={{ gap: '8px' }}>
+                        {prefs.exploracion.map((ex) => (
+                          <span key={ex} className="ir-badge ir-badge-gold">
+                            {ex}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {prefs.evitar.length > 0 && (
+                    <div className="ir-stack-2">
+                      <span className="ir-meta">Alertas / evitar:</span>
+                      <div className="ir-row" style={{ gap: '8px' }}>
+                        {prefs.evitar.map((ev) => (
+                          <span
+                            key={ev}
+                            className="ir-badge"
+                            style={{
+                              borderColor: 'rgba(220, 60, 82, 0.35)',
+                              color: 'var(--danger)',
+                            }}
+                          >
+                            {ev}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {prefs.contrasteDulce && (
+                    <p className="ir-meta" style={{ fontSize: '14px' }}>
+                      <strong style={{ color: 'var(--ink)' }}>Matiz clave:</strong>{' '}
+                      {prefs.contrasteDulce}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {pendientesOrigen.length > 0 && (
+                <div
+                  className={`${prefs ? 'col-5' : 'col-12'} ir-card ir-stack-3`}
+                >
+                  <span className="ir-eyebrow">Pendientes de inventario</span>
+                  <h2 className="ir-display-md">Por confirmar en futuras sesiones</h2>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: '18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      color: 'var(--secondary)',
+                      fontSize: '14px',
+                    }}
+                  >
+                    {pendientesOrigen.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
 

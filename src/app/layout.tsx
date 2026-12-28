@@ -22,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" data-theme="electric-noir" data-motion="fluido">
+    <html lang="es" data-theme="lumina-botanica" data-motion="fluido">
       <body>
         <ThemeStudioProvider>
           <AmbientBackdrop />

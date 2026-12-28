@@ -7,10 +7,12 @@ import {
   Drop,
   Flask,
   Gift,
+  Heart,
   Question,
   Sparkle,
   WarningCircle,
 } from '@phosphor-icons/react';
+import { formatAfinidadLabel } from '../domain/radar';
 import type { FragranceDerivedSummary } from '../domain/search';
 import type { EtapaObservacion, SoportePrueba } from '../domain/types';
 
@@ -50,6 +52,16 @@ export function OwnershipAndExperienceBadges({
           Lo probé
         </span>
       )}
+
+      {fragrance.afinidadOrigen &&
+        ['favorito', 'muy_alta'].includes(
+          fragrance.afinidadOrigen.toLowerCase()
+        ) && (
+          <span className="ir-badge ir-badge-gold">
+            <Heart size={15} weight="duotone" aria-hidden="true" />
+            {formatAfinidadLabel(fragrance.afinidadOrigen)}
+          </span>
+        )}
 
       {openTrial && (
         <span className="ir-badge ir-badge-gold">

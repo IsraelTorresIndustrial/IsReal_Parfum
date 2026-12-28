@@ -1,4 +1,9 @@
-import type { Fragrance, PublicGiftProjectionItem, Wish } from './types';
+import type {
+  Fragrance,
+  ProfileMeta,
+  PublicGiftProjectionItem,
+  Wish,
+} from './types';
 
 export function escapeHtml(value: string): string {
   return value
@@ -351,3 +356,75 @@ export function renderStandaloneGiftGuideHtml(
 </body>
 </html>`;
 }
+
+/**
+ * Genera un prompt limpio y compartible para que familiares o amigos puedan pedir ayuda
+ * a cualquier IA al elegir un regalo, SIN incluir notas privadas ni datos de terceros.
+ */
+export function renderShareableGiftPrompt(
+  items: PublicGiftProjectionItem[],
+  ownedConfirmedFragrances: Fragrance[],
+  meta: ProfileMeta
+): string {
+  const ownerLabel = meta.nombrePropietario ?? 'el destinatario';
+  const mercado = meta.mercado ?? 'Chile';
+  const moneda = meta.moneda ?? 'CLP';
+  const prefs = meta.preferenciasEstructuradas;
+
+  const ownedNames = ownedConfirmedFragrances
+    .filter((f) => !f.descartado && f.propiedad === 'confirmada')
+    .map((f) => f.nombre.trim());
+
+  const lines: string[] = [
+    `Quiero regalarle un perfume a ${ownerLabel}. Actúa como asesor de perfumería experto en ${mercado}. Ayúdame a elegir un regalo que encaje con su estilo y que no duplique su colección. Presupuesto: [${moneda}]. Ocasión: [cumpleaños / aniversario / sorpresa].`,
+    '',
+  ];
+
+  if (prefs && prefs.principales.length > 0) {
+    lines.push(
+      `Perfil olfativo buscado: ${prefs.principales.join(', ')}.`
+    );
+  }
+  if (prefs && prefs.exploracion.length > 0) {
+    lines.push(
+      `Territorios que le gustaría explorar (preferible en muestras o decants antes de frasco grande): ${prefs.exploracion.join(', ')}.`
+    );
+  }
+  if (prefs && prefs.evitar.length > 0) {
+    lines.push(`Evitar estrictamente: ${prefs.evitar.join(', ')}.`);
+  }
+
+  lines.push('');
+  if (items.length > 0) {
+    lines.push('Opciones confirmadas en su guía de regalos:');
+    for (const item of items) {
+      const detail = [
+        item.formatoSolicitado ? `formato ${item.formatoSolicitado}` : null,
+        `prioridad ${item.prioridadPublica.toLowerCase()}`,
+        item.comentarioParaInvitado || null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      lines.push(`- ${item.nombre}${detail ? ` (${detail})` : ''}`);
+    }
+  } else {
+    lines.push(
+      'Aún no hay una lista cerrada de regalos publicada; prioriza sets de muestras/decants alineados al perfil de arriba.'
+    );
+  }
+
+  if (ownedNames.length > 0) {
+    lines.push('');
+    lines.push(
+      `Ya confirmados en su colección (NO duplicar salvo reposición solicitada): ${ownedNames.join(', ')}.`
+    );
+  }
+
+  lines.push('');
+  lines.push(
+    'Entrégame 3 alternativas ajustadas al presupuesto indicando por qué encajan, diferencia frente a su colección, riesgo y una recomendación principal más una opción segura en muestra/decant.'
+  );
+
+  return lines.join('\n');
+}
+

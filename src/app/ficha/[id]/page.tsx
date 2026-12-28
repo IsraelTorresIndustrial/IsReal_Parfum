@@ -25,9 +25,19 @@ import {
   buildContextualLearningQuestion,
   SENSORY_AXES_LABELS,
 } from '../../../domain/learning';
+import {
+  formatAfinidadLabel,
+  formatPrioridadLabel,
+  MICRO_FACETS,
+} from '../../../domain/radar';
+import {
+  OlfactoryRadarChart,
+  type RadarSeries,
+} from '../../../components/OlfactoryRadarChart';
 import type {
   EjeSensorial,
   EtapaObservacion,
+  MatizMicro,
   NivelEstela,
   NivelProyeccion,
   Observation,
@@ -305,6 +315,44 @@ export default function FichaDetailPage() {
     await updateFragranceDetails(fragrance.id, { ejesSensoriales: nextAxes });
   };
 
+  const handleMicroChange = async (facet: MatizMicro, rawValue: string) => {
+    const nextMicro = { ...(fragrance.maticesMicro ?? {}) };
+    if (rawValue === '') {
+      delete nextMicro[facet];
+    } else {
+      nextMicro[facet] = Number(rawValue);
+    }
+    await updateFragranceDetails(fragrance.id, { maticesMicro: nextMicro });
+  };
+
+  const radarSeries: RadarSeries[] = [];
+  if (fragrance.perfilReferencia) {
+    radarSeries.push({
+      id: 'ref',
+      label: 'Referencia documentada',
+      color: '#4F6DFF',
+      fillOpacity: 0.16,
+      dashed: true,
+      macro: fragrance.perfilReferencia.macro,
+      micro: fragrance.perfilReferencia.micro,
+    });
+  }
+  if (
+    Object.keys(fragrance.ejesSensoriales).length > 0 ||
+    Object.keys(fragrance.maticesMicro ?? {}).length > 0
+  ) {
+    radarSeries.push({
+      id: 'personal',
+      label: 'Tu percepción en piel',
+      color: '#00C896',
+      fillOpacity: 0.28,
+      dashed: false,
+      macro: fragrance.ejesSensoriales,
+      micro: fragrance.maticesMicro ?? {},
+    });
+  }
+  const avoidTerms = snapshot.meta.preferenciasEstructuradas?.evitar ?? [];
+
   const handleAddDescriptor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDescTerm.trim()) return;
@@ -503,7 +551,15 @@ export default function FichaDetailPage() {
               <p className="ir-meta">
                 Afinidad histórica:{' '}
                 <strong style={{ color: 'var(--ink)' }}>
-                  {fragrance.afinidadOrigen}
+                  {formatAfinidadLabel(fragrance.afinidadOrigen)}
+                </strong>
+              </p>
+            )}
+            {fragrance.prioridadOrigen && (
+              <p className="ir-meta">
+                Prioridad:{' '}
+                <strong style={{ color: 'var(--ink)' }}>
+                  {formatPrioridadLabel(fragrance.prioridadOrigen)}
                 </strong>
               </p>
             )}
@@ -924,6 +980,83 @@ export default function FichaDetailPage() {
         </section>
       )}
 
+      {/* Análisis Olfativo Macro → Micro (Radar + Pirámide y Acordes documentados) */}
+      <section className="ir-card ir-stack-6 ir-animate-in" aria-label="Análisis olfativo en radar">
+        <OlfactoryRadarChart
+          series={radarSeries}
+          title="Análisis olfativo · De Macro (6 familias) a Micro (12 matices)"
+          subtitle={
+            fragrance.perfilReferencia
+              ? `Referencia (${fragrance.perfilReferencia.fuente}${fragrance.perfilReferencia.fechaConsulta ? ` · ${fragrance.perfilReferencia.fechaConsulta}` : ''}) superpuesta a tu percepción real en piel.`
+              : 'Califica tus percepciones abajo para dibujar la silueta olfativa de esta fragancia.'
+          }
+          avoidTerms={avoidTerms}
+        />
+
+        {fragrance.perfilReferencia && (
+          <div
+            style={{
+              paddingTop: '16px',
+              borderTop: '1px solid var(--rule)',
+            }}
+            className="ir-stack-4"
+          >
+            <div className="ir-row-between">
+              <div>
+                <span className="ir-eyebrow">Pirámide y acordes de referencia</span>
+                {fragrance.perfilReferencia.familiaOlfativa && (
+                  <p className="ir-meta">
+                    Familia: <strong>{fragrance.perfilReferencia.familiaOlfativa}</strong>
+                    {fragrance.perfilReferencia.inspiracionReferencia
+                      ? ` · Referencia de estilo: ${fragrance.perfilReferencia.inspiracionReferencia}`
+                      : ''}
+                  </p>
+                )}
+              </div>
+              <div className="ir-row" style={{ gap: '6px' }}>
+                {fragrance.perfilReferencia.acordesPrincipales.map((ac) => (
+                  <span key={ac} className="ir-badge ir-badge-tested">
+                    {ac}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '14px',
+              }}
+            >
+              {(
+                [
+                  ['Salida', fragrance.perfilReferencia.piramide.salida],
+                  ['Corazón', fragrance.perfilReferencia.piramide.corazon],
+                  ['Fondo', fragrance.perfilReferencia.piramide.fondo],
+                ] as const
+              ).map(([etiqueta, notas]) => (
+                <div
+                  key={etiqueta}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: '12px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--rule)',
+                  }}
+                  className="ir-stack-2"
+                >
+                  <span className="ir-eyebrow">{etiqueta}</span>
+                  <p style={{ fontSize: '14.5px', color: 'var(--ink)' }}>
+                    {notas.length > 0 ? notas.join(' · ') : 'No documentado'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Cuerpo principal: Diario cronológico (7 col) + Comparación lateral / Aprendizaje (5 col en escritorio) */}
       <div className="ir-grid-12">
         <section className="col-7 ir-stack-6" aria-labelledby="cronologia-heading">
@@ -1299,6 +1432,50 @@ export default function FichaDetailPage() {
                 }
               )}
             </div>
+
+            <hr className="ir-divider" style={{ marginBlock: '4px' }} />
+
+            <details>
+              <summary
+                className="ir-label"
+                style={{ cursor: 'pointer', paddingBlock: '4px' }}
+              >
+                Ajustar matices Micro personales (12 facetas finas)
+              </summary>
+              <div className="ir-stack-2" style={{ marginTop: '12px' }}>
+                {MICRO_FACETS.map((mf) => {
+                  const currentVal = fragrance.maticesMicro?.[mf.key];
+                  return (
+                    <div key={mf.key} className="ir-row-between">
+                      <label htmlFor={`micro-${mf.key}`} style={{ fontSize: '13.5px' }}>
+                        {mf.label}
+                      </label>
+                      <select
+                        id={`micro-${mf.key}`}
+                        className="ir-select tabular"
+                        style={{
+                          width: '120px',
+                          minHeight: '34px',
+                          paddingBlock: '2px',
+                          fontSize: '13.5px',
+                        }}
+                        value={currentVal !== undefined ? String(currentVal) : ''}
+                        onChange={(e) =>
+                          void handleMicroChange(mf.key, e.target.value)
+                        }
+                      >
+                        <option value="">Sin dato</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
 
             <hr className="ir-divider" style={{ marginBlock: '4px' }} />
 

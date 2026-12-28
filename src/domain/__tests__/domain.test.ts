@@ -7,8 +7,13 @@ import {
 } from '../importer';
 import {
   buildPublicGiftProjection,
+  renderShareableGiftPrompt,
   renderStandaloneGiftGuideHtml,
 } from '../gifts';
+import {
+  computeOptionalAdvisorScore,
+  formatAfinidadLabel,
+} from '../radar';
 import {
   buildFragranceSummaries,
   DEFAULT_COLLECTION_FILTERS,
@@ -479,5 +484,93 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     const teEntry = ATLAS_GLOSSARY.find((g) => g.id === 'te-hojas')!;
     const linked = findAtlasLinkedFragrances(teEntry, summaries);
     expect(linked.some((l) => l.fragrance.id === f2.id)).toBe(true);
+  });
+
+  it('importa preferencias estructuradas, pendientes, perfil_referencia Macro/Micro y genera prompt de regalos sin filtraciones', () => {
+    const enrichedJson = JSON.stringify({
+      version: '1.1.0',
+      fecha_corte: '2026-12-27',
+      nombre: 'Usuario Sintético',
+      mercado: 'Chile',
+      moneda: 'CLP',
+      preferencias: {
+        principales: ['fresco acuático', 'limpio'],
+        exploracion: ['bosque', 'té'],
+        evitar: ['humo', 'tabaco'],
+      },
+      pendientes: ['Confirmar frasco pendiente'],
+      fragancias: [
+        {
+          id: 'e-1',
+          nombre: 'Herbario Sintético',
+          estado: 'poseido',
+          afinidad: 'muy_alta',
+          experiencia: 'MARCADOR_PRIVADO_PROMPT_88',
+          perfil_referencia: {
+            fuente: 'Catálogo sintético',
+            fecha_consulta: '2026-12-27',
+            concentracion_oficial: 'EDP',
+            familia_olfativa: 'Verde',
+            acordes_principales: ['Verde', 'Cítrico'],
+            piramide: {
+              salida: ['Bergamota'],
+              corazon: ['Té verde'],
+              fondo: ['Cedro'],
+            },
+            macro: { frescor: 4.5, maderas: 3.5 },
+            micro: { citrico: 4.2, aromatico_verde: 4.8 },
+          },
+        },
+      ],
+    });
+
+    const payload = validateProfileJsonString(enrichedJson);
+    const { nextSnapshot } = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      payload
+    );
+
+    expect(nextSnapshot.meta.preferenciasEstructuradas?.principales).toEqual([
+      'fresco acuático',
+      'limpio',
+    ]);
+    expect(nextSnapshot.meta.pendientesOrigen).toEqual([
+      'Confirmar frasco pendiente',
+    ]);
+    expect(nextSnapshot.fragrances[0]?.perfilReferencia?.macro.frescor).toBe(
+      4.5
+    );
+    expect(
+      nextSnapshot.fragrances[0]?.perfilReferencia?.micro.aromatico_verde
+    ).toBe(4.8);
+    expect(formatAfinidadLabel('muy_alta')).toBe('Muy alta');
+
+    // Ponderación opcional 35/30/20/15: nunca inventa total si falta un componente
+    const incomplete = computeOptionalAdvisorScore({
+      afinidad: 9,
+      complementariedad: 8,
+      rendimiento: null,
+      valor: 8,
+    });
+    expect(incomplete.totalPonderado).toBeNull();
+    expect(incomplete.faltantes).toContain('Rendimiento (20%)');
+
+    const complete = computeOptionalAdvisorScore({
+      afinidad: 9,
+      complementariedad: 8,
+      rendimiento: 8,
+      valor: 10,
+    });
+    expect(complete.totalPonderado).toBe(8.7);
+
+    // Prompt compartible de regalos no filtra notas privadas
+    const prompt = renderShareableGiftPrompt(
+      [],
+      nextSnapshot.fragrances,
+      nextSnapshot.meta
+    );
+    expect(prompt).toContain('Herbario Sintético');
+    expect(prompt).toContain('Evitar estrictamente: humo, tabaco');
+    expect(prompt).not.toContain('MARCADOR_PRIVADO_PROMPT_88');
   });
 });

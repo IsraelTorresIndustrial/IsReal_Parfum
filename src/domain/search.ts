@@ -1,4 +1,5 @@
 import type { Fragrance, Observation, Trial, Wish } from './types';
+import { isHighAffinity } from './radar';
 
 /**
  * Normaliza texto eliminando tildes/diacríticos y pasando a minúsculas
@@ -19,6 +20,7 @@ export type CollectionPropertyFilter =
   | 'por_confirmar';
 
 export type CollectionFacet =
+  | 'favoritos'
   | 'probados'
   | 'ensayo_abierto'
   | 'por_explorar'
@@ -191,6 +193,7 @@ export function filterAndSortSummaries(
 
     for (const facet of filters.facets) {
       if (facet === 'incluir_sugerencias') continue;
+      if (facet === 'favoritos' && !isHighAffinity(fragrance)) return false;
       if (facet === 'probados' && !item.isTested) return false;
       if (facet === 'ensayo_abierto' && !item.openTrial) return false;
       if (facet === 'por_explorar' && !item.isToExplore) return false;

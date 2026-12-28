@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle,
+  Copy,
   DownloadSimple,
   Eye,
   Gift,
@@ -15,6 +16,7 @@ import {
 import { useLab } from '../../context/LabContext';
 import {
   buildPublicGiftProjection,
+  renderShareableGiftPrompt,
   renderStandaloneGiftGuideHtml,
 } from '../../domain/gifts';
 import type { IntencionDeseo, PrioridadDeseo, Wish } from '../../domain/types';
@@ -44,6 +46,7 @@ export default function DeseosPage() {
     string | null
   >(null);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
+  const [promptCopied, setPromptCopied] = useState(false);
 
   const eligibleToAdd = useMemo(
     () => summaries.filter((s) => !s.fragrance.descartado),
@@ -606,6 +609,28 @@ export default function DeseosPage() {
             >
               <DownloadSimple size={20} weight="duotone" aria-hidden="true" />
               Exportar guía HTML para regalar
+            </button>
+
+            <button
+              type="button"
+              className="ir-btn ir-btn-botanical"
+              onClick={() => {
+                const promptText = renderShareableGiftPrompt(
+                  publicProjection,
+                  snapshot.fragrances,
+                  snapshot.meta
+                );
+                void navigator.clipboard?.writeText(promptText);
+                setPromptCopied(true);
+                setExportFeedback(
+                  'Prompt compartible para IA copiado (solo gustos generales, colección confirmada para no duplicar y regalos autorizados; cero notas privadas).'
+                );
+              }}
+            >
+              <Copy size={19} weight="duotone" aria-hidden="true" />
+              {promptCopied
+                ? 'Prompt copiado al portapapeles'
+                : 'Copiar prompt para regalarme (IA)'}
             </button>
           </div>
         </aside>

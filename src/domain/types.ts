@@ -21,6 +21,7 @@ export type PropiedadEstado =
   | 'desconocida'
   | 'no_poseido';
 
+/** 6 grandes ejes Macro del Radar y del Atlas */
 export type EjeSensorial =
   | 'frescor'
   | 'dulzor'
@@ -28,6 +29,52 @@ export type EjeSensorial =
   | 'especias'
   | 'resinas'
   | 'densidad';
+
+/** 12 matices Micro para análisis fino de cada perfume */
+export type MatizMicro =
+  | 'citrico'
+  | 'acuatico'
+  | 'aromatico_verde'
+  | 'frutal'
+  | 'floral_iris'
+  | 'vainilla_gourmand'
+  | 'ambar_calido'
+  | 'madera_fresca'
+  | 'bosque_musgo_vetiver'
+  | 'especias_frias'
+  | 'cuero_gamuza'
+  | 'incienso_humo';
+
+export interface OlfactoryPyramid {
+  salida: string[];
+  corazon: string[];
+  fondo: string[];
+}
+
+/**
+ * Perfil de referencia comercial/catálogo (NUNCA se confunde con percepción personal en piel).
+ * Permite superponer en el gráfico de radar la silueta documentada frente a la vivencia real del dueño.
+ */
+export interface ReferenceOlfactoryProfile {
+  fuente: string;
+  fechaConsulta: string | null;
+  concentracionOficial: string | null;
+  familiaOlfativa: string | null;
+  inspiracionReferencia?: string | null;
+  acordesPrincipales: string[];
+  piramide: OlfactoryPyramid;
+  macro: Partial<Record<EjeSensorial, number>>;
+  micro: Partial<Record<MatizMicro, number>>;
+}
+
+export interface StructuredPreferences {
+  principales: string[];
+  exploracion: string[];
+  evitar: string[];
+  contrasteDulce: string | null;
+  presupuesto: string | null;
+  regalo: string | null;
+}
 
 export type TipoDescriptor =
   | 'materia_prima'
@@ -67,7 +114,12 @@ export interface Fragrance {
   esSugerenciaAsistente: boolean;
   descartado: boolean;
   camposEditadosManualmente: string[];
+  /** Calificaciones personales del dueño (Macro 1..5). Vacío si no ha calificado. */
   ejesSensoriales: Partial<Record<EjeSensorial, number>>;
+  /** Calificaciones personales finas del dueño (Micro 1..5). */
+  maticesMicro?: Partial<Record<MatizMicro, number>>;
+  /** Perfil de referencia documentado de catálogo (separado de la percepción personal). */
+  perfilReferencia?: ReferenceOlfactoryProfile | null;
   descriptores: DescriptorVinculado[];
   createdAt: string;
   updatedAt: string;
@@ -184,9 +236,15 @@ export interface TrialDraft {
 export interface ProfileMeta {
   id: 'profile_meta';
   schemaVersion: 1;
+  nombrePropietario?: string | null;
+  mercado?: string | null;
+  moneda?: string | null;
   versionOrigen: string | null;
   fechaCorteOrigen: string | null;
   preferenciasOrigen: unknown | null;
+  preferenciasEstructuradas?: StructuredPreferences | null;
+  pendientesOrigen?: string[];
+  fuentesOrigen?: string[];
   ultimaImportacionAt: string | null;
   updatedAt: string;
 }
