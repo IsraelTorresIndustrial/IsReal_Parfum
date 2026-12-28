@@ -45,6 +45,20 @@ export type MatizMicro =
   | 'cuero_gamuza'
   | 'incienso_humo';
 
+/** 11 acordes cuantitativos de la Matriz Olfativa (escala ordinal 0..5) */
+export type AcordeMatrizKey =
+  | 'acuatico'
+  | 'verde'
+  | 'frutal'
+  | 'citrico'
+  | 'dulce'
+  | 'cremoso'
+  | 'madera'
+  | 'musgo_tierra'
+  | 'especias'
+  | 'floral'
+  | 'resinas_cuero';
+
 export interface OlfactoryPyramid {
   salida: string[];
   corazon: string[];
@@ -65,6 +79,44 @@ export interface ReferenceOlfactoryProfile {
   piramide: OlfactoryPyramid;
   macro: Partial<Record<EjeSensorial, number>>;
   micro: Partial<Record<MatizMicro, number>>;
+  /** Matriz ordinal 0..5 de 11 acordes para cálculo de similitud/redundancia (estimación editorial, no fórmula química). */
+  acordesMatriz?: Partial<Record<AcordeMatrizKey, number>>;
+  /** Valoración comunitaria de duración sobre 10 (ej. Parfumo), NO horas. */
+  duracionComunitaria?: number | null;
+  /** Valoración comunitaria de estela sobre 10 (ej. Parfumo), NO distancia. */
+  estelaComunitaria?: number | null;
+  /** Nota sobre cantidad o tamaño de muestra de valoraciones externas. */
+  valoracionesExternas?: string | null;
+}
+
+export interface OlfactoryTerritory {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  referencias: string[];
+  color?: string;
+}
+
+export interface CollectionArchitectureSlot {
+  rol: string;
+  perfume: string;
+  fraganciaIdExterno?: string | null;
+  estado: 'en_coleccion' | 'prioridad_compra' | 'por_decidir' | 'postergado';
+  nota: string;
+}
+
+export interface OlfactorySynergy {
+  combinacion: string;
+  referencias: string[];
+  interpretacion: string;
+  tipo: 'afinidad' | 'exploracion' | 'alerta';
+}
+
+export interface LabRawMaterial {
+  nombre: string;
+  prioridad: 'Muy alta' | 'Alta' | 'Media-alta' | 'Experimental';
+  objetivo: string;
+  nota?: string | null;
 }
 
 export interface StructuredPreferences {
@@ -103,9 +155,19 @@ export interface Fragrance {
   estadoOrigenRaw: string;
   propiedad: PropiedadEstado;
   afinidadOrigen: string | null;
+  /** Estimación editorial numérica sobre 10 basada en comentarios del propietario (null si falta evidencia). */
+  afinidadEstimada?: number | null;
   prioridadOrigen: string | null;
+  /** Rol o función dentro de la colección (ej. Firma profesional, Diario alternativo, Noche cálida). */
+  rolColeccion?: string | null;
   experienciaOriginal: string | null;
   notasOriginales: string | null;
+  /** Evidencia real observada en piel o uso cotidiano (separada de reseñas externas). */
+  evidenciaPiel?: string[];
+  /** Advertencia explícita para candidatos a probar en decant y no comprar a ciegas. */
+  advertenciaExploracion?: string | null;
+  /** Precio de compra o referencia confirmado en moneda local (null si no consta). */
+  precioReferenciaClp?: number | null;
   confianzaOrigen: string | null;
   fechaReferenciaOriginal: string | null;
   requiereRevisionNombre: boolean;
@@ -243,6 +305,11 @@ export interface ProfileMeta {
   fechaCorteOrigen: string | null;
   preferenciasOrigen: unknown | null;
   preferenciasEstructuradas?: StructuredPreferences | null;
+  territorios?: OlfactoryTerritory[];
+  arquitecturaColeccion?: CollectionArchitectureSlot[];
+  sinergiasClave?: OlfactorySynergy[];
+  materiasLaboratorio?: LabRawMaterial[];
+  reglasAsesor?: string[];
   pendientesOrigen?: string[];
   fuentesOrigen?: string[];
   ultimaImportacionAt: string | null;

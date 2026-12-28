@@ -13,6 +13,7 @@ import {
 import {
   classifyPerfumeTypes,
   computeOptionalAdvisorScore,
+  computeProfileSimilarity,
   formatAfinidadLabel,
 } from '../radar';
 import {
@@ -546,23 +547,25 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     ).toBe(4.8);
     expect(formatAfinidadLabel('muy_alta')).toBe('Muy alta');
 
-    // Ponderación opcional 35/30/20/15: nunca inventa total si falta un componente
+    // Ponderación opcional v2.0 (30/25/20/15/10): nunca inventa total si falta un componente
     const incomplete = computeOptionalAdvisorScore({
       afinidad: 9,
-      complementariedad: 8,
-      rendimiento: null,
-      valor: 8,
+      duracion: 8,
+      proyeccionEstela: null,
+      diferenciacion: 8,
+      calidadPrecio: 9,
     });
     expect(incomplete.totalPonderado).toBeNull();
-    expect(incomplete.faltantes).toContain('Rendimiento (20%)');
+    expect(incomplete.faltantes).toContain('Proyección y estela (20%)');
 
     const complete = computeOptionalAdvisorScore({
-      afinidad: 9,
-      complementariedad: 8,
-      rendimiento: 8,
-      valor: 10,
+      afinidad: 9.5,
+      duracion: 8.4,
+      proyeccionEstela: 8.1,
+      diferenciacion: 9,
+      calidadPrecio: 9.5,
     });
-    expect(complete.totalPonderado).toBe(8.7);
+    expect(complete.totalPonderado).toBe(8.9);
 
     // Prompt compartible de regalos no filtra notas privadas
     const prompt = renderShareableGiftPrompt(
@@ -592,5 +595,177 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
       tipos: ['dulce_ambar'],
     });
     expect(filteredMiosDulce).toHaveLength(0);
+  });
+
+  it('sincroniza actualización v1→v2 (compra confirmada retira deseo previo, calcula similitud en matriz 0–5 y preserva metadatos v2)', () => {
+    const v1Json = JSON.stringify({
+      version: '1.1.0',
+      fecha_corte: '2026-12-27',
+      fragancias: [
+        {
+          id: 'sim-1',
+          nombre: 'Brisa Sintética',
+          estado: 'probado_no_compra_confirmada',
+          afinidad: 'favorito',
+        },
+        {
+          id: 'sim-2',
+          nombre: 'Bosque Sintético',
+          estado: 'interes_probar',
+        },
+      ],
+      guia_regalos: [
+        {
+          fragancia_id: 'sim-1',
+          prioridad: 'alta',
+          comentario_invitado: 'Pendiente de compra en v1.',
+        },
+        {
+          fragancia_id: 'sim-2',
+          prioridad: 'media',
+          comentario_invitado: 'Explorar bosque.',
+        },
+      ],
+    });
+
+    const v2Json = JSON.stringify({
+      version: '2.0.0',
+      fecha_corte: '2026-12-28',
+      territorios: [
+        {
+          id: 't1',
+          nombre: 'Territorio Fresco',
+          descripcion: 'Limpio y equilibrado.',
+          referencias: ['Brisa Sintética'],
+        },
+      ],
+      arquitectura_coleccion: [
+        {
+          rol: 'Diario',
+          perfume: 'Brisa Sintética',
+          fragancia_id: 'sim-1',
+          estado: 'en_coleccion',
+          nota: 'Comprado en v2.',
+        },
+      ],
+      sinergias_clave: [
+        {
+          combinacion: 'Cedro + Bergamota',
+          referencias: ['Brisa Sintética'],
+          interpretacion: 'Alta afinidad sintética.',
+          tipo: 'afinidad',
+        },
+      ],
+      materias_laboratorio: [
+        {
+          nombre: 'Cedro',
+          prioridad: 'Muy alta',
+          objetivo: 'Estructura limpia',
+        },
+      ],
+      fragancias: [
+        {
+          id: 'sim-1',
+          nombre: 'Brisa Sintética',
+          estado: 'poseido',
+          volumen_ml: 100,
+          afinidad: 'favorito',
+          afinidad_estimada: 9.5,
+          precio_referencia_clp: 27990,
+          evidencia_piel: ['Proyección clara a 1 metro en prueba sintética.'],
+          perfil_referencia: {
+            fuente: 'Parfumo sintético',
+            duracion_comunitaria: 8.4,
+            estela_comunitaria: 8.1,
+            acordes_matriz: {
+              acuatico: 5,
+              verde: 3,
+              frutal: 4,
+              citrico: 3,
+              dulce: 2,
+              cremoso: 1,
+              madera: 2,
+              musgo_tierra: 1,
+              especias: 2,
+              floral: 1,
+              resinas_cuero: 0,
+            },
+            macro: { frescor: 4.5, dulzor: 2.2, maderas: 2.0 },
+            micro: { acuatico: 5, frutal: 4, citrico: 3 },
+          },
+        },
+        {
+          id: 'sim-2',
+          nombre: 'Bosque Sintético',
+          estado: 'probado_no_compra_confirmada',
+          afinidad: 'muy_alta',
+          afinidad_estimada: 9,
+          perfil_referencia: {
+            fuente: 'Parfumo sintético',
+            duracion_comunitaria: 7.5,
+            estela_comunitaria: 7.2,
+            acordes_matriz: {
+              acuatico: 0,
+              verde: 5,
+              frutal: 0,
+              citrico: 2,
+              dulce: 0,
+              cremoso: 0,
+              madera: 5,
+              musgo_tierra: 5,
+              especias: 4,
+              floral: 1,
+              resinas_cuero: 3,
+            },
+            macro: { frescor: 3.0, dulzor: 0.5, maderas: 5.0 },
+            micro: { aromatico_verde: 5, madera_fresca: 5, bosque_musgo_vetiver: 5 },
+          },
+        },
+      ],
+      guia_regalos: [
+        {
+          fragancia_id: 'sim-2',
+          prioridad: 'alta',
+          comentario_invitado: 'Prioridad 1 actualizada.',
+        },
+      ],
+    });
+
+    const s1 = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      validateProfileJsonString(v1Json)
+    ).nextSnapshot;
+    expect(s1.wishes).toHaveLength(2);
+    expect(s1.bottles).toHaveLength(0);
+
+    const { nextSnapshot: s2 } = applyValidatedImportToSnapshot(
+      s1,
+      validateProfileJsonString(v2Json)
+    );
+
+    const ownedFrag = s2.fragrances.find((f) => f.externalId === 'sim-1')!;
+    const forestFrag = s2.fragrances.find((f) => f.externalId === 'sim-2')!;
+
+    // Pasó a poseído con frasco de 100 ml y salió de la lista activa de regalos
+    expect(ownedFrag.propiedad).toBe('confirmada');
+    expect(ownedFrag.afinidadEstimada).toBe(9.5);
+    expect(ownedFrag.precioReferenciaClp).toBe(27990);
+    expect(ownedFrag.evidenciaPiel).toHaveLength(1);
+    expect(s2.bottles.find((b) => b.fraganciaId === ownedFrag.id)?.cantidadMl).toBe(100);
+    expect(s2.wishes).toHaveLength(1);
+    expect(s2.wishes[0]?.fraganciaId).toBe(forestFrag.id);
+    expect(s2.wishes[0]?.prioridad).toBe('alta');
+
+    // Metadatos v2.0 importados
+    expect(s2.meta.territorios).toHaveLength(1);
+    expect(s2.meta.arquitecturaColeccion).toHaveLength(1);
+    expect(s2.meta.sinergiasClave).toHaveLength(1);
+    expect(s2.meta.materiasLaboratorio).toHaveLength(1);
+
+    // Similitud entre fresco acuático y bosque seco debe ser baja (contrastantes/complementarios)
+    const sim = computeProfileSimilarity(ownedFrag, forestFrag);
+    expect(sim).not.toBeNull();
+    expect(sim!.fuenteBase).toBe('matriz_11');
+    expect(sim!.porcentaje).toBeLessThan(65);
   });
 });

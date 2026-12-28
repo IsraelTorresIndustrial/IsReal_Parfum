@@ -1,14 +1,19 @@
 import {
   KNOWN_ESTADOS_ORIGEN,
+  type AcordeMatrizKey,
   type Bottle,
+  type CollectionArchitectureSlot,
   type EjeSensorial,
   type EstadoOrigen,
   type Evidence,
   type Fragrance,
   type ImportFieldConflict,
   type ImportReport,
+  type LabRawMaterial,
   type LabSnapshot,
   type MatizMicro,
+  type OlfactorySynergy,
+  type OlfactoryTerritory,
   type PrioridadDeseo,
   type PropiedadEstado,
   type ReferenceOlfactoryProfile,
@@ -29,15 +34,21 @@ interface ValidatedRawFragrance {
   marca: string | null;
   version: string | null;
   concentracion: string | null;
+  volumenMl: number | null;
   procedencia: string | null;
   aliases: string[];
   estadoRaw: string;
   estadoNormalizado: EstadoOrigen;
   esEstadoDesconocido: boolean;
   afinidad: string | null;
+  afinidadEstimada: number | null;
   prioridad: string | null;
+  rolColeccion: string | null;
   experiencia: string | null;
   notas: string | null;
+  evidenciaPiel: string[];
+  advertenciaExploracion: string | null;
+  precioReferenciaClp: number | null;
   confianza: string | null;
   fechaReferencia: string | null;
   perfilReferencia: ReferenceOlfactoryProfile | null;
@@ -59,6 +70,11 @@ export interface ValidatedImportPayload {
   fechaCorte: string | null;
   preferencias: unknown | null;
   preferenciasEstructuradas: StructuredPreferences | null;
+  territorios: OlfactoryTerritory[];
+  arquitecturaColeccion: CollectionArchitectureSlot[];
+  sinergiasClave: OlfactorySynergy[];
+  materiasLaboratorio: LabRawMaterial[];
+  reglasAsesor: string[];
   guiaRegalos: ValidatedGiftSeed[];
   pendientes: string[];
   fuentes: string[];
@@ -93,6 +109,30 @@ function toStringArray(val: unknown): string[] {
     .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
     .map((x) => x.trim());
 }
+
+function toOptionalNumber(
+  val: unknown,
+  min: number,
+  max: number
+): number | null {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+  if (val < min || val > max) return null;
+  return Math.round(val * 10) / 10;
+}
+
+const VALID_MATRIX_KEYS: readonly AcordeMatrizKey[] = [
+  'acuatico',
+  'verde',
+  'frutal',
+  'citrico',
+  'dulce',
+  'cremoso',
+  'madera',
+  'musgo_tierra',
+  'especias',
+  'floral',
+  'resinas_cuero',
+];
 
 function parseStructuredPreferences(raw: unknown): StructuredPreferences | null {
   if (!isPlainObject(raw)) return null;
@@ -174,6 +214,17 @@ function parseReferenceProfile(raw: unknown): ReferenceOlfactoryProfile | null {
   const acordesPrincipales = toStringArray(raw['acordes_principales']);
   const macro = parseNumericScaleMap(raw['macro'], VALID_MACRO_KEYS);
   const micro = parseNumericScaleMap(raw['micro'], VALID_MICRO_KEYS);
+  const acordesMatriz = parseNumericScaleMap(
+    raw['acordes_matriz'],
+    VALID_MATRIX_KEYS
+  );
+  const duracionComunitaria = toOptionalNumber(
+    raw['duracion_comunitaria'],
+    0,
+    10
+  );
+  const estelaComunitaria = toOptionalNumber(raw['estela_comunitaria'], 0, 10);
+  const valoracionesExternas = toOptionalText(raw['valoraciones_externas']);
 
   const hasData =
     acordesPrincipales.length > 0 ||
@@ -181,7 +232,10 @@ function parseReferenceProfile(raw: unknown): ReferenceOlfactoryProfile | null {
     piramide.corazon.length > 0 ||
     piramide.fondo.length > 0 ||
     Object.keys(macro).length > 0 ||
-    Object.keys(micro).length > 0;
+    Object.keys(micro).length > 0 ||
+    Object.keys(acordesMatriz).length > 0 ||
+    duracionComunitaria !== null ||
+    estelaComunitaria !== null;
 
   if (!hasData) return null;
 
@@ -196,7 +250,105 @@ function parseReferenceProfile(raw: unknown): ReferenceOlfactoryProfile | null {
     piramide,
     macro,
     micro,
+    acordesMatriz:
+      Object.keys(acordesMatriz).length > 0 ? acordesMatriz : undefined,
+    duracionComunitaria,
+    estelaComunitaria,
+    valoracionesExternas,
   };
+}
+
+function parseTerritorios(raw: unknown): OlfactoryTerritory[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OlfactoryTerritory[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const nombre = toOptionalText(item['nombre']);
+    if (!nombre) continue;
+    out.push({
+      id: toOptionalText(item['id']) ?? nombre.toLowerCase().replace(/\s+/g, '_'),
+      nombre,
+      descripcion: toOptionalText(item['descripcion']) ?? '',
+      referencias: toStringArray(item['referencias']),
+      color: toOptionalText(item['color']) ?? undefined,
+    });
+  }
+  return out;
+}
+
+function parseArquitectura(raw: unknown): CollectionArchitectureSlot[] {
+  if (!Array.isArray(raw)) return [];
+  const validStates = new Set([
+    'en_coleccion',
+    'prioridad_compra',
+    'por_decidir',
+    'postergado',
+  ]);
+  const out: CollectionArchitectureSlot[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const rol = toOptionalText(item['rol']);
+    const perfume = toOptionalText(item['perfume']);
+    if (!rol || !perfume) continue;
+    const rawEst = toOptionalText(item['estado']) ?? 'por_decidir';
+    const estado = (
+      validStates.has(rawEst) ? rawEst : 'por_decidir'
+    ) as CollectionArchitectureSlot['estado'];
+    out.push({
+      rol,
+      perfume,
+      fraganciaIdExterno: toOptionalText(item['fragancia_id']),
+      estado,
+      nota: toOptionalText(item['nota']) ?? '',
+    });
+  }
+  return out;
+}
+
+function parseSinergias(raw: unknown): OlfactorySynergy[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OlfactorySynergy[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const combinacion = toOptionalText(item['combinacion']);
+    if (!combinacion) continue;
+    const rawTipo = toOptionalText(item['tipo']) ?? 'afinidad';
+    const tipo: OlfactorySynergy['tipo'] =
+      rawTipo === 'alerta'
+        ? 'alerta'
+        : rawTipo === 'exploracion'
+          ? 'exploracion'
+          : 'afinidad';
+    out.push({
+      combinacion,
+      referencias: toStringArray(item['referencias']),
+      interpretacion: toOptionalText(item['interpretacion']) ?? '',
+      tipo,
+    });
+  }
+  return out;
+}
+
+function parseMateriasLaboratorio(raw: unknown): LabRawMaterial[] {
+  if (!Array.isArray(raw)) return [];
+  const validPrios = new Set(['Muy alta', 'Alta', 'Media-alta', 'Experimental']);
+  const out: LabRawMaterial[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const nombre = toOptionalText(item['nombre']);
+    if (!nombre) continue;
+    const rawPrio = toOptionalText(item['prioridad']) ?? 'Alta';
+    const prioridad = (
+      validPrios.has(rawPrio) ? rawPrio : 'Alta'
+    ) as LabRawMaterial['prioridad'];
+    out.push({
+      nombre,
+      prioridad,
+      objetivo: toOptionalText(item['objetivo']) ?? '',
+      nota: toOptionalText(item['nota']),
+    });
+  }
+  return out;
 }
 
 function mapEstadoToDomain(rawState: string): {
@@ -415,15 +567,25 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
         toOptionalText(item['concentracion']) ??
         perfilReferencia?.concentracionOficial ??
         null,
+      volumenMl: toOptionalNumber(item['volumen_ml'], 1, 2000),
       procedencia: toOptionalText(item['procedencia'] ?? item['fuente']),
       aliases,
       estadoRaw,
       estadoNormalizado: mapped.estadoOrigen,
       esEstadoDesconocido: mapped.esDesconocido,
       afinidad: toOptionalText(item['afinidad']),
+      afinidadEstimada: toOptionalNumber(item['afinidad_estimada'], 0, 10),
       prioridad: toOptionalText(item['prioridad']),
+      rolColeccion: toOptionalText(item['rol_coleccion']),
       experiencia: toOptionalText(item['experiencia']),
       notas: toOptionalText(item['notas']),
+      evidenciaPiel: toStringArray(item['evidencia_piel']),
+      advertenciaExploracion: toOptionalText(item['advertencia_exploracion']),
+      precioReferenciaClp: toOptionalNumber(
+        item['precio_referencia_clp'],
+        100,
+        10000000
+      ),
       confianza: toOptionalText(item['confianza']),
       fechaReferencia: toOptionalText(item['fecha_referencia']),
       perfilReferencia,
@@ -465,6 +627,13 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
         : null,
     preferencias: rawPreferencias ?? null,
     preferenciasEstructuradas: parseStructuredPreferences(rawPreferencias),
+    territorios: parseTerritorios(parsed['territorios']),
+    arquitecturaColeccion: parseArquitectura(parsed['arquitectura_coleccion']),
+    sinergiasClave: parseSinergias(parsed['sinergias_clave']),
+    materiasLaboratorio: parseMateriasLaboratorio(
+      parsed['materias_laboratorio']
+    ),
+    reglasAsesor: toStringArray(parsed['reglas_asesor']),
     guiaRegalos,
     pendientes: toStringArray(parsed['pendientes']),
     fuentes: toStringArray(parsed['fuentes']),
@@ -528,9 +697,14 @@ export function applyValidatedImportToSnapshot(
         estadoOrigenRaw: item.estadoRaw,
         propiedad: mapped.propiedad,
         afinidadOrigen: item.afinidad,
+        afinidadEstimada: item.afinidadEstimada,
         prioridadOrigen: item.prioridad,
+        rolColeccion: item.rolColeccion,
         experienciaOriginal: item.experiencia,
         notasOriginales: item.notas,
+        evidenciaPiel: item.evidenciaPiel,
+        advertenciaExploracion: item.advertenciaExploracion,
+        precioReferenciaClp: item.precioReferenciaClp,
         confianzaOrigen: item.confianza,
         fechaReferenciaOriginal: item.fechaReferencia,
         requiereRevisionNombre: mapped.requiereRevisionNombre,
@@ -566,8 +740,8 @@ export function applyValidatedImportToSnapshot(
         const bottle: Bottle = {
           id: `frasco_${internalId}`,
           fraganciaId: internalId,
-          formato: null,
-          cantidadMl: null,
+          formato: item.volumenMl !== null ? `${item.volumenMl} ml` : null,
+          cantidadMl: item.volumenMl,
           estado:
             mapped.propiedad === 'confirmada'
               ? 'activo'
@@ -657,22 +831,60 @@ export function applyValidatedImportToSnapshot(
         JSON.stringify(item.perfilReferencia)
     ) {
       updated.perfilReferencia = item.perfilReferencia;
-      if (!existing.concentracion && item.concentracion) {
-        updated.concentracion = item.concentracion;
-      }
       changedUnedited = true;
     }
 
-    if (!existing.marca && item.marca && !edited.has('marca')) {
+    if (
+      item.concentracion &&
+      existing.concentracion !== item.concentracion &&
+      !edited.has('concentracion')
+    ) {
+      updated.concentracion = item.concentracion;
+      changedUnedited = true;
+    }
+
+    if (item.marca && existing.marca !== item.marca && !edited.has('marca')) {
       updated.marca = item.marca;
       changedUnedited = true;
     }
-    if (!existing.afinidadOrigen && item.afinidad) {
+    if (existing.afinidadOrigen !== item.afinidad) {
       updated.afinidadOrigen = item.afinidad;
       changedUnedited = true;
     }
-    if (!existing.prioridadOrigen && item.prioridad) {
+    if ((existing.afinidadEstimada ?? null) !== item.afinidadEstimada) {
+      updated.afinidadEstimada = item.afinidadEstimada;
+      changedUnedited = true;
+    }
+    if (existing.prioridadOrigen !== item.prioridad) {
       updated.prioridadOrigen = item.prioridad;
+      changedUnedited = true;
+    }
+    if ((existing.rolColeccion ?? null) !== item.rolColeccion) {
+      updated.rolColeccion = item.rolColeccion;
+      changedUnedited = true;
+    }
+    if (
+      JSON.stringify(existing.evidenciaPiel ?? []) !==
+      JSON.stringify(item.evidenciaPiel)
+    ) {
+      updated.evidenciaPiel = item.evidenciaPiel;
+      changedUnedited = true;
+    }
+    if (
+      (existing.advertenciaExploracion ?? null) !== item.advertenciaExploracion
+    ) {
+      updated.advertenciaExploracion = item.advertenciaExploracion;
+      changedUnedited = true;
+    }
+    if ((existing.precioReferenciaClp ?? null) !== item.precioReferenciaClp) {
+      updated.precioReferenciaClp = item.precioReferenciaClp;
+      changedUnedited = true;
+    }
+    if (
+      item.fechaReferencia &&
+      existing.fechaReferenciaOriginal !== item.fechaReferencia
+    ) {
+      updated.fechaReferenciaOriginal = item.fechaReferencia;
       changedUnedited = true;
     }
 
@@ -695,6 +907,70 @@ export function applyValidatedImportToSnapshot(
         updated.requiereRevisionEstado = mapped.requiereRevisionEstado;
         updated.esSugerenciaAsistente = mapped.esSugerenciaAsistente;
         changedUnedited = true;
+
+        // Si pasó a poseído/compra histórica y no tenía frasco registrado, crear/promover frasco
+        if (
+          mapped.propiedad === 'confirmada' ||
+          mapped.propiedad === 'compra_historica'
+        ) {
+          const existingBottleIdx = nextBottles.findIndex(
+            (b) => b.fraganciaId === existing.id
+          );
+          if (existingBottleIdx === -1) {
+            nextBottles.push({
+              id: `frasco_${existing.id}`,
+              fraganciaId: existing.id,
+              formato:
+                item.volumenMl !== null ? `${item.volumenMl} ml` : null,
+              cantidadMl: item.volumenMl,
+              estado:
+                mapped.propiedad === 'confirmada'
+                  ? 'activo'
+                  : 'historico_por_confirmar',
+              fechaAdquisicionTexto: item.fechaReferencia,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            });
+          } else {
+            const b = nextBottles[existingBottleIdx]!;
+            nextBottles[existingBottleIdx] = {
+              ...b,
+              estado:
+                mapped.propiedad === 'confirmada' &&
+                b.estado === 'historico_por_confirmar'
+                  ? 'activo'
+                  : b.estado,
+              cantidadMl:
+                b.cantidadMl === null && item.volumenMl !== null
+                  ? item.volumenMl
+                  : b.cantidadMl,
+              formato:
+                b.formato === null && item.volumenMl !== null
+                  ? `${item.volumenMl} ml`
+                  : b.formato,
+              updatedAt: nowIso,
+            };
+          }
+        }
+      }
+    } else if (
+      item.volumenMl !== null &&
+      (updated.propiedad === 'confirmada' ||
+        updated.propiedad === 'compra_historica')
+    ) {
+      const existingBottleIdx = nextBottles.findIndex(
+        (b) => b.fraganciaId === existing.id
+      );
+      if (existingBottleIdx >= 0) {
+        const b = nextBottles[existingBottleIdx]!;
+        if (b.cantidadMl === null) {
+          nextBottles[existingBottleIdx] = {
+            ...b,
+            cantidadMl: item.volumenMl,
+            formato: b.formato ?? `${item.volumenMl} ml`,
+            updatedAt: nowIso,
+          };
+        }
       }
     }
 
@@ -707,17 +983,45 @@ export function applyValidatedImportToSnapshot(
     }
   }
 
-  // Sincronizar deseos públicos autorizados desde guia_regalos (respetando exclusión de compraPorConfirmar)
+  // Sincronizar deseos públicos autorizados desde guia_regalos (limpiando auto-semillas obsoletas o recién compradas)
+  const allowedGiftExternalIds = new Set(
+    payload.guiaRegalos.map((g) => g.fraganciaIdExterno)
+  );
+  const fragByInternalId = new Map(nextFragrances.map((f) => [f.id, f]));
+
+  const prunedWishes = nextWishes.filter((w) => {
+    const isAutoSeeded = w.id === `wish_${w.fraganciaId}`;
+    if (!isAutoSeeded) return true;
+    const frag = fragByInternalId.get(w.fraganciaId);
+    if (!frag || frag.descartado || frag.compraPorConfirmar) return false;
+    if (frag.propiedad === 'confirmada') return false;
+    if (
+      payload.guiaRegalos.length > 0 &&
+      frag.externalId &&
+      !allowedGiftExternalIds.has(frag.externalId)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
   for (const g of payload.guiaRegalos) {
     const fIdx = byExternalKey.get(g.fraganciaIdExterno);
     if (fIdx === undefined) continue;
     const frag = nextFragrances[fIdx];
-    if (!frag || frag.descartado || frag.compraPorConfirmar) continue;
-    const existingWish = nextWishes.find(
+    if (
+      !frag ||
+      frag.descartado ||
+      frag.compraPorConfirmar ||
+      frag.propiedad === 'confirmada'
+    ) {
+      continue;
+    }
+    const existingWishIdx = prunedWishes.findIndex(
       (w) => w.fraganciaId === frag.id && w.estado === 'activo'
     );
-    if (!existingWish) {
-      nextWishes.push({
+    if (existingWishIdx === -1) {
+      prunedWishes.push({
         id: `wish_${frag.id}`,
         fraganciaId: frag.id,
         intencion: 'recibir_regalo',
@@ -731,6 +1035,16 @@ export function applyValidatedImportToSnapshot(
         createdAt: nowIso,
         updatedAt: nowIso,
       });
+    } else if (prunedWishes[existingWishIdx]!.id === `wish_${frag.id}`) {
+      const curr = prunedWishes[existingWishIdx]!;
+      prunedWishes[existingWishIdx] = {
+        ...curr,
+        prioridad: g.prioridad,
+        varianteSolicitada: g.varianteSolicitada,
+        comentarioPublicoInvitado: g.comentarioInvitado,
+        enlaceHttpsOpcional: g.enlaceHttps,
+        updatedAt: nowIso,
+      };
     }
   }
 
@@ -750,6 +1064,26 @@ export function applyValidatedImportToSnapshot(
         payload.preferenciasEstructuradas ??
         current.meta.preferenciasEstructuradas ??
         null,
+      territorios:
+        payload.territorios.length > 0
+          ? payload.territorios
+          : (current.meta.territorios ?? []),
+      arquitecturaColeccion:
+        payload.arquitecturaColeccion.length > 0
+          ? payload.arquitecturaColeccion
+          : (current.meta.arquitecturaColeccion ?? []),
+      sinergiasClave:
+        payload.sinergiasClave.length > 0
+          ? payload.sinergiasClave
+          : (current.meta.sinergiasClave ?? []),
+      materiasLaboratorio:
+        payload.materiasLaboratorio.length > 0
+          ? payload.materiasLaboratorio
+          : (current.meta.materiasLaboratorio ?? []),
+      reglasAsesor:
+        payload.reglasAsesor.length > 0
+          ? payload.reglasAsesor
+          : (current.meta.reglasAsesor ?? []),
       pendientesOrigen:
         payload.pendientes.length > 0
           ? payload.pendientes
@@ -763,7 +1097,7 @@ export function applyValidatedImportToSnapshot(
     },
     fragrances: nextFragrances,
     bottles: nextBottles,
-    wishes: nextWishes,
+    wishes: prunedWishes,
     evidences: nextEvidences,
   };
 

@@ -380,6 +380,11 @@ export function renderShareableGiftPrompt(
     '',
   ];
 
+  if (meta.territorios && meta.territorios.length > 0) {
+    lines.push(
+      `Grandes territorios olfativos: ${meta.territorios.map((t) => `${t.nombre} (${t.descripcion})`).join(' | ')}.`
+    );
+  }
   if (prefs && prefs.principales.length > 0) {
     lines.push(
       `Perfil olfativo buscado: ${prefs.principales.join(', ')}.`

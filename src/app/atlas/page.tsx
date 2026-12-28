@@ -26,7 +26,7 @@ type AtlasScopeFilter = 'todos' | 'poseidos' | 'probados' | 'deseos';
 export default function AtlasPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { hydrated, summaries } = useLab();
+  const { hydrated, summaries, snapshot } = useLab();
 
   const rawX = searchParams.get('x') as EjeSensorial | null;
   const rawY = searchParams.get('y') as EjeSensorial | null;
@@ -47,6 +47,7 @@ export default function AtlasPage() {
 
   const [includeCandidates, setIncludeCandidates] = useState(true);
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [materialFilter, setMaterialFilter] = useState<string>('Todas');
   const [selectedClusterKey, setSelectedClusterKey] = useState<string | null>(
     null
   );
@@ -189,9 +190,9 @@ export default function AtlasPage() {
             {(
               [
                 ['todos', 'Todos'],
-                ['poseidos', 'Lo tengo'],
+                ['poseidos', 'Mis perfumes'],
                 ['probados', 'Probados'],
-                ['deseos', 'Regalos'],
+                ['deseos', 'Próximos'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -531,6 +532,162 @@ export default function AtlasPage() {
         )}
       </section>
 
+      {/* Sinergias clave del motor olfativo */}
+      {snapshot.meta.sinergiasClave &&
+        snapshot.meta.sinergiasClave.length > 0 && (
+          <section className="ir-card ir-stack-4">
+            <div>
+              <span className="ir-eyebrow">Red de combinaciones y patrones</span>
+              <h2 className="ir-display-lg">
+                Sinergias olfativas que explican tu gusto
+              </h2>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: '14px',
+              }}
+            >
+              {snapshot.meta.sinergiasClave.map((syn) => {
+                const badgeMeta =
+                  syn.tipo === 'alerta'
+                    ? { label: 'Riesgo / alerta', cls: 'ir-badge-warn' }
+                    : syn.tipo === 'exploracion'
+                      ? { label: 'Por explorar', cls: 'ir-badge-gold' }
+                      : { label: 'Alta afinidad', cls: 'ir-badge-owned' };
+                return (
+                  <article
+                    key={syn.combinacion}
+                    style={{
+                      padding: '16px',
+                      borderRadius: '14px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                    }}
+                    className="ir-stack-2"
+                  >
+                    <div className="ir-row-between" style={{ gap: '8px' }}>
+                      <strong style={{ fontSize: '15px', color: 'var(--ink)' }}>
+                        {syn.combinacion}
+                      </strong>
+                      <span className={`ir-badge ${badgeMeta.cls}`}>
+                        {badgeMeta.label}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '14px', color: 'var(--secondary)' }}>
+                      {syn.interpretacion}
+                    </p>
+                    {syn.referencias.length > 0 && (
+                      <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                        Ref.: {syn.referencias.join(' · ')}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+      {/* Materias primas y acordes prioritarios para el futuro laboratorio */}
+      {snapshot.meta.materiasLaboratorio &&
+        snapshot.meta.materiasLaboratorio.length > 0 && (() => {
+          const filteredMaterials = snapshot.meta.materiasLaboratorio.filter(
+            (m) => materialFilter === 'Todas' || m.prioridad === materialFilter
+          );
+          return (
+          <section className="ir-card ir-stack-4">
+            <div className="ir-row-between">
+              <div>
+                <span className="ir-eyebrow">Futuro laboratorio de formulación</span>
+                <h2 className="ir-display-lg tabular">
+                  Materias primas y acordes prioritarios (
+                  {materialFilter === 'Todas'
+                    ? filteredMaterials.length
+                    : `${filteredMaterials.length} de ${snapshot.meta.materiasLaboratorio.length}`}
+                  )
+                </h2>
+              </div>
+              <div
+                className="ir-row"
+                style={{ gap: '6px' }}
+                role="group"
+                aria-label="Filtrar materias primas por prioridad"
+              >
+                {(['Todas', 'Muy alta', 'Alta', 'Media-alta', 'Experimental'] as const).map(
+                  (prio) => (
+                    <button
+                      key={prio}
+                      type="button"
+                      className="ir-chip"
+                      style={{ minHeight: '34px', fontSize: '12.5px' }}
+                      aria-pressed={materialFilter === prio}
+                      onClick={() => setMaterialFilter(prio)}
+                    >
+                      {prio}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+              Orientación conceptual para seleccionar materiales que estudiar en
+              el futuro laboratorio; las pirámides comerciales describen notas
+              percibidas, no fórmulas reales ni proporciones.
+            </p>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              {filteredMaterials.map((mat) => (
+                  <article
+                    key={mat.nombre}
+                    style={{
+                      padding: '14px',
+                      borderRadius: '14px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                    }}
+                    className="ir-stack-2"
+                  >
+                    <div className="ir-row-between" style={{ gap: '8px' }}>
+                      <strong style={{ fontSize: '15px', color: 'var(--ink)' }}>
+                        {mat.nombre}
+                      </strong>
+                      <span
+                        className={`ir-badge ${
+                          mat.prioridad === 'Muy alta'
+                            ? 'ir-badge-owned'
+                            : mat.prioridad === 'Alta'
+                              ? 'ir-badge-gold'
+                              : ''
+                        }`}
+                        style={{ fontSize: '11.5px', padding: '2px 8px' }}
+                      >
+                        {mat.prioridad}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '13.5px', color: 'var(--secondary)' }}>
+                      {mat.objetivo}
+                    </p>
+                    {mat.nota && (
+                      <p className="ir-meta" style={{ fontSize: '12px' }}>
+                        Nota: {mat.nota}
+                      </p>
+                    )}
+                  </article>
+                ))}
+            </div>
+          </section>
+          );
+        })()}
+
       <section className="ir-stack-4" aria-labelledby="glosario-heading">
         <div className="ir-row-between">
           <div>
@@ -551,7 +708,7 @@ export default function AtlasPage() {
               id="atlas-search"
               type="search"
               className="ir-search-input"
-              placeholder="Buscar nota o materia prima..."
+              placeholder="Buscar nota..."
               value={glossaryQuery}
               onChange={(e) => setGlossaryQuery(e.target.value)}
             />

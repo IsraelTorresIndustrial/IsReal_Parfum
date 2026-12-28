@@ -17,6 +17,7 @@ import {
 } from '../components/OlfactoryRadarChart';
 import {
   formatAfinidadLabel,
+  formatScore10,
   getPerfumeTypeDef,
   PERFUME_TYPES,
 } from '../domain/radar';
@@ -31,6 +32,9 @@ export default function InicioPage() {
   const myPerfumes = useMemo(() => {
     const owned = summaries.filter((s) => s.isOwnedByMe);
     return [...owned].sort((a, b) => {
+      const numA = a.fragrance.afinidadEstimada ?? -1;
+      const numB = b.fragrance.afinidadEstimada ?? -1;
+      if (numA !== numB) return numB - numA;
       const score = (x: typeof a) =>
         (x.fragrance.afinidadOrigen === 'favorito' ? 5 : 0) +
         (x.fragrance.afinidadOrigen === 'muy_alta' ? 4 : 0) +
@@ -154,6 +158,7 @@ export default function InicioPage() {
   ).length;
 
   const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
+  const territories = snapshot.meta.territorios ?? [];
   const pendientesOrigen = snapshot.meta.pendientesOrigen ?? [];
 
   const qualitativeQuote =
@@ -210,6 +215,43 @@ export default function InicioPage() {
             <h1 id="hero-fragrance-heading" className="ir-display-xl">
               {protagonist.fragrance.nombre}
             </h1>
+            {(typeof protagonist.fragrance.afinidadEstimada === 'number' ||
+              protagonist.fragrance.rolColeccion ||
+              typeof protagonist.fragrance.perfilReferencia
+                ?.duracionComunitaria === 'number') && (
+              <div
+                className="ir-row tabular"
+                style={{ gap: '10px', marginTop: '8px' }}
+              >
+                {typeof protagonist.fragrance.afinidadEstimada === 'number' && (
+                  <span className="ir-badge ir-badge-gold">
+                    Afinidad est.{' '}
+                    {formatScore10(protagonist.fragrance.afinidadEstimada)}
+                  </span>
+                )}
+                {protagonist.fragrance.rolColeccion && (
+                  <span className="ir-badge">
+                    {protagonist.fragrance.rolColeccion}
+                  </span>
+                )}
+                {typeof protagonist.fragrance.perfilReferencia
+                  ?.duracionComunitaria === 'number' &&
+                  typeof protagonist.fragrance.perfilReferencia
+                    ?.estelaComunitaria === 'number' && (
+                    <span className="ir-badge ir-badge-tested">
+                      Parfumo:{' '}
+                      {protagonist.fragrance.perfilReferencia.duracionComunitaria
+                        .toFixed(1)
+                        .replace('.', ',')}{' '}
+                      dur. ·{' '}
+                      {protagonist.fragrance.perfilReferencia.estelaComunitaria
+                        .toFixed(1)
+                        .replace('.', ',')}{' '}
+                      estela
+                    </span>
+                  )}
+              </div>
+            )}
           </div>
 
           {protagonist.tipos.length > 0 && (
@@ -401,8 +443,10 @@ export default function InicioPage() {
                     className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-wood'}`}
                   />
                   <div className="ir-row-between" style={{ gap: '6px' }}>
-                    <span className="ir-meta" style={{ fontSize: '12px' }}>
-                      {formatAfinidadLabel(item.fragrance.afinidadOrigen)}
+                    <span className="ir-meta tabular" style={{ fontSize: '12px' }}>
+                      {typeof item.fragrance.afinidadEstimada === 'number'
+                        ? `${formatScore10(item.fragrance.afinidadEstimada)} · ${formatAfinidadLabel(item.fragrance.afinidadOrigen)}`
+                        : formatAfinidadLabel(item.fragrance.afinidadOrigen)}
                     </span>
                     {primaryType && (
                       <span
@@ -536,6 +580,51 @@ export default function InicioPage() {
                   </span>
                 )}
               </div>
+
+              {territories.length > 0 && (
+                <div className="ir-stack-2">
+                  <span className="ir-meta">Tus 3 grandes territorios:</span>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+                      gap: '12px',
+                    }}
+                  >
+                    {territories.map((t) => (
+                      <div
+                        key={t.id}
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: '14px',
+                          background: 'var(--input-bg)',
+                          border: '1px solid var(--rule)',
+                          borderTop: `3px solid ${t.color ?? 'var(--electric-1)'}`,
+                        }}
+                        className="ir-stack-2"
+                      >
+                        <strong style={{ fontSize: '14.5px', color: 'var(--ink)' }}>
+                          {t.nombre}
+                        </strong>
+                        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                          {t.descripcion}
+                        </p>
+                        {t.referencias.length > 0 && (
+                          <p
+                            style={{
+                              fontSize: '12px',
+                              color: 'var(--accent)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            Ref.: {t.referencias.join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {prefs.principales.length > 0 && (
                 <div className="ir-stack-2">

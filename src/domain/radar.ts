@@ -1,4 +1,9 @@
-import type { EjeSensorial, Fragrance, MatizMicro } from './types';
+import type {
+  AcordeMatrizKey,
+  EjeSensorial,
+  Fragrance,
+  MatizMicro,
+} from './types';
 
 export interface MacroAxisDef {
   key: EjeSensorial;
@@ -176,9 +181,157 @@ export function formatPrioridadLabel(raw: string | null | undefined): string {
   return map[raw.toLowerCase()] ?? raw.replaceAll('_', ' ');
 }
 
+export function formatScore10(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const str = Number.isInteger(value)
+    ? String(value)
+    : value.toFixed(1).replace('.', ',');
+  return `${str}/10`;
+}
+
+export function formatClp(amount: number | null | undefined): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '';
+  return `$${Math.round(amount).toLocaleString('es-CL')} CLP`;
+}
+
 export function isHighAffinity(fragrance: Fragrance): boolean {
+  if (
+    typeof fragrance.afinidadEstimada === 'number' &&
+    fragrance.afinidadEstimada >= 8.5
+  ) {
+    return true;
+  }
   const af = (fragrance.afinidadOrigen ?? '').toLowerCase();
   return af === 'favorito' || af === 'muy_alta' || af === 'alta';
+}
+
+export interface MatrixAccordDef {
+  key: AcordeMatrizKey;
+  label: string;
+  color: string;
+}
+
+export const MATRIX_ACCORDS: MatrixAccordDef[] = [
+  { key: 'acuatico', label: 'Acuático', color: '#00B8D9' },
+  { key: 'verde', label: 'Verde', color: '#10B981' },
+  { key: 'frutal', label: 'Frutal', color: '#F59E0B' },
+  { key: 'citrico', label: 'Cítrico', color: '#00C896' },
+  { key: 'dulce', label: 'Dulce', color: '#EA580C' },
+  { key: 'cremoso', label: 'Cremoso', color: '#D97706' },
+  { key: 'madera', label: 'Madera', color: '#0F766E' },
+  { key: 'musgo_tierra', label: 'Musgo / Tierra', color: '#15803D' },
+  { key: 'especias', label: 'Especias', color: '#4F6DFF' },
+  { key: 'floral', label: 'Floral', color: '#6366F1' },
+  { key: 'resinas_cuero', label: 'Resinas / Cuero', color: '#9333EA' },
+];
+
+export interface ProfileSimilarityResult {
+  porcentaje: number;
+  nivel:
+    | 'Muy similares · riesgo de solapamiento'
+    | 'Cercanos · comparar en piel'
+    | 'Complementarios'
+    | 'Contrastantes';
+  compartidos: string[];
+  diferencias: string[];
+  fuenteBase: 'matriz_11' | 'micro_12';
+}
+
+/**
+ * Calcula similitud y riesgo de redundancia entre dos fragancias usando su matriz ordinal (0..5)
+ * de 11 acordes o, en su defecto, sus 12 matices Micro. Devuelve null si falta vector técnico.
+ */
+export function computeProfileSimilarity(
+  a: Fragrance,
+  b: Fragrance
+): ProfileSimilarityResult | null {
+  const matA = a.perfilReferencia?.acordesMatriz;
+  const matB = b.perfilReferencia?.acordesMatriz;
+
+  const useMatrix =
+    matA &&
+    matB &&
+    Object.keys(matA).length >= 6 &&
+    Object.keys(matB).length >= 6;
+
+  const entries: Array<{ label: string; va: number; vb: number }> = [];
+
+  if (useMatrix) {
+    for (const def of MATRIX_ACCORDS) {
+      const va = matA[def.key];
+      const vb = matB[def.key];
+      if (typeof va === 'number' && typeof vb === 'number') {
+        entries.push({ label: def.label, va, vb });
+      }
+    }
+  } else {
+    const microA = a.perfilReferencia?.micro ?? a.maticesMicro;
+    const microB = b.perfilReferencia?.micro ?? b.maticesMicro;
+    if (!microA || !microB) return null;
+    for (const def of MICRO_FACETS) {
+      const va = microA[def.key];
+      const vb = microB[def.key];
+      if (typeof va === 'number' && typeof vb === 'number') {
+        entries.push({ label: def.shortLabel, va, vb });
+      }
+    }
+  }
+
+  if (entries.length < 4) return null;
+
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  let absDiffSum = 0;
+
+  for (const e of entries) {
+    dot += e.va * e.vb;
+    normA += e.va * e.va;
+    normB += e.vb * e.vb;
+    absDiffSum += Math.abs(e.va - e.vb);
+  }
+
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  const cosine = denom > 0 ? dot / denom : 0;
+  const l1Proximity = 1 - absDiffSum / (5 * entries.length);
+  const blended = Math.max(0, Math.min(1, cosine * 0.55 + l1Proximity * 0.45));
+  const porcentaje = Math.round(blended * 100);
+
+  const compartidos = entries
+    .filter((e) => e.va >= 3 && e.vb >= 3 && Math.abs(e.va - e.vb) <= 1.5)
+    .sort((x, y) => y.va + y.vb - (x.va + x.vb))
+    .slice(0, 3)
+    .map((e) => e.label);
+
+  const shortName = (name: string) =>
+    name.length > 26 ? `${name.slice(0, 24).trim()}…` : name;
+
+  const diferencias = entries
+    .filter((e) => Math.abs(e.va - e.vb) >= 2)
+    .sort((x, y) => Math.abs(y.va - y.vb) - Math.abs(x.va - x.vb))
+    .slice(0, 3)
+    .map((e) =>
+      e.va > e.vb
+        ? `Más ${e.label.toLowerCase()} en ${shortName(a.nombre)}`
+        : `Más ${e.label.toLowerCase()} en ${shortName(b.nombre)}`
+    );
+
+  const nivel: ProfileSimilarityResult['nivel'] =
+    porcentaje >= 82
+      ? 'Muy similares · riesgo de solapamiento'
+      : porcentaje >= 66
+        ? 'Cercanos · comparar en piel'
+        : porcentaje >= 48
+          ? 'Complementarios'
+          : 'Contrastantes';
+
+  return {
+    porcentaje,
+    nivel,
+    compartidos,
+    diferencias,
+    fuenteBase: useMatrix ? 'matriz_11' : 'micro_12',
+  };
 }
 
 export type TipoPerfumeId =
@@ -341,40 +494,47 @@ export function getPerfumeTypeDef(id: TipoPerfumeId): TipoPerfumeDef {
 
 export interface AdvisorWeightedScore {
   afinidad: number | null;
-  complementariedad: number | null;
-  rendimiento: number | null;
-  valor: number | null;
+  duracion: number | null;
+  proyeccionEstela: number | null;
+  diferenciacion: number | null;
+  calidadPrecio: number | null;
   totalPonderado: number | null;
   faltantes: string[];
 }
 
 /**
- * Ponderación orientativa opcional del Prompt Maestro:
- * 35% Afinidad · 30% Complementariedad · 20% Rendimiento · 15% Valor (0..10).
- * Ante datos faltantes devuelve totalPonderado: null sin inventar precisión artificial.
+ * Modelo de evaluación v2.0 de IsReal Parfum (escala 0..10):
+ * 30% Afinidad personal · 25% Duración · 20% Proyección y estela ·
+ * 15% Diferenciación en colección · 10% Relación calidad-precio.
+ * Ante cualquier criterio faltante devuelve totalPonderado: null sin inventar precisión artificial.
  */
 export function computeOptionalAdvisorScore(input: {
   afinidad: number | null;
-  complementariedad: number | null;
-  rendimiento: number | null;
-  valor: number | null;
+  duracion: number | null;
+  proyeccionEstela: number | null;
+  diferenciacion: number | null;
+  calidadPrecio: number | null;
 }): AdvisorWeightedScore {
   const faltantes: string[] = [];
-  if (input.afinidad === null) faltantes.push('Afinidad (35%)');
-  if (input.complementariedad === null)
-    faltantes.push('Complementariedad (30%)');
-  if (input.rendimiento === null) faltantes.push('Rendimiento (20%)');
-  if (input.valor === null) faltantes.push('Valor (15%)');
+  if (input.afinidad === null) faltantes.push('Afinidad personal (30%)');
+  if (input.duracion === null) faltantes.push('Duración (25%)');
+  if (input.proyeccionEstela === null)
+    faltantes.push('Proyección y estela (20%)');
+  if (input.diferenciacion === null)
+    faltantes.push('Diferenciación en colección (15%)');
+  if (input.calidadPrecio === null)
+    faltantes.push('Relación calidad-precio (10%)');
 
   if (faltantes.length > 0) {
     return { ...input, totalPonderado: null, faltantes };
   }
 
   const total =
-    input.afinidad! * 0.35 +
-    input.complementariedad! * 0.3 +
-    input.rendimiento! * 0.2 +
-    input.valor! * 0.15;
+    input.afinidad! * 0.3 +
+    input.duracion! * 0.25 +
+    input.proyeccionEstela! * 0.2 +
+    input.diferenciacion! * 0.15 +
+    input.calidadPrecio! * 0.1;
 
   return {
     ...input,

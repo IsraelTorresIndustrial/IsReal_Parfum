@@ -231,6 +231,11 @@ export function filterAndSortSummaries(
       return a.fragrance.nombre.localeCompare(b.fragrance.nombre, 'es');
     }
     if (filters.sort === 'afinidad') {
+      const numA = a.fragrance.afinidadEstimada ?? -1;
+      const numB = b.fragrance.afinidadEstimada ?? -1;
+      if (numA !== numB) {
+        return numB - numA;
+      }
       const weight = (af: string | null) => {
         switch ((af ?? '').toLowerCase()) {
           case 'favorito':

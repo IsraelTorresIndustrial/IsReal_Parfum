@@ -19,6 +19,7 @@ import {
   type CollectionSort,
 } from '../../domain/search';
 import {
+  formatScore10,
   getPerfumeTypeDef,
   PERFUME_TYPES,
   type TipoPerfumeId,
@@ -439,7 +440,18 @@ export default function ColeccionPage() {
                   <div
                     className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-wood'}`}
                   />
-                  <OwnershipAndExperienceBadges summary={item} />
+                  <div className="ir-row-between" style={{ gap: '8px' }}>
+                    <OwnershipAndExperienceBadges summary={item} />
+                    {typeof item.fragrance.afinidadEstimada === 'number' && (
+                      <span
+                        className="ir-badge ir-badge-gold tabular"
+                        title="Estimación editorial basada en tus comentarios"
+                        style={{ fontWeight: 700 }}
+                      >
+                        {formatScore10(item.fragrance.afinidadEstimada)}
+                      </span>
+                    )}
+                  </div>
                   <div>
                     {(item.fragrance.marca ||
                       item.fragrance.perfilReferencia?.familiaOlfativa) && (
@@ -453,6 +465,18 @@ export default function ColeccionPage() {
                       </p>
                     )}
                     <h2 className="ir-display-md">{item.fragrance.nombre}</h2>
+                    {item.fragrance.rolColeccion && (
+                      <p
+                        style={{
+                          fontSize: '12.5px',
+                          color: 'var(--isreal-sage)',
+                          marginTop: '3px',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {item.fragrance.rolColeccion}
+                      </p>
+                    )}
                   </div>
 
                   {item.tipos.length > 0 && (
@@ -507,11 +531,20 @@ export default function ColeccionPage() {
                   }}
                 >
                   <span>
-                    {item.fragrance.perfilReferencia
-                      ? 'Con radar y pirámide'
-                      : item.fragrance.fechaReferenciaOriginal
-                        ? `Ref. ${item.fragrance.fechaReferenciaOriginal}`
-                        : 'Ficha cualitativa'}
+                    {typeof item.fragrance.perfilReferencia
+                      ?.duracionComunitaria === 'number' &&
+                    typeof item.fragrance.perfilReferencia?.estelaComunitaria ===
+                      'number'
+                      ? `Parfumo ${item.fragrance.perfilReferencia.duracionComunitaria
+                          .toFixed(1)
+                          .replace('.', ',')} / ${item.fragrance.perfilReferencia.estelaComunitaria
+                          .toFixed(1)
+                          .replace('.', ',')}`
+                      : item.fragrance.perfilReferencia
+                        ? 'Con radar y pirámide'
+                        : item.fragrance.fechaReferenciaOriginal
+                          ? `Ref. ${item.fragrance.fechaReferenciaOriginal}`
+                          : 'Ficha cualitativa'}
                   </span>
                   <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
                     Ver ficha →

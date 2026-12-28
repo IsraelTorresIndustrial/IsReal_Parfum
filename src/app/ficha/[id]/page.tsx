@@ -22,8 +22,11 @@ import {
 import { buildContextualLearningQuestion } from '../../../domain/learning';
 import {
   formatAfinidadLabel,
+  formatClp,
   formatPrioridadLabel,
+  formatScore10,
   getPerfumeTypeDef,
+  MATRIX_ACCORDS,
 } from '../../../domain/radar';
 import {
   OlfactoryRadarChart,
@@ -193,6 +196,44 @@ export default function FichaDetailPage() {
             </footer>
           </blockquote>
 
+          {fragrance.evidenciaPiel && fragrance.evidenciaPiel.length > 0 && (
+            <div
+              style={{
+                padding: '14px 18px',
+                borderRadius: '14px',
+                background: 'var(--btn-botanical-bg)',
+                border: '1px solid var(--electric-1)',
+              }}
+              className="ir-stack-2"
+            >
+              <span className="ir-eyebrow">
+                Evidencia real observada en piel (prioridad sobre internet)
+              </span>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  fontSize: '14.5px',
+                  color: 'var(--ink)',
+                }}
+              >
+                {fragrance.evidenciaPiel.map((ev, i) => (
+                  <li key={i}>{ev}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {fragrance.advertenciaExploracion && (
+            <div className="ir-alert ir-alert-warn" role="note">
+              <strong>Advertencia de exploración (no comprar a ciegas):</strong>{' '}
+              {fragrance.advertenciaExploracion}
+            </div>
+          )}
+
           {fragrance.notasOriginales && (
             <div
               style={{
@@ -248,8 +289,27 @@ export default function FichaDetailPage() {
               Afinidad cualitativa:{' '}
               <strong style={{ color: 'var(--ink)' }}>
                 {formatAfinidadLabel(fragrance.afinidadOrigen)}
+                {typeof fragrance.afinidadEstimada === 'number'
+                  ? ` · ${formatScore10(fragrance.afinidadEstimada)} (est.)`
+                  : ''}
               </strong>
             </p>
+            {fragrance.rolColeccion && (
+              <p className="ir-meta">
+                Rol en colección:{' '}
+                <strong style={{ color: 'var(--ink)' }}>
+                  {fragrance.rolColeccion}
+                </strong>
+              </p>
+            )}
+            {typeof fragrance.precioReferenciaClp === 'number' && (
+              <p className="ir-meta tabular">
+                Precio de referencia:{' '}
+                <strong style={{ color: 'var(--ink)' }}>
+                  {formatClp(fragrance.precioReferenciaClp)}
+                </strong>
+              </p>
+            )}
             {fragrance.prioridadOrigen && (
               <p className="ir-meta">
                 Prioridad:{' '}
@@ -379,6 +439,193 @@ export default function FichaDetailPage() {
                 </div>
               ))}
             </div>
+
+            {/* Valoraciones comunitarias Parfumo (/10) y Matriz de 11 acordes (0..5) */}
+            {(typeof fragrance.perfilReferencia.duracionComunitaria === 'number' ||
+              typeof fragrance.perfilReferencia.estelaComunitaria === 'number' ||
+              (fragrance.perfilReferencia.acordesMatriz &&
+                Object.keys(fragrance.perfilReferencia.acordesMatriz).length > 0)) && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gap: '16px',
+                  paddingTop: '14px',
+                  borderTop: '1px solid var(--rule)',
+                }}
+              >
+                {(typeof fragrance.perfilReferencia.duracionComunitaria === 'number' ||
+                  typeof fragrance.perfilReferencia.estelaComunitaria === 'number') && (
+                  <div
+                    style={{
+                      padding: '16px',
+                      borderRadius: '14px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                    }}
+                    className="ir-stack-3"
+                  >
+                    <span className="ir-eyebrow">
+                      Rendimiento comunitario (Parfumo /10)
+                    </span>
+                    <div className="ir-stack-2">
+                      {typeof fragrance.perfilReferencia.duracionComunitaria ===
+                        'number' && (
+                        <div>
+                          <div
+                            className="ir-row-between tabular"
+                            style={{ fontSize: '13.5px', marginBottom: '4px' }}
+                          >
+                            <span>Duración comunitaria</span>
+                            <strong>
+                              {formatScore10(
+                                fragrance.perfilReferencia.duracionComunitaria
+                              )}
+                            </strong>
+                          </div>
+                          <div
+                            style={{
+                              height: '7px',
+                              borderRadius: '999px',
+                              background: 'var(--surface)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${fragrance.perfilReferencia.duracionComunitaria * 10}%`,
+                                height: '100%',
+                                background: 'var(--electric-1)',
+                                borderRadius: '999px',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      {typeof fragrance.perfilReferencia.estelaComunitaria ===
+                        'number' && (
+                        <div>
+                          <div
+                            className="ir-row-between tabular"
+                            style={{ fontSize: '13.5px', marginBottom: '4px' }}
+                          >
+                            <span>Estela comunitaria</span>
+                            <strong>
+                              {formatScore10(
+                                fragrance.perfilReferencia.estelaComunitaria
+                              )}
+                            </strong>
+                          </div>
+                          <div
+                            style={{
+                              height: '7px',
+                              borderRadius: '999px',
+                              background: 'var(--surface)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${fragrance.perfilReferencia.estelaComunitaria * 10}%`,
+                                height: '100%',
+                                background: 'var(--electric-2)',
+                                borderRadius: '999px',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <p className="ir-meta" style={{ fontSize: '12px' }}>
+                      Puntaje comunitario sobre 10 (no equivale a horas ni
+                      metros).
+                      {fragrance.perfilReferencia.valoracionesExternas
+                        ? ` ${fragrance.perfilReferencia.valoracionesExternas}.`
+                        : ''}
+                    </p>
+                  </div>
+                )}
+
+                {fragrance.perfilReferencia.acordesMatriz &&
+                  Object.keys(fragrance.perfilReferencia.acordesMatriz).length >
+                    0 && (
+                    <div
+                      style={{
+                        padding: '16px',
+                        borderRadius: '14px',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--rule)',
+                      }}
+                      className="ir-stack-3"
+                    >
+                      <span className="ir-eyebrow">
+                        Matriz olfativa de 11 acordes (escala 0–5)
+                      </span>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns:
+                            'repeat(auto-fill, minmax(150px, 1fr))',
+                          gap: '8px',
+                        }}
+                      >
+                        {MATRIX_ACCORDS.map((ac) => {
+                          const val =
+                            fragrance.perfilReferencia?.acordesMatriz?.[ac.key];
+                          if (typeof val !== 'number') return null;
+                          return (
+                            <div
+                              key={ac.key}
+                              style={{
+                                padding: '6px 9px',
+                                borderRadius: '10px',
+                                background: 'var(--surface)',
+                                border: '1px solid var(--rule)',
+                                opacity: val === 0 ? 0.52 : 1,
+                              }}
+                            >
+                              <div
+                                className="ir-row-between tabular"
+                                style={{
+                                  fontSize: '12px',
+                                  marginBottom: '4px',
+                                  flexWrap: 'nowrap',
+                                  gap: '6px',
+                                }}
+                              >
+                                <span style={{ whiteSpace: 'nowrap' }}>
+                                  {ac.label}
+                                </span>
+                                <strong>{val}/5</strong>
+                              </div>
+                              <div
+                                style={{
+                                  height: '4px',
+                                  borderRadius: '999px',
+                                  background: 'var(--input-bg)',
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: `${(val / 5) * 100}%`,
+                                    height: '100%',
+                                    background: ac.color,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="ir-meta" style={{ fontSize: '12px' }}>
+                        Estimación ordinal (0 = no prominente · 5 = dominante),
+                        no porcentaje químico.
+                      </p>
+                    </div>
+                  )}
+              </div>
+            )}
           </div>
         )}
       </section>

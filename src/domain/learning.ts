@@ -237,22 +237,32 @@ export function findAtlasLinkedFragrances(
       continue;
     }
 
+    const refPyr = fragrance.perfilReferencia?.piramide;
     const contextText = [
       fragrance.nombre,
       fragrance.experienciaOriginal ?? '',
       fragrance.notasOriginales ?? '',
+      ...(refPyr?.salida ?? []),
+      ...(refPyr?.corazon ?? []),
+      ...(refPyr?.fondo ?? []),
+      ...(fragrance.perfilReferencia?.acordesPrincipales ?? []),
     ].join(' ');
     const normContext = normalizeSearchText(contextText);
     if (entry.terminosClave.some((k) => normContext.includes(normalizeSearchText(k)))) {
       results.push({
         fragrance,
-        fuente: fragrance.procedencia ?? 'Registro importado',
+        fuente:
+          fragrance.perfilReferencia?.fuente ??
+          fragrance.procedencia ??
+          'Registro importado',
         tipo: 'mencion_en_contexto',
         extracto:
           fragrance.experienciaOriginal ??
           fragrance.notasOriginales ??
-          `Referencia en nombre: ${fragrance.nombre}`,
-        fecha: fragrance.fechaReferenciaOriginal,
+          `Referencia en pirámide: ${fragrance.nombre}`,
+        fecha:
+          fragrance.perfilReferencia?.fechaConsulta ??
+          fragrance.fechaReferenciaOriginal,
         versionExacta: fragrance.version,
       });
     }

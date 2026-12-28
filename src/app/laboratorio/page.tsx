@@ -7,7 +7,12 @@ import { ArrowsLeftRight, Compass } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
 import { useThemeStudio } from '../../context/ThemeStudioContext';
 import { buildComparisonMatrix } from '../../domain/learning';
-import { formatAfinidadLabel } from '../../domain/radar';
+import {
+  computeOptionalAdvisorScore,
+  computeProfileSimilarity,
+  formatAfinidadLabel,
+  formatScore10,
+} from '../../domain/radar';
 import {
   OlfactoryRadarChart,
   type RadarSeries,
@@ -26,6 +31,20 @@ export default function ComparadorPage() {
     null
   );
   const [mobilePairOffset, setMobilePairOffset] = useState(0);
+  const [evalTargetId, setEvalTargetId] = useState<string>('');
+  const [evalInputs, setEvalInputs] = useState<{
+    afinidad: string;
+    duracion: string;
+    proyeccionEstela: string;
+    diferenciacion: string;
+    calidadPrecio: string;
+  }>({
+    afinidad: '',
+    duracion: '',
+    proyeccionEstela: '',
+    diferenciacion: '',
+    calidadPrecio: '',
+  });
 
   const selectableSummaries = useMemo(() => {
     const base = summaries.filter((s) =>
@@ -87,6 +106,70 @@ export default function ComparadorPage() {
   const compareColors = isDark
     ? ['#00E0A4', '#708EFF', '#F3C669']
     : ['#00A87E', '#4F6DFF', '#E89B28'];
+
+  const similarityPairs: Array<{
+    id: string;
+    nameA: string;
+    nameB: string;
+    result: NonNullable<ReturnType<typeof computeProfileSimilarity>>;
+  }> = [];
+  for (let i = 0; i < selectedForCompare.length; i++) {
+    for (let j = i + 1; j < selectedForCompare.length; j++) {
+      const a = selectedForCompare[i]!;
+      const b = selectedForCompare[j]!;
+      const res = computeProfileSimilarity(a.fragrance, b.fragrance);
+      if (res) {
+        similarityPairs.push({
+          id: `${a.fragrance.id}__${b.fragrance.id}`,
+          nameA: a.fragrance.nombre,
+          nameB: b.fragrance.nombre,
+          result: res,
+        });
+      }
+    }
+  }
+
+  const activeEvalSummary =
+    selectedForCompare.find((s) => s.fragrance.id === evalTargetId) ??
+    selectedForCompare[0] ??
+    null;
+
+  const parseScoreInput = (raw: string): number | null => {
+    const trimmed = raw.trim().replace(',', '.');
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+    return n;
+  };
+
+  const advisorScore = computeOptionalAdvisorScore({
+    afinidad: parseScoreInput(evalInputs.afinidad),
+    duracion: parseScoreInput(evalInputs.duracion),
+    proyeccionEstela: parseScoreInput(evalInputs.proyeccionEstela),
+    diferenciacion: parseScoreInput(evalInputs.diferenciacion),
+    calidadPrecio: parseScoreInput(evalInputs.calidadPrecio),
+  });
+
+  const prefillFromSelected = (target: NonNullable<typeof activeEvalSummary>) => {
+    setEvalTargetId(target.fragrance.id);
+    setEvalInputs({
+      afinidad:
+        typeof target.fragrance.afinidadEstimada === 'number'
+          ? String(target.fragrance.afinidadEstimada)
+          : '',
+      duracion:
+        typeof target.fragrance.perfilReferencia?.duracionComunitaria ===
+        'number'
+          ? String(target.fragrance.perfilReferencia.duracionComunitaria)
+          : '',
+      proyeccionEstela:
+        typeof target.fragrance.perfilReferencia?.estelaComunitaria === 'number'
+          ? String(target.fragrance.perfilReferencia.estelaComunitaria)
+          : '',
+      diferenciacion: '',
+      calidadPrecio: '',
+    });
+  };
 
   const compareRadarSeries: RadarSeries[] = selectedForCompare.map((s, idx) => ({
     id: s.fragrance.id,
@@ -176,6 +259,101 @@ export default function ComparadorPage() {
               avoidTerms={snapshot.meta.preferenciasEstructuradas?.evitar ?? []}
             />
           </section>
+
+          {/* Detector de similitud y riesgo de redundancia (desde Matriz de 11 acordes) */}
+          {similarityPairs.length > 0 && (
+            <section className="ir-card ir-stack-4 ir-animate-in">
+              <div>
+                <span className="ir-eyebrow">
+                  Distancia olfativa y redundancia · Matriz 0–5
+                </span>
+                <h2 className="ir-display-md">
+                  ¿Se solapan o se complementan en tu colección?
+                </h2>
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gap: '16px',
+                }}
+              >
+                {similarityPairs.map((pair) => {
+                  const badgeClass =
+                    pair.result.porcentaje >= 82
+                      ? 'ir-badge-warn'
+                      : pair.result.porcentaje >= 66
+                        ? 'ir-badge-gold'
+                        : 'ir-badge-owned';
+                  return (
+                    <article
+                      key={pair.id}
+                      style={{
+                        padding: '16px',
+                        borderRadius: '14px',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--rule)',
+                      }}
+                      className="ir-stack-3"
+                    >
+                      <div className="ir-row-between">
+                        <span className={`ir-badge ${badgeClass}`}>
+                          {pair.result.nivel}
+                        </span>
+                        <strong
+                          className="ir-display-md tabular"
+                          style={{ color: 'var(--ink)' }}
+                        >
+                          {pair.result.porcentaje}%
+                        </strong>
+                      </div>
+                      <p style={{ fontWeight: 600, fontSize: '14.5px' }}>
+                        {pair.nameA} ↔ {pair.nameB}
+                      </p>
+                      <div
+                        style={{
+                          height: '7px',
+                          borderRadius: '999px',
+                          background: 'var(--surface)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${pair.result.porcentaje}%`,
+                            height: '100%',
+                            borderRadius: '999px',
+                            background:
+                              pair.result.porcentaje >= 82
+                                ? 'var(--electric-3)'
+                                : pair.result.porcentaje >= 66
+                                  ? 'var(--electric-2)'
+                                  : 'var(--electric-1)',
+                          }}
+                        />
+                      </div>
+                      {pair.result.compartidos.length > 0 && (
+                        <p className="ir-meta" style={{ fontSize: '13px' }}>
+                          <strong style={{ color: 'var(--ink)' }}>
+                            Comparten:
+                          </strong>{' '}
+                          {pair.result.compartidos.join(' · ')}
+                        </p>
+                      )}
+                      {pair.result.diferencias.length > 0 && (
+                        <p className="ir-meta" style={{ fontSize: '13px' }}>
+                          <strong style={{ color: 'var(--ink)' }}>
+                            Contraste clave:
+                          </strong>{' '}
+                          {pair.result.diferencias.join(' · ')}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {matrix.columns.length === 3 && (
             <div className="ir-row-between">
@@ -283,14 +461,64 @@ export default function ComparadorPage() {
                               ? 'Compra por confirmar'
                               : 'Sin frasco confirmado'}
                         </strong>
-                        <span className="ir-meta">
+                        <span className="ir-meta tabular">
                           Afinidad:{' '}
                           {formatAfinidadLabel(
                             c.summary.fragrance.afinidadOrigen
                           )}
+                          {typeof c.summary.fragrance.afinidadEstimada ===
+                          'number'
+                            ? ` · ${formatScore10(c.summary.fragrance.afinidadEstimada)}`
+                            : ''}
                         </span>
+                        {c.summary.fragrance.rolColeccion && (
+                          <span
+                            className="ir-meta"
+                            style={{ fontSize: '12.5px' }}
+                          >
+                            {c.summary.fragrance.rolColeccion}
+                          </span>
+                        )}
                       </div>
                     ),
+                  },
+                  {
+                    label: 'Rendimiento Parfumo (/10)',
+                    render: (c: (typeof matrix.columns)[number]) => {
+                      const ref = c.summary.fragrance.perfilReferencia;
+                      if (
+                        typeof ref?.duracionComunitaria !== 'number' &&
+                        typeof ref?.estelaComunitaria !== 'number'
+                      ) {
+                        return (
+                          <span className="ir-meta">
+                            Sin valoración comunitaria registrada
+                          </span>
+                        );
+                      }
+                      return (
+                        <div className="ir-stack-2 tabular">
+                          <span>
+                            Duración:{' '}
+                            <strong>
+                              {formatScore10(ref?.duracionComunitaria)}
+                            </strong>{' '}
+                            · Estela:{' '}
+                            <strong>
+                              {formatScore10(ref?.estelaComunitaria)}
+                            </strong>
+                          </span>
+                          {ref?.valoracionesExternas && (
+                            <span
+                              className="ir-meta"
+                              style={{ fontSize: '12px' }}
+                            >
+                              {ref.valoracionesExternas}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    },
                   },
                   {
                     label: 'Tu opinión cualitativa',
@@ -401,6 +629,116 @@ export default function ComparadorPage() {
                 ))}
               </tbody>
             </table>
+          </section>
+
+          {/* Evaluador ponderado v2.0 (30 / 25 / 20 / 15 / 10) sin inventar puntajes faltantes */}
+          <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
+            <div className="ir-row-between">
+              <div>
+                <span className="ir-eyebrow">
+                  Modelo de decisión v2.0 · 30 / 25 / 20 / 15 / 10
+                </span>
+                <h2 className="ir-display-md">
+                  Evaluador ponderado de compra (sin inventar datos)
+                </h2>
+              </div>
+              <div className="ir-row" style={{ gap: '8px' }}>
+                {selectedForCompare.map((s) => (
+                  <button
+                    key={s.fragrance.id}
+                    type="button"
+                    className="ir-chip"
+                    style={{ minHeight: '34px', fontSize: '12.5px' }}
+                    aria-pressed={activeEvalSummary?.fragrance.id === s.fragrance.id}
+                    onClick={() => prefillFromSelected(s)}
+                  >
+                    Cargar base: {s.fragrance.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+              Evalúa un candidato del 0 al 10. Si falta algún criterio (por
+              ejemplo diferenciación o calidad-precio), queda pendiente sin
+              calcular un puntaje artificial.
+            </p>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              {(
+                [
+                  ['afinidad', 'Afinidad personal (30%)'],
+                  ['duracion', 'Duración (25%)'],
+                  ['proyeccionEstela', 'Proyección y estela (20%)'],
+                  ['diferenciacion', 'Diferenciación (15%)'],
+                  ['calidadPrecio', 'Calidad-precio (10%)'],
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key} className="ir-stack-2">
+                  <label
+                    htmlFor={`eval-${key}`}
+                    className="ir-meta"
+                    style={{ fontSize: '12.5px', fontWeight: 600 }}
+                  >
+                    {label}
+                  </label>
+                  <input
+                    id={`eval-${key}`}
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.5}
+                    placeholder="Pendiente (0–10)"
+                    className="ir-input tabular"
+                    value={evalInputs[key]}
+                    onChange={(e) =>
+                      setEvalInputs((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                padding: '14px 18px',
+                borderRadius: '14px',
+                background: 'var(--input-bg)',
+                border: '1px solid var(--rule)',
+              }}
+              className="ir-row-between"
+            >
+              {advisorScore.totalPonderado !== null ? (
+                <>
+                  <span>
+                    Puntaje ponderado orientativo para{' '}
+                    <strong>{activeEvalSummary?.fragrance.nombre}</strong>
+                  </span>
+                  <span
+                    className="ir-display-md tabular"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {formatScore10(advisorScore.totalPonderado)}
+                  </span>
+                </>
+              ) : (
+                <span className="ir-meta" style={{ fontSize: '13.5px' }}>
+                  Criterios pendientes antes de cerrar puntaje:{' '}
+                  <strong style={{ color: 'var(--ink)' }}>
+                    {advisorScore.faltantes.join(' · ')}
+                  </strong>
+                </span>
+              )}
+            </div>
           </section>
         </>
       )}
