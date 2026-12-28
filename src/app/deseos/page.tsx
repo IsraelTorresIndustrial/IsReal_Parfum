@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   ArrowsLeftRight,
@@ -9,11 +9,14 @@ import {
   Copy,
   DownloadSimple,
   Gift,
+  ListBullets,
   Prohibit,
   Sparkle,
+  SquaresFour,
   Target,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
+import { PerfumeryQuickList } from '../../components/PerfumeryQuickList';
 import {
   buildPublicGiftProjection,
   renderShareableGiftPrompt,
@@ -26,13 +29,35 @@ import {
   type TipoPerfumeId,
 } from '../../domain/radar';
 
+const subscribeMobile = (cb: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const mq = window.matchMedia('(max-width: 768px)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const getMobileSnapshot = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 768px)').matches;
+const getServerMobileSnapshot = () => false;
+
 export default function ProximosPerfumesPage() {
   const { hydrated, summaries, snapshot } = useLab();
+  const isMobile = useSyncExternalStore(
+    subscribeMobile,
+    getMobileSnapshot,
+    getServerMobileSnapshot
+  );
+  const [manualView, setManualView] = useState<'lista' | 'completa' | null>(
+    null
+  );
   const [selectedType, setSelectedType] = useState<TipoPerfumeId | 'todos'>(
     'todos'
   );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [promptCopied, setPromptCopied] = useState(false);
+
+  const activeView: 'lista' | 'completa' =
+    manualView ?? (isMobile ? 'lista' : 'completa');
 
   const publicProjection = useMemo(
     () => buildPublicGiftProjection(snapshot.wishes, snapshot.fragrances),
@@ -211,48 +236,80 @@ export default function ProximosPerfumesPage() {
           )}
         </div>
 
-        <h1 className="ir-display-xl">Próximos Perfumes</h1>
-
-        <p
-          style={{
-            color: 'var(--secondary)',
-            maxWidth: '68ch',
-            fontSize: '16px',
-          }}
-        >
-          Tus prioridades reales de compra, los roles que faltan por completar
-          en tu colección y las muestras pendientes para explorar con criterio
-          — con acceso rápido para compartir si alguien quiere regalarte sin
-          duplicar.
-        </p>
-
-        {prefs?.presupuesto && (
-          <p className="ir-meta" style={{ fontSize: '13.5px' }}>
-            <strong style={{ color: 'var(--ink)' }}>Criterio personal:</strong>{' '}
-            {prefs.presupuesto}
-          </p>
-        )}
-
-        <div className="ir-row">
-          <button
-            type="button"
-            className="ir-btn ir-btn-primary"
-            onClick={handleDownloadHtml}
+        <div className="ir-row-between" style={{ gap: '12px' }}>
+          <h1 className="ir-display-xl">Próximos Perfumes</h1>
+          <div
+            className="ir-segmented"
+            role="group"
+            aria-label="Modo de visualización"
           >
-            <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
-            Compartir como guía de regalo (HTML)
-          </button>
-          <button
-            type="button"
-            className="ir-btn ir-btn-botanical"
-            onClick={handleCopyGiftPrompt}
-          >
-            <Copy size={19} weight="duotone" aria-hidden="true" />
-            {promptCopied
-              ? 'Prompt de regalo copiado'
-              : 'Copiar prompt para regalar (IA)'}
-          </button>
+            <button
+              type="button"
+              className="ir-segmented-btn"
+              aria-pressed={activeView === 'lista'}
+              onClick={() => setManualView('lista')}
+            >
+              <ListBullets size={17} weight="bold" aria-hidden="true" />
+              Lista perfumería
+            </button>
+            <button
+              type="button"
+              className="ir-segmented-btn"
+              aria-pressed={activeView === 'completa'}
+              onClick={() => setManualView('completa')}
+            >
+              <SquaresFour size={17} weight="duotone" aria-hidden="true" />
+              Vista completa
+            </button>
+          </div>
         </div>
+
+        {activeView === 'completa' && (
+          <>
+            <p
+              style={{
+                color: 'var(--secondary)',
+                maxWidth: '68ch',
+                fontSize: '16px',
+              }}
+            >
+              Tus prioridades reales de compra, los roles que faltan por
+              completar en tu colección y las muestras pendientes para explorar
+              con criterio — con acceso rápido para compartir si alguien quiere
+              regalarte sin duplicar.
+            </p>
+
+            {prefs?.presupuesto && (
+              <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+                <strong style={{ color: 'var(--ink)' }}>
+                  Criterio personal:
+                </strong>{' '}
+                {prefs.presupuesto}
+              </p>
+            )}
+
+            <div className="ir-row">
+              <button
+                type="button"
+                className="ir-btn ir-btn-primary"
+                onClick={handleDownloadHtml}
+              >
+                <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
+                Compartir como guía de regalo (HTML)
+              </button>
+              <button
+                type="button"
+                className="ir-btn ir-btn-botanical"
+                onClick={handleCopyGiftPrompt}
+              >
+                <Copy size={19} weight="duotone" aria-hidden="true" />
+                {promptCopied
+                  ? 'Prompt de regalo copiado'
+                  : 'Copiar prompt para regalar (IA)'}
+              </button>
+            </div>
+          </>
+        )}
 
         {feedback && (
           <div className="ir-alert ir-alert-success" role="status">
@@ -260,6 +317,14 @@ export default function ProximosPerfumesPage() {
           </div>
         )}
       </header>
+
+      {activeView === 'lista' ? (
+        <PerfumeryQuickList
+          summaries={summaries}
+          anchorOwnedId={anchorForCompare}
+        />
+      ) : (
+        <>
 
       {/* 1. En evaluación directa de compra (TUS prioridades reales inmediatas) */}
       {immediateEvaluation.length > 0 && (
@@ -829,6 +894,8 @@ export default function ProximosPerfumesPage() {
           </p>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

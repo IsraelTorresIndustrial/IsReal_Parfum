@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowsLeftRight,
+  CaretDown,
+  CaretUp,
   FunnelSimple,
+  ListBullets,
   SortAscending,
   Sparkle,
+  SquaresFour,
   X,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
@@ -43,11 +47,33 @@ const FACET_OPTIONS: Array<{ id: CollectionFacet; label: string }> = [
   { id: 'incluir_sugerencias', label: 'Incluir candidatos históricos' },
 ];
 
+const subscribeMobile = (cb: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const mq = window.matchMedia('(max-width: 768px)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const getMobileSnapshot = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 768px)').matches;
+const getServerMobileSnapshot = () => false;
+
 export default function ColeccionPage() {
   const { hydrated, summaries } = useLab();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const isMobile = useSyncExternalStore(
+    subscribeMobile,
+    getMobileSnapshot,
+    getServerMobileSnapshot
+  );
+  const [manualLayout, setManualLayout] = useState<'lista' | 'tarjetas' | null>(
+    null
+  );
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const layoutMode: 'lista' | 'tarjetas' =
+    manualLayout ?? (isMobile ? 'lista' : 'tarjetas');
 
   const query = searchParams.get('q') ?? '';
   const rawProp = searchParams.get('prop') as CollectionPropertyFilter | null;
@@ -359,17 +385,47 @@ export default function ColeccionPage() {
             {query.trim() ? ` para “${query.trim()}”` : ''}
           </p>
 
-          {hasActiveExtraFilter && (
-            <button
-              type="button"
-              className="ir-btn ir-btn-ghost"
-              style={{ minHeight: '36px', fontSize: '14px' }}
-              onClick={clearAllFilters}
+          <div className="ir-row" style={{ gap: '10px' }}>
+            {hasActiveExtraFilter && (
+              <button
+                type="button"
+                className="ir-btn ir-btn-ghost"
+                style={{ minHeight: '36px', fontSize: '13.5px' }}
+                onClick={clearAllFilters}
+              >
+                <X size={15} weight="bold" aria-hidden="true" />
+                Volver a Mis perfumes
+              </button>
+            )}
+
+            <div
+              className="ir-segmented"
+              role="group"
+              aria-label="Formato de listado"
+              style={{ width: 'auto' }}
             >
-              <X size={15} weight="bold" aria-hidden="true" />
-              Volver a Mis perfumes
-            </button>
-          )}
+              <button
+                type="button"
+                className="ir-segmented-btn"
+                style={{ minHeight: '32px', padding: '4px 11px', fontSize: '12.5px' }}
+                aria-pressed={layoutMode === 'lista'}
+                onClick={() => setManualLayout('lista')}
+              >
+                <ListBullets size={15} weight="bold" aria-hidden="true" />
+                Lista
+              </button>
+              <button
+                type="button"
+                className="ir-segmented-btn"
+                style={{ minHeight: '32px', padding: '4px 11px', fontSize: '12.5px' }}
+                aria-pressed={layoutMode === 'tarjetas'}
+                onClick={() => setManualLayout('tarjetas')}
+              >
+                <SquaresFour size={15} weight="duotone" aria-hidden="true" />
+                Tarjetas
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -408,6 +464,156 @@ export default function ColeccionPage() {
             </button>
           </div>
         </section>
+      ) : layoutMode === 'lista' ? (
+        <div className="ir-list-shell" role="list">
+          {results.map((item) => {
+            const f = item.fragrance;
+            const ref = f.perfilReferencia;
+            const primaryType = item.tipos[0]
+              ? getPerfumeTypeDef(item.tipos[0])
+              : null;
+            const isExpanded = expandedRowId === f.id;
+            const snippet =
+              item.latestObservation?.frase ??
+              f.experienciaOriginal ??
+              f.notasOriginales ??
+              'Sin reseña cualitativa todavía.';
+            const subLine = [
+              f.marca,
+              f.concentracion,
+              item.isOwnedByMe
+                ? 'En mi colección'
+                : f.prioridadOrigen === 'inmediata'
+                  ? 'Prioridad de compra'
+                  : f.estadoOrigen === 'interes_probar'
+                    ? 'Probar muestra'
+                    : f.prioridadOrigen === 'referencia'
+                      ? 'Solo referencia'
+                      : f.estadoOrigen === 'probado_baja_afinidad'
+                        ? 'Descartado'
+                        : 'Probado',
+            ]
+              .filter(Boolean)
+              .slice(0, 3)
+              .join(' · ');
+
+            return (
+              <div key={f.id} className="ir-list-item" role="listitem">
+                <button
+                  type="button"
+                  className="ir-list-trigger"
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedRowId(isExpanded ? null : f.id)}
+                >
+                  <span
+                    className="ir-list-accent"
+                    style={{
+                      background: primaryType?.color ?? 'var(--electric-1)',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="ir-list-main">
+                    <span className="ir-list-title">{f.nombre}</span>
+                    {subLine && <span className="ir-list-sub">{subLine}</span>}
+                  </span>
+                  <span className="ir-list-right">
+                    {typeof f.afinidadEstimada === 'number' && (
+                      <span
+                        className="ir-badge ir-badge-gold tabular"
+                        style={{
+                          fontSize: '12px',
+                          padding: '3px 9px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {formatScore10(f.afinidadEstimada)}
+                      </span>
+                    )}
+                    {isExpanded ? (
+                      <CaretUp size={16} weight="bold" color="var(--secondary)" />
+                    ) : (
+                      <CaretDown size={16} weight="bold" color="var(--secondary)" />
+                    )}
+                  </span>
+                </button>
+
+                {isExpanded && (
+                  <div className="ir-list-detail">
+                    <OwnershipAndExperienceBadges summary={item} />
+                    {item.tipos.length > 0 && (
+                      <div className="ir-row" style={{ gap: '6px' }}>
+                        {item.tipos.map((tid) => {
+                          const td = getPerfumeTypeDef(tid);
+                          return (
+                            <span
+                              key={tid}
+                              className="ir-badge"
+                              style={{
+                                fontSize: '11.5px',
+                                padding: '2px 8px',
+                                borderColor: td.color,
+                              }}
+                            >
+                              {td.label}
+                            </span>
+                          );
+                        })}
+                        {typeof ref?.duracionComunitaria === 'number' &&
+                          typeof ref?.estelaComunitaria === 'number' && (
+                            <span
+                              className="ir-badge ir-badge-tested tabular"
+                              style={{ fontSize: '11.5px', padding: '2px 8px' }}
+                            >
+                              Parfumo {formatScore10(ref.duracionComunitaria)} /{' '}
+                              {formatScore10(ref.estelaComunitaria)}
+                            </span>
+                          )}
+                      </div>
+                    )}
+                    <p style={{ fontSize: '14px', color: 'var(--ink)' }}>
+                      “{snippet}”
+                    </p>
+                    {f.advertenciaExploracion && (
+                      <p
+                        className="ir-alert ir-alert-warn"
+                        style={{ padding: '8px 12px', fontSize: '13px' }}
+                      >
+                        <strong>⚠ No comprar a ciegas:</strong>{' '}
+                        {f.advertenciaExploracion}
+                      </p>
+                    )}
+                    <div className="ir-row" style={{ gap: '8px' }}>
+                      <Link
+                        href={`/ficha/${encodeURIComponent(f.id)}?from=${returnParam}`}
+                        onClick={saveCurrentScroll}
+                        className="ir-btn ir-btn-primary"
+                        style={{
+                          minHeight: '38px',
+                          padding: '6px 14px',
+                          fontSize: '13px',
+                        }}
+                      >
+                        Ver ficha y radar →
+                      </Link>
+                      <Link
+                        href={`/laboratorio?a=${encodeURIComponent(f.id)}`}
+                        className="ir-btn ir-btn-secondary"
+                        style={{
+                          minHeight: '38px',
+                          padding: '6px 14px',
+                          fontSize: '13px',
+                        }}
+                      >
+                        <ArrowsLeftRight size={15} weight="duotone" />
+                        Comparar
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <div className="ir-grid-cards">
           {results.map((item) => {

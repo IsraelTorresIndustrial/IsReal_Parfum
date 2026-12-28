@@ -119,6 +119,17 @@
   - **Responsividad integral (`src/app/globals.css`, `src/components/AppShell.tsx`, `src/app/coleccion/page.tsx`, `src/app/laboratorio/page.tsx`, `src/app/atlas/page.tsx`, `src/app/ficha/[id]/page.tsx`)**: navegación inferior móvil de 5 accesos (sumando *Atlas*), tiras horizontales deslizables (`.ir-scroll-strip`) para filtros en móvil, tarjetas apiladas nativas (`.ir-compare-mobile`) en el Comparador para pantallas `<= 720px`, grillas fluidas `minmax(min(100%, ...), 1fr)` sin desbordes y ajuste de márgenes en el mapa 2D del Atlas para evitar solapamientos con etiquetas de ejes.
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`CHECKING_NEEDLES: 63`, `PRIVATE_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
 
+---
+
+## Modo Perfumería en teléfono y vista Lista compacta · 2026-12-28 (Sesión 8)
+- **Decisión del propietario**: diseñar una experiencia móvil pensada para usar con una mano al pasar por una perfumería — ver nombres en lista compacta con filtros instantáneos para preguntar, verificar qué ya posee, recordar descartados y copiar la lista filtrada.
+- **Cambios implementados**:
+  - **Componente `PerfumeryQuickList` (`src/components/PerfumeryQuickList.tsx`)**: buscador instantáneo sin tildes, 6 filtros de contexto en tienda (*Preguntar hoy*, *Probar en piel*, *Bosque / Muestras*, *Verano / En la mira*, *Ya los tengo*, *Evitar / No*) combinables con los 6 tipos de perfume, filas compactas expandibles en 1 toque (opinión, advertencia de no comprar a ciegas, pirámide y Parfumo) y botón **«Copiar lista»** formateado para WhatsApp o consulta rápida.
+  - **Modo automático en móvil (`src/app/deseos/page.tsx`, `src/app/coleccion/page.tsx`)**: mediante `useSyncExternalStore` sobre `matchMedia('(max-width: 768px)')`, en teléfonos **Próximos Perfumes** abre directo en *Lista perfumería* y **Mi Colección** ofrece vista *Lista* por defecto, ambos alternables en 1 toque hacia *Vista completa / Tarjetas* tanto en móvil como en escritorio.
+  - **Purgado de registros antiguos y exclusión de solo-referencias (`src/context/LabContext.tsx`, `src/domain/radar.ts`)**: reconstrucción limpia desde el perfil local al sincronizar (evitando restos ficticios en IndexedDB) y clasificación explícita `prioridad: "referencia"` para mantener referencias conceptuales fuera de *Próximos Perfumes*.
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`, `DEMO_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
+
+
 
 
 
