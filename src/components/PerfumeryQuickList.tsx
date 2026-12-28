@@ -12,6 +12,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import {
+  formatClp,
   formatScore10,
   getPerfumeTypeDef,
   PERFUME_TYPES,
@@ -25,6 +26,7 @@ import {
 export type StorePresetId =
   | 'preguntar_hoy'
   | 'probar_en_piel'
+  | 'investigar'
   | 'bosque_decants'
   | 'verano_mira'
   | 'ya_tengo'
@@ -110,12 +112,21 @@ export function PerfumeryQuickList({
           (b.fragrance.afinidadEstimada ?? 10)
       );
 
+    const investigar = summaries
+      .filter((s) => Boolean(s.fragrance.investigacion))
+      .sort(
+        (a, b) =>
+          (a.fragrance.investigacion?.orden ?? 999) -
+          (b.fragrance.investigacion?.orden ?? 999)
+      );
+
     // Preguntar hoy = Prioridades en piel primero + Decants bosque por descubrir
     const preguntarHoy = [...probarEnPiel, ...bosqueDecants];
 
     return {
       preguntar_hoy: preguntarHoy,
       probar_en_piel: probarEnPiel,
+      investigar,
       bosque_decants: bosqueDecants,
       verano_mira: veranoMira,
       ya_tengo: yaTengo,
@@ -159,6 +170,11 @@ export function PerfumeryQuickList({
       id: 'probar_en_piel',
       label: 'En piel',
       count: buckets.probar_en_piel.length,
+    },
+    {
+      id: 'investigar',
+      label: 'Investigar',
+      count: buckets.investigar.length,
     },
     {
       id: 'bosque_decants',
@@ -383,15 +399,19 @@ export function PerfumeryQuickList({
                 : primaryType?.color ?? 'var(--electric-1)';
 
             const shortSub = [
-              f.marca,
-              f.concentracion,
+              f.investigacion && typeof f.precioReferenciaClp === 'number'
+                ? formatClp(f.precioReferenciaClp)
+                : f.marca,
+              f.investigacion?.tiendaReferencia ?? f.concentracion,
               isPriority
                 ? 'Probar en piel'
-                : isDecant
-                  ? 'Pedir muestra / decant'
-                  : isAvoid
-                    ? 'Descartado'
-                    : f.rolColeccion,
+                : f.investigacion?.topVisitaPosicion
+                  ? `Top #${f.investigacion.topVisitaPosicion} visita`
+                  : isDecant
+                    ? 'Pedir muestra / decant'
+                    : isAvoid
+                      ? 'Descartado'
+                      : f.rolColeccion,
             ]
               .filter(Boolean)
               .slice(0, 3)

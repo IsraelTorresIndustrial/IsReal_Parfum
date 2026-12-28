@@ -131,6 +131,17 @@
 - **Autoauditoría visual y responsiva (`390×844` y `1440×900`, Día y Noche)**:
   - Compactación móvil de *Lista perfumería* y *Mi Colección* (pasando de `1` a `4+` filas visibles sin scroll en `390×844`), desvanecido lateral (`mask-image`) en las tiras deslizables de filtros, alineación de una sola línea en la matriz de 11 acordes (`Musgo·Tierra` / `Resinas·Cuero`), alturas uniformes en tarjetas de escritorio y corrección del mapa 2D del Atlas (`Mis perfumes` por defecto, botón `Todos` corregido y clústeres interactivos acotados a `[1, 5]` sin solapamiento de etiquetas). `0` errores de consola y `0` desbordes horizontales.
 
+---
+
+## Nuevo espacio «Investigar» (`/investigar`) · 2026-12-28 (Sesión 9)
+- **Decisión del propietario**: crear un espacio independiente para los perfumes por investigar y consultar en perfumería según recomendaciones del asesor, manteniéndolos estrictamente separados de los frascos propios y de los perfumes probados.
+- **Cambios implementados**:
+  - **Esquema e importador (`src/domain/types.ts`, `src/domain/importer.ts`)**: nuevo estado `investigacion_chatgpt` (aislado como `no_poseido` + `esSugerenciaAsistente`) y bloque estructurado `investigacion` (`grupo`, `orden`, `prioridadInvestigacion`, `puntajePredictivoIa`, `topVisitaPosicion`, `tiendaReferencia`, `agotadoReferencia`, `notaInvestigacion`) preservando la separación entre compatibilidad predictiva IA, valoraciones comunitarias Parfumo `/10` y pruebas reales en piel.
+  - **Vista dedicada `/investigar` (`src/app/investigar/page.tsx`)**: tira rápida de *Top 5 próxima visita*, buscador instantáneo, filtros por los 4 grupos (A/B/C/D) y Top 5, orden por recomendación / menor precio CLP / mayor duración Parfumo / A–Z, vista *Lista* con checkboxes táctiles + vista *Tarjetas*, atajos *Solo Top 5 / Todos / Ninguno* y botón **«Copiar»** para consultar en tienda o por WhatsApp.
+  - **Integración transversal (`src/components/AppShell.tsx`, `src/components/PerfumeryQuickList.tsx`, `src/app/page.tsx`)**: acceso directo en cabecera de escritorio, en la barra inferior móvil de 5 pestañas (`Inicio`, `Colección`, `Investigar`, `Comparar`, `Próximos`), en las tarjetas de Inicio y como preset *Investigar* dentro de *Lista perfumería*.
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`, `DEMO_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
+
+
 
 
 

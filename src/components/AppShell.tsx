@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowsLeftRight,
+  Binoculars,
   BookOpenText,
-  Compass,
   Gift,
   House,
   MagnifyingGlass,
@@ -156,6 +156,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Mi Colección
             </Link>
             <Link
+              href="/investigar"
+              className="ir-nav-link"
+              aria-current={isCurrent('/investigar') ? 'page' : undefined}
+            >
+              Investigar
+            </Link>
+            <Link
               href="/laboratorio"
               className="ir-nav-link"
               aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
@@ -278,6 +285,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               : ''}
           </span>
           <div className="ir-row" style={{ gap: '16px' }}>
+            <Link href="/investigar">Investigar</Link>
             <Link href="/deseos">Próximos Perfumes</Link>
             <Link href="/atlas">Atlas Olfativo</Link>
             <Link href="/datos" style={{ opacity: 0.75 }}>
@@ -305,20 +313,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span>Colección</span>
         </Link>
         <Link
+          href="/investigar"
+          className="ir-mobile-tab"
+          aria-current={isCurrent('/investigar') ? 'page' : undefined}
+        >
+          <Binoculars size={20} weight="duotone" aria-hidden="true" />
+          <span>Investigar</span>
+        </Link>
+        <Link
           href="/laboratorio"
           className="ir-mobile-tab"
-          aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
+          aria-current={
+            isCurrent('/laboratorio') || isCurrent('/atlas')
+              ? 'page'
+              : undefined
+          }
         >
           <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
           <span>Comparar</span>
-        </Link>
-        <Link
-          href="/atlas"
-          className="ir-mobile-tab"
-          aria-current={isCurrent('/atlas') ? 'page' : undefined}
-        >
-          <Compass size={20} weight="duotone" aria-hidden="true" />
-          <span>Atlas</span>
         </Link>
         <Link
           href="/deseos"

@@ -966,7 +966,7 @@ select {
   display: none;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1220px) {
   .ir-nav-link {
     padding: 7px 10px;
     font-size: 13.5px;

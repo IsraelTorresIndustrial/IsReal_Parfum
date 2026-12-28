@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowsLeftRight,
+  Binoculars,
   Compass,
   Sparkle,
 } from '@phosphor-icons/react';
@@ -149,8 +150,8 @@ export default function InicioPage() {
     (s) => s.fragrance.compraPorConfirmar
   ).length;
   const upcomingTotal = publicNextList.length + pendingBuyCount;
-  const candidatesCount = summaries.filter(
-    (s) => s.isToExplore || s.fragrance.esSugerenciaAsistente
+  const investigateCount = summaries.filter((s) =>
+    Boolean(s.fragrance.investigacion)
   ).length;
 
   const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
@@ -378,13 +379,13 @@ export default function InicioPage() {
               </span>
             </Link>
             <Link
-              href="/coleccion?prop=todos&facets=incluir_sugerencias"
+              href="/investigar"
               className="ir-card ir-card-interactive ir-stack-2"
               style={{ padding: '16px 18px' }}
             >
               <div className="ir-aura-ribbon ir-aura-wood" />
-              <span className="ir-meta">Por explorar</span>
-              <span className="ir-display-lg tabular">{candidatesCount}</span>
+              <span className="ir-meta">Investigar</span>
+              <span className="ir-display-lg tabular">{investigateCount}</span>
             </Link>
           </div>
 
@@ -532,6 +533,23 @@ export default function InicioPage() {
             <p className="ir-meta">
               {upcomingTotal} opciones priorizadas, territorio verde por probar
               y vista compartible si alguien quiere regalarte.
+            </p>
+          </Link>
+
+          <Link
+            href="/investigar"
+            className="ir-card ir-card-interactive ir-stack-2"
+          >
+            <div className="ir-row-between">
+              <span className="ir-eyebrow">Para preguntar en tienda</span>
+              <Binoculars size={20} weight="duotone" color="var(--electric-1)" />
+            </div>
+            <h2 className="ir-display-md">
+              Investigar ({investigateCount})
+            </h2>
+            <p className="ir-meta">
+              Top 5 próxima visita, precios referenciales y lista copiable por
+              categoría.
             </p>
           </Link>
 

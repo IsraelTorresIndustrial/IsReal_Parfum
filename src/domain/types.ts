@@ -9,6 +9,7 @@ export const KNOWN_ESTADOS_ORIGEN = [
   'interes_probar',
   'probado_nombre_incierto',
   'candidato_historico_asistente',
+  'investigacion_chatgpt',
   'otro',
 ] as const;
 
@@ -141,6 +142,25 @@ export interface DescriptorVinculado {
   versionExacta?: string | null;
 }
 
+export type InvestigationGroupId =
+  | 'amaderados_bosque'
+  | 'elegantes_versatiles'
+  | 'cuero_dulzor'
+  | 'frescos_acuaticos';
+
+export interface FragranceInvestigationMeta {
+  grupo: InvestigationGroupId;
+  grupoLabel: string;
+  orden: number;
+  prioridadInvestigacion: 'muy_alta' | 'alta' | 'media' | 'secundaria';
+  /** Puntaje predictivo de compatibilidad estimado por IA (0..10), NO valoración comunitaria ni prueba en piel. */
+  puntajePredictivoIa?: number | null;
+  topVisitaPosicion?: number | null;
+  tiendaReferencia?: string | null;
+  agotadoReferencia?: boolean;
+  notaInvestigacion?: string | null;
+}
+
 export interface Fragrance {
   id: string;
   externalSource: string;
@@ -168,6 +188,8 @@ export interface Fragrance {
   advertenciaExploracion?: string | null;
   /** Precio de compra o referencia confirmado en moneda local (null si no consta). */
   precioReferenciaClp?: number | null;
+  /** Metadatos de investigación cuando el perfume forma parte del espacio /investigar para consultar en perfumería. */
+  investigacion?: FragranceInvestigationMeta | null;
   confianzaOrigen: string | null;
   fechaReferenciaOriginal: string | null;
   requiereRevisionNombre: boolean;

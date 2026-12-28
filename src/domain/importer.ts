@@ -7,8 +7,10 @@ import {
   type EstadoOrigen,
   type Evidence,
   type Fragrance,
+  type FragranceInvestigationMeta,
   type ImportFieldConflict,
   type ImportReport,
+  type InvestigationGroupId,
   type LabRawMaterial,
   type LabSnapshot,
   type MatizMicro,
@@ -49,6 +51,7 @@ interface ValidatedRawFragrance {
   evidenciaPiel: string[];
   advertenciaExploracion: string | null;
   precioReferenciaClp: number | null;
+  investigacion: FragranceInvestigationMeta | null;
   confianza: string | null;
   fechaReferencia: string | null;
   perfilReferencia: ReferenceOlfactoryProfile | null;
@@ -351,6 +354,45 @@ function parseMateriasLaboratorio(raw: unknown): LabRawMaterial[] {
   return out;
 }
 
+function parseInvestigationMeta(
+  raw: unknown
+): FragranceInvestigationMeta | null {
+  if (!isPlainObject(raw)) return null;
+  const rawGrupo = toOptionalText(raw['grupo']);
+  const validGrupos = new Set<InvestigationGroupId>([
+    'amaderados_bosque',
+    'elegantes_versatiles',
+    'cuero_dulzor',
+    'frescos_acuaticos',
+  ]);
+  if (!rawGrupo || !validGrupos.has(rawGrupo as InvestigationGroupId)) {
+    return null;
+  }
+  const rawPrio = (
+    toOptionalText(raw['prioridad_investigacion']) ?? 'media'
+  ).toLowerCase();
+  const prioridadInvestigacion: FragranceInvestigationMeta['prioridadInvestigacion'] =
+    rawPrio === 'muy_alta'
+      ? 'muy_alta'
+      : rawPrio === 'alta'
+        ? 'alta'
+        : rawPrio === 'secundaria'
+          ? 'secundaria'
+          : 'media';
+
+  return {
+    grupo: rawGrupo as InvestigationGroupId,
+    grupoLabel: toOptionalText(raw['grupo_label']) ?? rawGrupo,
+    orden: toOptionalNumber(raw['orden'], 1, 999) ?? 99,
+    prioridadInvestigacion,
+    puntajePredictivoIa: toOptionalNumber(raw['puntaje_predictivo_ia'], 0, 10),
+    topVisitaPosicion: toOptionalNumber(raw['top_visita_posicion'], 1, 20),
+    tiendaReferencia: toOptionalText(raw['tienda_referencia']),
+    agotadoReferencia: Boolean(raw['agotado_referencia']),
+    notaInvestigacion: toOptionalText(raw['nota_investigacion']),
+  };
+}
+
 function mapEstadoToDomain(rawState: string): {
   estadoOrigen: EstadoOrigen;
   esDesconocido: boolean;
@@ -409,10 +451,11 @@ function mapEstadoToDomain(rawState: string): {
         esSugerenciaAsistente: false,
       };
     case 'candidato_historico_asistente':
+    case 'investigacion_chatgpt':
       return {
         estadoOrigen,
         esDesconocido: false,
-        propiedad: 'desconocida',
+        propiedad: 'no_poseido',
         requiereRevisionNombre: false,
         requiereRevisionEstado: false,
         compraPorConfirmar: false,
@@ -586,6 +629,7 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
         100,
         10000000
       ),
+      investigacion: parseInvestigationMeta(item['investigacion']),
       confianza: toOptionalText(item['confianza']),
       fechaReferencia: toOptionalText(item['fecha_referencia']),
       perfilReferencia,
@@ -705,6 +749,7 @@ export function applyValidatedImportToSnapshot(
         evidenciaPiel: item.evidenciaPiel,
         advertenciaExploracion: item.advertenciaExploracion,
         precioReferenciaClp: item.precioReferenciaClp,
+        investigacion: item.investigacion,
         confianzaOrigen: item.confianza,
         fechaReferenciaOriginal: item.fechaReferencia,
         requiereRevisionNombre: mapped.requiereRevisionNombre,
@@ -878,6 +923,13 @@ export function applyValidatedImportToSnapshot(
     }
     if ((existing.precioReferenciaClp ?? null) !== item.precioReferenciaClp) {
       updated.precioReferenciaClp = item.precioReferenciaClp;
+      changedUnedited = true;
+    }
+    if (
+      JSON.stringify(existing.investigacion ?? null) !==
+      JSON.stringify(item.investigacion)
+    ) {
+      updated.investigacion = item.investigacion;
       changedUnedited = true;
     }
     if (

@@ -767,5 +767,38 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     expect(sim).not.toBeNull();
     expect(sim!.fuenteBase).toBe('matriz_11');
     expect(sim!.porcentaje).toBeLessThan(65);
+
+    // Espacio Investigar: parsea metadatos sin contaminar Mis perfumes
+    const invJson = JSON.stringify({
+      version: '2.1.0',
+      fragancias: [
+        {
+          id: 'inv-1',
+          nombre: 'Muestra Investigar Sintética',
+          estado: 'investigacion_chatgpt',
+          precio_referencia_clp: 15000,
+          investigacion: {
+            grupo: 'amaderados_bosque',
+            grupo_label: 'Amaderados y bosque',
+            orden: 1,
+            prioridad_investigacion: 'muy_alta',
+            puntaje_predictivo_ia: 9.4,
+            top_visita_posicion: 1,
+            tienda_referencia: 'Tienda Demo',
+            agotado_referencia: false,
+            nota_investigacion: 'Nota sintética de prueba.',
+          },
+        },
+      ],
+    });
+    const invSnap = applyValidatedImportToSnapshot(
+      createEmptySnapshot('personal'),
+      validateProfileJsonString(invJson)
+    ).nextSnapshot;
+    const invFrag = invSnap.fragrances[0]!;
+    expect(invFrag.propiedad).toBe('no_poseido');
+    expect(invFrag.esSugerenciaAsistente).toBe(true);
+    expect(invFrag.investigacion?.topVisitaPosicion).toBe(1);
+    expect(invFrag.investigacion?.puntajePredictivoIa).toBe(9.4);
   });
 });
