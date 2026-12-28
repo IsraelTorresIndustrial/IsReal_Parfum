@@ -88,18 +88,22 @@ export default function ProximosPerfumesPage() {
     });
   }, [publicProjection, summaryByName, immediateIds]);
 
-  // Otros probados con afinidad muy alta (9+/10) que no están ni comprados ni ya listados arriba
+  // Otros probados con afinidad muy alta (8,5+/10) que son candidatos reales (excluyendo solo-referencias, prioridad baja y evitar)
   const otherTopTested = useMemo(() => {
     const listedNames = new Set([
       ...immediateEvaluation.map((s) => s.fragrance.nombre.trim()),
       ...secondaryWishlist.map((w) => w.nombre.trim()),
     ]);
+    const excludedPriorities = new Set(['referencia', 'baja', 'evitar']);
     return summaries
       .filter(
         (s) =>
           !s.isOwnedByMe &&
           !s.fragrance.esSugerenciaAsistente &&
           !listedNames.has(s.fragrance.nombre.trim()) &&
+          !excludedPriorities.has(
+            (s.fragrance.prioridadOrigen ?? '').toLowerCase()
+          ) &&
           (s.fragrance.afinidadEstimada ?? 0) >= 8.5
       )
       .sort(
@@ -109,10 +113,16 @@ export default function ProximosPerfumesPage() {
       );
   }, [summaries, immediateEvaluation, secondaryWishlist]);
 
-  // Próxima frontera: candidatos amaderados/bosque para probar en decant (NO comprar a ciegas)
+  // Próxima frontera: candidatos amaderados/bosque para probar en decant (excluyendo solo-referencias)
   const explorationFrontier = useMemo(() => {
+    const excludedPriorities = new Set(['referencia', 'evitar']);
     return summaries.filter(
-      (s) => !s.isOwnedByMe && s.fragrance.estadoOrigen === 'interes_probar'
+      (s) =>
+        !s.isOwnedByMe &&
+        s.fragrance.estadoOrigen === 'interes_probar' &&
+        !excludedPriorities.has(
+          (s.fragrance.prioridadOrigen ?? '').toLowerCase()
+        )
     );
   }, [summaries]);
 

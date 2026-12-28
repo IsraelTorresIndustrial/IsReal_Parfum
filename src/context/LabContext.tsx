@@ -186,12 +186,16 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         };
         if (data.available && data.rawJson) {
           const payload = validateProfileJsonString(data.rawJson);
+          // Reconstruye desde un estado limpio usando exclusivamente el perfil real local,
+          // purgando cualquier registro antiguo o ficticio que hubiera quedado en IndexedDB.
+          const freshBase = createEmptySnapshot('personal');
           const { nextSnapshot } = applyValidatedImportToSnapshot(
-            loadedPersonal,
+            freshBase,
             payload,
             'perfil_olfativo_json'
           );
           await saveSnapshotTransactional('personal', nextSnapshot);
+          await clearStoreData('demo').catch(() => {});
           loadedPersonal = nextSnapshot;
           syncedFromLocalFile = true;
         }

@@ -176,6 +176,7 @@ export function formatPrioridadLabel(raw: string | null | undefined): string {
     media: 'Media',
     baja: 'Baja',
     explorar: 'Por explorar',
+    referencia: 'Solo referencia olfativa',
     evitar: 'Evitar',
   };
   return map[raw.toLowerCase()] ?? raw.replaceAll('_', ' ');
