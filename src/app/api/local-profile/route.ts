@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,19 @@ export async function GET() {
   }
 
   // Fallback opcional solo en servidor (ej. variable de entorno privada en Vercel)
+  // Preferir ISREAL_PROFILE_JSON_GZ_B64 (gzip + base64, ~37 KB) para respetar holgadamente el límite de 64 KB de Vercel.
+  const envGzB64 = process.env['ISREAL_PROFILE_JSON_GZ_B64']?.trim();
+  if (envGzB64) {
+    try {
+      const decoded = gunzipSync(Buffer.from(envGzB64, 'base64')).toString(
+        'utf8'
+      );
+      return buildPayload(decoded, 'env:ISREAL_PROFILE_JSON_GZ_B64');
+    } catch {
+      // Si el gzip/base64 es inválido, no romper la app
+    }
+  }
+
   const envB64 = process.env['ISREAL_PROFILE_JSON_B64']?.trim();
   if (envB64) {
     try {
