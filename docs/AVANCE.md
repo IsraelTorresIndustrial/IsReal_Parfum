@@ -185,3 +185,15 @@
 
 
 
+
+---
+
+## Rediseño UX/UI editorial sin sobrecarga, Comparador inteligente y Atlas en 3 niveles · 2026-12-30 (Sesión 14)
+- **Objetivo**: Elevar la comodidad, elegancia y claridad en escritorio y móvil en todas las pantallas principales eliminando paredes de información ("cero bombardeo"), potenciando el Comparador, transformando el Atlas en un recorrido didáctico progresivo por niveles y rediseñando Próximos Perfumes.
+- **Cambios implementados**:
+  - **Sistema editorial de divulgación progresiva (`src/app/globals.css`)**: nuevos patrones `.ir-tabs`/`.ir-tab`, `.ir-roadmap-row`, `.ir-rank-pill`, `.ir-disclosure` (`<details>`), `.ir-versus-grid` y `.ir-level-pill` (100 % CSS liviano sin `backdrop-filter` ni `filter: blur()`).
+  - **Próximos Perfumes (`/deseos`)**: reorganizado en 4 pestañas claras (*Roadmap*, *Familias y Roles*, *Modo Perfumería* —predeterminado en móvil— y *Guía de Regalo*), con podio destacado para prioridades inmediatas #1–#2, cola numerada #3–#10 filtrable por tipo sin duplicaciones, proyectos por familia, arquitectura de roles y acordeones colapsables para muestras y umbrales.
+  - **Comparador Olfativo (`/laboratorio`)**: reemplazo del muro de chips por 2–3 ranuras con buscador y grupos por estado, inversión `A ⇄ B`, 4 duelos rápidos dinámicos (sin nombres fijos en código), veredicto inmediato de similitud/redundancia, 3 pestañas (*Cara a cara* con barras comparativas, *Pirámide y notas en común* con resaltado automático de notas compartidas, *Mi experiencia y rol*) y evaluador ponderado `30/20/20/15/10/5` colapsable.
+  - **Atlas Olfativo didáctico (`/atlas`, `src/domain/learning.ts`)**: 4 pestañas (*Escuela (3 niveles)*, *Glosario* de 12 entradas filtrable por nivel, *Mapa 2D* con atajos de ejes y tabla colapsable, *Laboratorio propio*), lecciones progresivas conectadas dinámicamente a los perfumes del archivo, reto interactivo de nariz con explicación inmediata y progreso persistido en dispositivo mediante `useSyncExternalStore`.
+  - **Depuración en Inicio, Mi Colección y Ficha (`src/app/page.tsx`, `src/app/coleccion/page.tsx`, `src/app/ficha/[id]/page.tsx`)**: menos badges redundantes en portada y tarjetas, ADN olfativo en 3 pestañas serenas (*3 Identidades* / *Huella /10* / *Límites y pendientes*), filtros secundarios colapsables en Colección y análisis técnico de Ficha en 3 pestañas (*Radar* / *Pirámide* / *Matriz y Parfumo*).
+- **Validación**: `check.mjs`, `typecheck`, `lint`, `vitest` (`10/10`), `next build`, auditoría profunda de `0` fugas privadas en `.next/` y Git, sincronización en clon limpio y verificación visual en producción (`isrealparfum.vercel.app`) en escritorio y móvil.

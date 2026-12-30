@@ -721,7 +721,6 @@ select {
 /* Barra de modo Demo separado */
 .ir-mode-banner {
   background: var(--quote-bg);
-  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--botanical-border);
   padding-block: var(--sp-2);
   font-size: 14px;
@@ -1508,4 +1507,198 @@ select {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ==========================================================================
+   PESTAÑAS EDITORIALES, ACORDEONES Y DUELO COMPARATIVO (CERO BOMBARDEO)
+   ========================================================================== */
+
+.ir-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--input-bg);
+  border: 1px solid var(--rule);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ir-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ir-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.ir-tab:hover {
+  color: var(--ink);
+  background: var(--selected);
+}
+
+.ir-tab[aria-selected="true"] {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  box-shadow: 0 4px 12px rgba(0, 143, 107, 0.2);
+}
+
+.ir-tab-count {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.85;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.ir-tab[aria-selected="true"] .ir-tab-count {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ir-roadmap-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--rule);
+  transition: background-color 140ms ease;
+}
+
+.ir-roadmap-row:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) {
+  .ir-roadmap-row:hover {
+    background: var(--selected);
+  }
+}
+
+.ir-rank-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13.5px;
+  flex-shrink: 0;
+  background: var(--input-bg);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+.ir-rank-pill-top {
+  background: var(--btn-botanical-bg);
+  border-color: var(--botanical-border);
+  color: var(--btn-botanical-ink);
+}
+
+.ir-disclosure {
+  border-radius: var(--radius);
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.ir-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ir-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ir-disclosure[open] > summary {
+  border-bottom: 1px solid var(--rule);
+  background: var(--selected);
+}
+
+.ir-disclosure-body {
+  padding: 18px 20px;
+}
+
+.ir-versus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+}
+
+.ir-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ir-level-1 {
+  background: rgba(0, 200, 150, 0.14);
+  color: var(--accent);
+  border: 1px solid var(--botanical-border);
+}
+
+.ir-level-2 {
+  background: rgba(79, 109, 255, 0.12);
+  color: var(--electric-2);
+  border: 1px solid var(--gold-border);
+}
+
+.ir-level-3 {
+  background: rgba(232, 155, 40, 0.15);
+  color: var(--electric-3);
+  border: 1px solid rgba(232, 155, 40, 0.45);
+}
+
+@media (max-width: 640px) {
+  .ir-tab {
+    padding: 6px 12px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+
+  .ir-roadmap-row {
+    padding: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ir-disclosure > summary,
+  .ir-disclosure-body {
+    padding: 14px;
+  }
 }

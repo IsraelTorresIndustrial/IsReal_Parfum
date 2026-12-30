@@ -4,6 +4,7 @@ import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   ArrowsLeftRight,
+  CaretDown,
   CheckCircle,
   Compass,
   Copy,
@@ -12,7 +13,7 @@ import {
   ListBullets,
   Prohibit,
   Sparkle,
-  SquaresFour,
+  Stack,
   Target,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
@@ -28,6 +29,8 @@ import {
   PERFUME_TYPES,
   type TipoPerfumeId,
 } from '../../domain/radar';
+
+type ProximosTabId = 'roadmap' | 'familias' | 'perfumeria' | 'regalo';
 
 const subscribeMobile = (cb: () => void) => {
   if (typeof window === 'undefined') return () => {};
@@ -47,17 +50,16 @@ export default function ProximosPerfumesPage() {
     getMobileSnapshot,
     getServerMobileSnapshot
   );
-  const [manualView, setManualView] = useState<'lista' | 'completa' | null>(
-    null
-  );
+
+  const [manualTab, setManualTab] = useState<ProximosTabId | null>(null);
   const [selectedType, setSelectedType] = useState<TipoPerfumeId | 'todos'>(
     'todos'
   );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [promptCopied, setPromptCopied] = useState(false);
 
-  const activeView: 'lista' | 'completa' =
-    manualView ?? (isMobile ? 'lista' : 'completa');
+  const activeTab: ProximosTabId =
+    manualTab ?? (isMobile ? 'perfumeria' : 'roadmap');
 
   const publicProjection = useMemo(
     () => buildPublicGiftProjection(snapshot.wishes, snapshot.fragrances),
@@ -80,76 +82,101 @@ export default function ProximosPerfumesPage() {
   );
 
   const ownedFragrances = useMemo(
-    () => summaries.filter((s) => s.isOwnedByMe),
+    () =>
+      summaries
+        .filter((s) => s.isOwnedByMe)
+        .sort(
+          (a, b) =>
+            (b.fragrance.afinidadEstimada ?? -1) -
+            (a.fragrance.afinidadEstimada ?? -1)
+        ),
     [summaries]
   );
 
-  // Prioridades inmediatas reales en evaluación directa (ej. prioridad === 'inmediata' o compraPorConfirmar)
-  const immediateEvaluation = useMemo(() => {
-    return summaries
-      .filter(
-        (s) =>
-          !s.isOwnedByMe &&
-          (s.fragrance.prioridadOrigen === 'inmediata' ||
-            s.fragrance.compraPorConfirmar)
-      )
-      .sort(
-        (a, b) =>
-          (b.fragrance.afinidadEstimada ?? 0) -
-          (a.fragrance.afinidadEstimada ?? 0)
-      );
-  }, [summaries]);
+  // Roadmap ordenado #1..#N sin duplicados: prioriza la lista autorizada y suma inmediatos si faltaran
+  const roadmapItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{
+      rank: number;
+      id: string;
+      nombre: string;
+      marca: string | null;
+      formato: string | null;
+      prioridadPublica: 'Alta' | 'Media' | 'Exploratoria';
+      comentario: string;
+      summary: (typeof summaries)[number] | null;
+      esInmediata: boolean;
+    }> = [];
 
-  const immediateIds = useMemo(
-    () => new Set(immediateEvaluation.map((s) => s.fragrance.id)),
-    [immediateEvaluation]
-  );
+    for (const item of publicProjection) {
+      const sum = summaryByName.get(item.nombre.trim()) ?? null;
+      const key = sum?.fragrance.id ?? item.nombre;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        rank: list.length + 1,
+        id: item.idPublico,
+        nombre: item.nombre,
+        marca: item.marca,
+        formato: item.formatoSolicitado,
+        prioridadPublica: item.prioridadPublica,
+        comentario: item.comentarioParaInvitado,
+        summary: sum,
+        esInmediata:
+          sum?.fragrance.prioridadOrigen === 'inmediata' ||
+          Boolean(sum?.fragrance.compraPorConfirmar),
+      });
+    }
 
-  // Resto de próximos en la mira (sin duplicar los ya mostrados arriba en Evaluación Directa)
-  const secondaryWishlist = useMemo(() => {
-    return publicProjection.filter((item) => {
-      const sum = summaryByName.get(item.nombre);
-      return !sum || !immediateIds.has(sum.fragrance.id);
-    });
-  }, [publicProjection, summaryByName, immediateIds]);
-
-  // Otros probados con afinidad muy alta (8,5+/10) que son candidatos reales (excluyendo solo-referencias, prioridad baja y evitar)
-  const otherTopTested = useMemo(() => {
-    const listedNames = new Set([
-      ...immediateEvaluation.map((s) => s.fragrance.nombre.trim()),
-      ...secondaryWishlist.map((w) => w.nombre.trim()),
-    ]);
-    const excludedPriorities = new Set(['referencia', 'baja', 'evitar']);
-    return summaries
-      .filter(
-        (s) =>
-          !s.isOwnedByMe &&
-          !s.fragrance.esSugerenciaAsistente &&
-          !listedNames.has(s.fragrance.nombre.trim()) &&
-          !excludedPriorities.has(
-            (s.fragrance.prioridadOrigen ?? '').toLowerCase()
-          ) &&
-          (s.fragrance.afinidadEstimada ?? 0) >= 8.5
-      )
-      .sort(
-        (a, b) =>
-          (b.fragrance.afinidadEstimada ?? 0) -
-          (a.fragrance.afinidadEstimada ?? 0)
-      );
-  }, [summaries, immediateEvaluation, secondaryWishlist]);
-
-  // Próxima frontera: candidatos amaderados/bosque para probar en decant (excluyendo solo-referencias)
-  const explorationFrontier = useMemo(() => {
-    const excludedPriorities = new Set(['referencia', 'evitar']);
-    return summaries.filter(
+    // Si existiera alguna prioridad inmediata fuera de wishes, anteponerla ordenadamente
+    const extraImmediates = summaries.filter(
       (s) =>
         !s.isOwnedByMe &&
-        s.fragrance.estadoOrigen === 'interes_probar' &&
-        !excludedPriorities.has(
-          (s.fragrance.prioridadOrigen ?? '').toLowerCase()
-        )
+        !seen.has(s.fragrance.id) &&
+        (s.fragrance.prioridadOrigen === 'inmediata' ||
+          s.fragrance.compraPorConfirmar)
     );
-  }, [summaries]);
+    for (const s of extraImmediates) {
+      seen.add(s.fragrance.id);
+      list.unshift({
+        rank: 0,
+        id: s.fragrance.id,
+        nombre: s.fragrance.nombre,
+        marca: s.fragrance.marca,
+        formato: s.fragrance.concentracion,
+        prioridadPublica: 'Alta',
+        comentario: s.fragrance.experienciaOriginal ?? s.fragrance.rolColeccion ?? '',
+        summary: s,
+        esInmediata: true,
+      });
+    }
+
+    return list.map((it, idx) => ({ ...it, rank: idx + 1 }));
+  }, [publicProjection, summaryByName, summaries]);
+
+  const roadmapIdSet = useMemo(
+    () =>
+      new Set(
+        roadmapItems
+          .map((r) => r.summary?.fragrance.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [roadmapItems]
+  );
+
+  // Muestras secundarias por descubrir (no duplicadas en el Roadmap #1..#10)
+  const extraSamples = useMemo(() => {
+    const excluded = new Set(['referencia', 'evitar']);
+    return summaries
+      .filter(
+        (s) =>
+          !s.isOwnedByMe &&
+          !roadmapIdSet.has(s.fragrance.id) &&
+          s.fragrance.estadoOrigen === 'interes_probar' &&
+          !excluded.has((s.fragrance.prioridadOrigen ?? '').toLowerCase())
+      )
+      .sort((a, b) => a.fragrance.nombre.localeCompare(b.fragrance.nombre, 'es'));
+  }, [summaries, roadmapIdSet]);
 
   if (!hydrated) {
     return <p className="ir-meta">Cargando tus próximos perfumes...</p>;
@@ -159,30 +186,11 @@ export default function ProximosPerfumesPage() {
   const architecture = snapshot.meta.arquitecturaColeccion ?? [];
   const familyProjects = snapshot.meta.proyectosColeccion ?? [];
   const thresholds = snapshot.meta.umbralesRendimiento ?? [];
+  const anchorForCompare = ownedFragrances[0]?.fragrance.id ?? '';
 
-  const combinedInSight = [
-    ...secondaryWishlist.map((w) => ({
-      id: w.idPublico,
-      summary: summaryByName.get(w.nombre) ?? null,
-      nombre: w.nombre,
-      marca: w.marca,
-      prioridadLabel: `Wishlist · ${w.prioridadPublica}`,
-      formato: w.formatoSolicitado,
-      comentario: w.comentarioParaInvitado,
-    })),
-    ...otherTopTested.map((s) => ({
-      id: s.fragrance.id,
-      summary: s,
-      nombre: s.fragrance.nombre,
-      marca: s.fragrance.marca,
-      prioridadLabel: 'Probado · Alta afinidad',
-      formato: s.fragrance.concentracion,
-      comentario:
-        s.fragrance.experienciaOriginal ?? s.fragrance.notasOriginales ?? '',
-    })),
-  ];
-
-  const filteredInSight = combinedInSight.filter((item) => {
+  const podiumItems = roadmapItems.slice(0, 2);
+  const queueItems = roadmapItems.slice(2);
+  const filteredQueue = queueItems.filter((item) => {
     if (selectedType === 'todos') return true;
     return item.summary ? item.summary.tipos.includes(selectedType) : false;
   });
@@ -203,7 +211,7 @@ export default function ProximosPerfumesPage() {
     a.remove();
     URL.revokeObjectURL(url);
     setFeedback(
-      `Guía HTML compartible descargada (${publicProjection.length} opciones confirmadas, cero notas privadas).`
+      `Guía HTML compartible descargada (${publicProjection.length} opciones, cero notas privadas).`
     );
   };
 
@@ -216,901 +224,816 @@ export default function ProximosPerfumesPage() {
     void navigator.clipboard?.writeText(text);
     setPromptCopied(true);
     setFeedback(
-      'Prompt para elegir regalo con IA copiado (solo tus 3 territorios, colección actual para no duplicar y opciones autorizadas).'
+      'Prompt para elegir regalo con IA copiado (solo tus identidades, colección actual para no duplicar y opciones autorizadas).'
     );
   };
 
-  const anchorForCompare = ownedFragrances[0]?.fragrance.id ?? '';
-
   return (
-    <div className={activeView === 'lista' ? 'ir-stack-4' : 'ir-stack-8'}>
-      {/* Cabecera: ultra-compacta en Lista perfumería para mostrar 4–5 perfumes al tiro en celular */}
-      {activeView === 'lista' ? (
-        <header className="ir-row-between ir-animate-in" style={{ gap: '10px' }}>
-          <h1 className="ir-display-lg">Próximos Perfumes</h1>
-          <div
-            className="ir-segmented"
-            role="group"
-            aria-label="Modo de visualización"
-          >
-            <button
-              type="button"
-              className="ir-segmented-btn"
-              aria-pressed={true}
-              onClick={() => setManualView('lista')}
-            >
-              <ListBullets size={16} weight="bold" aria-hidden="true" />
-              Lista perfumería
-            </button>
-            <button
-              type="button"
-              className="ir-segmented-btn"
-              aria-pressed={false}
-              onClick={() => setManualView('completa')}
-            >
-              <SquaresFour size={16} weight="duotone" aria-hidden="true" />
-              Vista completa
-            </button>
-          </div>
-        </header>
-      ) : (
-        <header className="ir-plinth ir-stack-4 ir-animate-in">
-          <div className="ir-row-between">
-            <span className="ir-eyebrow">
-              <Sparkle size={16} weight="duotone" aria-hidden="true" />
-              IsReal Parfum · Hoja de ruta olfativa
+    <div className="ir-stack-6">
+      {/* Cabecera serena y precisa */}
+      <header className="ir-stack-3 ir-animate-in">
+        <div className="ir-row-between" style={{ gap: '10px' }}>
+          <div>
+            <span className="ir-eyebrow ir-hide-mobile">
+              <Sparkle size={15} weight="duotone" aria-hidden="true" />
+              Hoja de ruta personal
+              {snapshot.meta.fechaCorteOrigen
+                ? ` · Corte ${snapshot.meta.fechaCorteOrigen}`
+                : ''}
             </span>
-            {snapshot.meta.fechaCorteOrigen && (
-              <span className="ir-badge tabular">
-                Actualizado al {snapshot.meta.fechaCorteOrigen}
-              </span>
-            )}
+            <h1 className="ir-display-lg">Próximos Perfumes</h1>
           </div>
 
-          <div className="ir-row-between" style={{ gap: '12px' }}>
-            <h1 className="ir-display-xl">Próximos Perfumes</h1>
-            <div
-              className="ir-segmented"
-              role="group"
-              aria-label="Modo de visualización"
+          <div className="ir-row ir-hide-mobile" style={{ gap: '8px' }}>
+            <button
+              type="button"
+              className="ir-btn ir-btn-secondary"
+              style={{ minHeight: '40px', padding: '7px 14px', fontSize: '13.5px' }}
+              onClick={handleCopyGiftPrompt}
             >
-              <button
-                type="button"
-                className="ir-segmented-btn"
-                aria-pressed={false}
-                onClick={() => setManualView('lista')}
-              >
-                <ListBullets size={17} weight="bold" aria-hidden="true" />
-                Lista perfumería
-              </button>
-              <button
-                type="button"
-                className="ir-segmented-btn"
-                aria-pressed={true}
-                onClick={() => setManualView('completa')}
-              >
-                <SquaresFour size={17} weight="duotone" aria-hidden="true" />
-                Vista completa
-              </button>
-            </div>
-          </div>
-
-          <p
-            style={{
-              color: 'var(--secondary)',
-              maxWidth: '68ch',
-              fontSize: '16px',
-            }}
-          >
-            Tus prioridades reales de compra, los roles que faltan por completar
-            en tu colección y las muestras pendientes para explorar con criterio
-            — con acceso rápido para compartir si alguien quiere regalarte sin
-            duplicar.
-          </p>
-
-          {prefs?.presupuesto && (
-            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
-              <strong style={{ color: 'var(--ink)' }}>
-                Criterio personal:
-              </strong>{' '}
-              {prefs.presupuesto}
-            </p>
-          )}
-
-          <div className="ir-row">
+              <Copy size={16} weight="duotone" aria-hidden="true" />
+              {promptCopied ? 'Prompt copiado' : 'Prompt regalo IA'}
+            </button>
             <button
               type="button"
               className="ir-btn ir-btn-primary"
+              style={{ minHeight: '40px', padding: '7px 16px', fontSize: '13.5px' }}
               onClick={handleDownloadHtml}
             >
-              <DownloadSimple size={19} weight="duotone" aria-hidden="true" />
-              Compartir como guía de regalo (HTML)
-            </button>
-            <button
-              type="button"
-              className="ir-btn ir-btn-botanical"
-              onClick={handleCopyGiftPrompt}
-            >
-              <Copy size={19} weight="duotone" aria-hidden="true" />
-              {promptCopied
-                ? 'Prompt de regalo copiado'
-                : 'Copiar prompt para regalar (IA)'}
+              <DownloadSimple size={16} weight="duotone" aria-hidden="true" />
+              Guía compartible
             </button>
           </div>
+        </div>
 
-          {feedback && (
-            <div className="ir-alert ir-alert-success" role="status">
-              {feedback}
-            </div>
+        {/* Navegación por 4 pestañas enfocadas (una vista limpia a la vez) */}
+        <div
+          className="ir-tabs"
+          role="tablist"
+          aria-label="Secciones de Próximos Perfumes"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'roadmap'}
+            className="ir-tab"
+            onClick={() => setManualTab('roadmap')}
+          >
+            <Target size={16} weight="duotone" aria-hidden="true" />
+            Roadmap
+            <span className="ir-tab-count tabular">{roadmapItems.length}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'familias'}
+            className="ir-tab"
+            onClick={() => setManualTab('familias')}
+          >
+            <Stack size={16} weight="duotone" aria-hidden="true" />
+            Familias y Roles
+            {familyProjects.length > 0 && (
+              <span className="ir-tab-count tabular">{familyProjects.length}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'perfumeria'}
+            className="ir-tab"
+            onClick={() => setManualTab('perfumeria')}
+          >
+            <ListBullets size={16} weight="bold" aria-hidden="true" />
+            Modo Perfumería
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'regalo'}
+            className="ir-tab"
+            onClick={() => setManualTab('regalo')}
+          >
+            <Gift size={16} weight="duotone" aria-hidden="true" />
+            Guía de Regalo
+          </button>
+        </div>
+
+        {feedback && (
+          <div
+            className="ir-alert ir-alert-success"
+            style={{ padding: '10px 14px', fontSize: '13.5px' }}
+            role="status"
+          >
+            {feedback}
+          </div>
+        )}
+      </header>
+
+      {/* ====================================================================
+          PESTAÑA 1 · ROADMAP (#1–#2 PODIO + #3–#10 LISTA LIMPIA)
+         ==================================================================== */}
+      {activeTab === 'roadmap' && (
+        <div className="ir-stack-6 ir-animate-in">
+          {/* Podio de prioridades inmediatas (#1 y #2) */}
+          {podiumItems.length > 0 && (
+            <section className="ir-stack-3">
+              <div className="ir-row-between">
+                <div>
+                  <span className="ir-eyebrow">Siguientes compras directas</span>
+                  <h2 className="ir-display-md">Prioridades #1 y #2</h2>
+                </div>
+                <span className="ir-meta" style={{ fontSize: '13px' }}>
+                  Confirmar rendimiento en jornada laboral
+                </span>
+              </div>
+
+              <div className="ir-grid-2">
+                {podiumItems.map((item) => {
+                  const sum = item.summary;
+                  const ref = sum?.fragrance.perfilReferencia;
+                  const primaryType = sum?.tipos[0]
+                    ? getPerfumeTypeDef(sum.tipos[0])
+                    : null;
+
+                  return (
+                    <article
+                      key={item.id}
+                      className="ir-plinth ir-stack-4"
+                      style={{ borderColor: 'var(--gold-border)' }}
+                    >
+                      <div className="ir-row-between" style={{ gap: '8px' }}>
+                        <span className="ir-badge ir-badge-owned tabular">
+                          #{item.rank} · Prioridad inmediata
+                        </span>
+                        {typeof sum?.fragrance.afinidadEstimada === 'number' && (
+                          <span
+                            className="ir-badge ir-badge-gold tabular"
+                            style={{ fontWeight: 700 }}
+                          >
+                            Afinidad {formatScore10(sum.fragrance.afinidadEstimada)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="ir-meta" style={{ fontSize: '13px' }}>
+                          {[item.marca, primaryType?.label]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        <h3 className="ir-display-lg">{item.nombre}</h3>
+                      </div>
+
+                      <p style={{ fontSize: '15px', color: 'var(--ink)' }}>
+                        {sum?.fragrance.experienciaOriginal ?? item.comentario}
+                      </p>
+
+                      {typeof ref?.duracionComunitaria === 'number' &&
+                        typeof ref?.estelaComunitaria === 'number' && (
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                              gap: '12px',
+                              padding: '10px 14px',
+                              borderRadius: '12px',
+                              background: 'var(--input-bg)',
+                              border: '1px solid var(--rule)',
+                            }}
+                          >
+                            <div>
+                              <div
+                                className="ir-row-between tabular"
+                                style={{ fontSize: '12px', marginBottom: '4px' }}
+                              >
+                                <span className="ir-meta">Duración Parfumo</span>
+                                <strong>{formatScore10(ref.duracionComunitaria)}</strong>
+                              </div>
+                              <div
+                                style={{
+                                  height: '5px',
+                                  borderRadius: '999px',
+                                  background: 'var(--surface)',
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: `${ref.duracionComunitaria * 10}%`,
+                                    height: '100%',
+                                    background: 'var(--electric-1)',
+                                  }}
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <div
+                                className="ir-row-between tabular"
+                                style={{ fontSize: '12px', marginBottom: '4px' }}
+                              >
+                                <span className="ir-meta">Estela Parfumo</span>
+                                <strong>{formatScore10(ref.estelaComunitaria)}</strong>
+                              </div>
+                              <div
+                                style={{
+                                  height: '5px',
+                                  borderRadius: '999px',
+                                  background: 'var(--surface)',
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: `${ref.estelaComunitaria * 10}%`,
+                                    height: '100%',
+                                    background: 'var(--electric-2)',
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                      {sum && (
+                        <div className="ir-row" style={{ marginTop: 'auto', gap: '8px' }}>
+                          <Link
+                            href={`/ficha/${encodeURIComponent(sum.fragrance.id)}`}
+                            prefetch={false}
+                            className="ir-btn ir-btn-primary"
+                            style={{ minHeight: '40px', padding: '7px 16px', fontSize: '14px' }}
+                          >
+                            Ver radar y ficha
+                          </Link>
+                          {anchorForCompare && (
+                            <Link
+                              href={`/laboratorio?a=${encodeURIComponent(sum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
+                              prefetch={false}
+                              className="ir-btn ir-btn-secondary"
+                              style={{ minHeight: '40px', padding: '7px 14px', fontSize: '14px' }}
+                            >
+                              <ArrowsLeftRight size={15} weight="duotone" />
+                              Comparar
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           )}
-        </header>
+
+          {/* Cola ordenada del Roadmap (#3 en adelante) */}
+          {queueItems.length > 0 && (
+            <section className="ir-stack-3">
+              <div className="ir-row-between" style={{ gap: '10px' }}>
+                <div>
+                  <span className="ir-eyebrow">Siguientes pasos ordenados</span>
+                  <h2 className="ir-display-md">
+                    Hoja de ruta #{queueItems[0]?.rank}–#{roadmapItems.length}
+                  </h2>
+                </div>
+
+                <div
+                  className="ir-scroll-strip"
+                  role="group"
+                  aria-label="Filtrar hoja de ruta por tipo de perfume"
+                >
+                  <button
+                    type="button"
+                    className="ir-chip"
+                    style={{ minHeight: '32px', padding: '3px 10px', fontSize: '12.5px' }}
+                    aria-pressed={selectedType === 'todos'}
+                    onClick={() => setSelectedType('todos')}
+                  >
+                    Todos ({queueItems.length})
+                  </button>
+                  {PERFUME_TYPES.map((t) => {
+                    const cnt = queueItems.filter((it) =>
+                      it.summary?.tipos.includes(t.id)
+                    ).length;
+                    if (cnt === 0) return null;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className="ir-chip"
+                        style={{ minHeight: '32px', padding: '3px 10px', fontSize: '12.5px' }}
+                        aria-pressed={selectedType === t.id}
+                        onClick={() => setSelectedType(t.id)}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '7px',
+                            height: '7px',
+                            borderRadius: '999px',
+                            background: t.color,
+                          }}
+                        />
+                        {t.shortLabel} ({cnt})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="ir-list-shell">
+                {filteredQueue.map((item) => {
+                  const sum = item.summary;
+                  const primaryType = sum?.tipos[0]
+                    ? getPerfumeTypeDef(sum.tipos[0])
+                    : null;
+                  const needsTest = sum?.fragrance.estadoOrigen === 'interes_probar';
+
+                  return (
+                    <div key={item.id} className="ir-roadmap-row">
+                      <span
+                        className={`ir-rank-pill tabular ${item.rank <= 5 ? 'ir-rank-pill-top' : ''}`}
+                      >
+                        #{item.rank}
+                      </span>
+
+                      <div style={{ flex: 1, minWidth: '180px' }}>
+                        <div
+                          className="ir-row"
+                          style={{ gap: '8px', alignItems: 'baseline' }}
+                        >
+                          {sum ? (
+                            <Link
+                              href={`/ficha/${encodeURIComponent(sum.fragrance.id)}`}
+                              prefetch={false}
+                              style={{
+                                fontSize: '16.5px',
+                                fontWeight: 600,
+                                color: 'var(--ink)',
+                              }}
+                            >
+                              {item.nombre}
+                            </Link>
+                          ) : (
+                            <strong style={{ fontSize: '16.5px' }}>
+                              {item.nombre}
+                            </strong>
+                          )}
+                          {primaryType && (
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: primaryType.color,
+                              }}
+                            >
+                              · {primaryType.shortLabel}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className="ir-meta"
+                          style={{ fontSize: '13.5px', marginTop: '2px' }}
+                        >
+                          {item.comentario.replace(/^Roadmap #\d+\s*·\s*/i, '')}
+                        </p>
+                      </div>
+
+                      <div
+                        className="ir-row"
+                        style={{ gap: '8px', flexShrink: 0 }}
+                      >
+                        {typeof sum?.fragrance.afinidadEstimada === 'number' ? (
+                          <span
+                            className="ir-badge ir-badge-gold tabular"
+                            style={{ fontSize: '12px', padding: '3px 9px', fontWeight: 700 }}
+                          >
+                            {formatScore10(sum.fragrance.afinidadEstimada)}
+                          </span>
+                        ) : needsTest ? (
+                          <span
+                            className="ir-badge ir-badge-warn"
+                            style={{ fontSize: '12px', padding: '3px 9px' }}
+                          >
+                            Probar antes
+                          </span>
+                        ) : null}
+
+                        {sum && anchorForCompare && (
+                          <Link
+                            href={`/laboratorio?a=${encodeURIComponent(sum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
+                            prefetch={false}
+                            className="ir-btn ir-btn-ghost"
+                            style={{ minHeight: '34px', padding: '4px 10px', fontSize: '12.5px' }}
+                            title={`Comparar ${item.nombre}`}
+                          >
+                            <ArrowsLeftRight size={15} weight="duotone" />
+                            Comparar
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Muestras adicionales (colapsado por defecto para mantener la vista despejada) */}
+          {extraSamples.length > 0 && (
+            <details className="ir-disclosure">
+              <summary>
+                <span className="ir-row" style={{ gap: '8px' }}>
+                  <Compass size={18} weight="duotone" color="var(--accent)" />
+                  <span>
+                    Otras muestras por probar en decant ({extraSamples.length})
+                  </span>
+                </span>
+                <CaretDown size={16} weight="bold" color="var(--secondary)" />
+              </summary>
+              <div className="ir-disclosure-body ir-stack-3">
+                <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+                  Candidatos de exploración (no comprar a ciegas). Si prefieres
+                  la lista rápida para preguntar en tienda, abre{' '}
+                  <Link
+                    href="/investigar"
+                    style={{ color: 'var(--accent)', fontWeight: 600 }}
+                  >
+                    Investigar
+                  </Link>{' '}
+                  o la pestaña <strong>Modo Perfumería</strong>.
+                </p>
+                <div className="ir-grid-cards-sm">
+                  {extraSamples.map((cand) => (
+                    <Link
+                      key={cand.fragrance.id}
+                      href={`/ficha/${encodeURIComponent(cand.fragrance.id)}`}
+                      prefetch={false}
+                      className="ir-card ir-card-interactive ir-stack-2"
+                      style={{ padding: '14px' }}
+                    >
+                      <strong style={{ fontSize: '15px', color: 'var(--ink)' }}>
+                        {cand.fragrance.nombre}
+                      </strong>
+                      {cand.fragrance.advertenciaExploracion ? (
+                        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                          ⚠ {cand.fragrance.advertenciaExploracion}
+                        </p>
+                      ) : (
+                        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                          {cand.fragrance.experienciaOriginal ??
+                            'Pendiente de probar en muestra.'}
+                        </p>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </details>
+          )}
+        </div>
       )}
 
-      {activeView === 'lista' ? (
+      {/* ====================================================================
+          PESTAÑA 2 · FAMILIAS EN PROYECTO, ARQUITECTURA Y UMBRALES
+         ==================================================================== */}
+      {activeTab === 'familias' && (
+        <div className="ir-stack-6 ir-animate-in">
+          {/* Proyectos de colección (3 líneas oficiales) */}
+          {familyProjects.length > 0 && (
+            <section className="ir-stack-3">
+              <div>
+                <span className="ir-eyebrow">
+                  Líneas en seguimiento · Sin compras redundantes
+                </span>
+                <h2 className="ir-display-md">
+                  Proyectos de colección ({familyProjects.length} familias)
+                </h2>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                  gap: '16px',
+                }}
+              >
+                {familyProjects.map((proj) => {
+                  const linkedItems = proj.fraganciaIdsExternos
+                    .map((extId) => summaryByExternalId.get(extId))
+                    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+                  const ownedCount = linkedItems.filter((s) => s.isOwnedByMe).length;
+                  const testedCount = linkedItems.filter(
+                    (s) => !s.isOwnedByMe && s.isTested
+                  ).length;
+
+                  return (
+                    <article
+                      key={proj.familia}
+                      className="ir-card ir-stack-3"
+                      style={{ padding: '20px' }}
+                    >
+                      <div className="ir-row-between" style={{ gap: '8px' }}>
+                        <h3 className="ir-display-md">{proj.familia}</h3>
+                        <span className="ir-badge tabular" style={{ fontSize: '12px' }}>
+                          {ownedCount > 0 ? `${ownedCount} propio · ` : ''}
+                          {testedCount > 0 ? `${testedCount} prob. · ` : ''}
+                          {linkedItems.length} total
+                        </span>
+                      </div>
+
+                      {proj.descripcion && (
+                        <p style={{ fontSize: '14px', color: 'var(--secondary)' }}>
+                          {proj.descripcion}
+                        </p>
+                      )}
+
+                      {linkedItems.length > 0 && (
+                        <div className="ir-row" style={{ gap: '6px' }}>
+                          {linkedItems.map((it) => {
+                            const cls = it.isOwnedByMe
+                              ? 'ir-badge-owned'
+                              : it.fragrance.prioridadOrigen === 'inmediata' ||
+                                  it.fragrance.prioridadOrigen === 'alta'
+                                ? 'ir-badge-gold'
+                                : '';
+                            return (
+                              <Link
+                                key={it.fragrance.id}
+                                href={`/ficha/${encodeURIComponent(it.fragrance.id)}`}
+                                prefetch={false}
+                                className={`ir-badge ${cls}`}
+                                style={{ fontSize: '12px', padding: '3px 9px' }}
+                              >
+                                {it.fragrance.nombre}
+                                {it.isOwnedByMe ? ' ✓' : ''}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {proj.estrategia && (
+                        <p
+                          className="ir-meta"
+                          style={{
+                            fontSize: '13px',
+                            paddingTop: '10px',
+                            borderTop: '1px solid var(--rule)',
+                            marginTop: 'auto',
+                          }}
+                        >
+                          <strong style={{ color: 'var(--ink)' }}>
+                            Estrategia:
+                          </strong>{' '}
+                          {proj.estrategia}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Arquitectura de roles */}
+          {architecture.length > 0 && (
+            <section className="ir-card ir-stack-4">
+              <div>
+                <span className="ir-eyebrow">Mapa de ocasiones</span>
+                <h2 className="ir-display-md">
+                  Arquitectura de tu colección ({architecture.length} roles)
+                </h2>
+              </div>
+
+              <div className="ir-grid-cards-sm">
+                {architecture.map((slot) => {
+                  const linked = slot.fraganciaIdExterno
+                    ? summaryByExternalId.get(slot.fraganciaIdExterno)
+                    : undefined;
+                  const meta =
+                    slot.estado === 'en_coleccion'
+                      ? { label: 'Cubierto', cls: 'ir-badge-owned', aura: 'ir-aura-fresh' }
+                      : slot.estado === 'prioridad_compra'
+                        ? { label: 'Prioridad', cls: 'ir-badge-gold', aura: 'ir-aura-amber' }
+                        : slot.estado === 'por_decidir'
+                          ? { label: 'Por decidir', cls: 'ir-badge-tested', aura: 'ir-aura-prism' }
+                          : { label: 'Postergado', cls: '', aura: 'ir-aura-wood' };
+
+                  const content = (
+                    <>
+                      <div className={`ir-aura-ribbon ${meta.aura}`} />
+                      <div className="ir-row-between" style={{ gap: '6px' }}>
+                        <span className="ir-meta" style={{ fontSize: '12px', fontWeight: 600 }}>
+                          {slot.rol}
+                        </span>
+                        <span
+                          className={`ir-badge ${meta.cls}`}
+                          style={{ fontSize: '11px', padding: '2px 8px' }}
+                        >
+                          {meta.label}
+                        </span>
+                      </div>
+                      <strong className="font-display" style={{ fontSize: '20px' }}>
+                        {slot.perfume}
+                      </strong>
+                      {slot.nota && (
+                        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
+                          {slot.nota}
+                        </p>
+                      )}
+                    </>
+                  );
+
+                  return linked ? (
+                    <Link
+                      key={slot.rol}
+                      href={`/ficha/${encodeURIComponent(linked.fragrance.id)}`}
+                      prefetch={false}
+                      className="ir-card ir-card-interactive ir-stack-2"
+                      style={{ padding: '14px' }}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <article
+                      key={slot.rol}
+                      className="ir-card ir-stack-2"
+                      style={{ padding: '14px' }}
+                    >
+                      {content}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Umbrales de rendimiento deseados (colapsable limpio) */}
+          {thresholds.length > 0 && (
+            <details className="ir-disclosure">
+              <summary>
+                <span>
+                  Umbrales de rendimiento objetivo · Ponderación 30/20/20/15/10/5
+                </span>
+                <CaretDown size={16} weight="bold" color="var(--secondary)" />
+              </summary>
+              <div className="ir-disclosure-body" style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--rule)' }}>
+                      <th
+                        style={{
+                          textAlign: 'left',
+                          padding: '8px 10px',
+                          fontSize: '12.5px',
+                          color: 'var(--secondary)',
+                        }}
+                      >
+                        Variable
+                      </th>
+                      <th
+                        style={{
+                          textAlign: 'left',
+                          padding: '8px 10px',
+                          fontSize: '12.5px',
+                          color: 'var(--secondary)',
+                        }}
+                      >
+                        Aceptable
+                      </th>
+                      <th
+                        style={{
+                          textAlign: 'left',
+                          padding: '8px 10px',
+                          fontSize: '12.5px',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        Excelente
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {thresholds.map((t) => (
+                      <tr
+                        key={t.variable}
+                        style={{ borderBottom: '1px solid var(--rule)' }}
+                      >
+                        <td style={{ padding: '9px 10px', fontWeight: 600, fontSize: '13.5px' }}>
+                          {t.variable}
+                        </td>
+                        <td style={{ padding: '9px 10px', fontSize: '13.5px', color: 'var(--secondary)' }}>
+                          {t.aceptable}
+                        </td>
+                        <td style={{ padding: '9px 10px', fontSize: '13.5px' }}>
+                          {t.excelente}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+
+      {/* ====================================================================
+          PESTAÑA 3 · MODO PERFUMERÍA (1 mano en celular)
+         ==================================================================== */}
+      {activeTab === 'perfumeria' && (
         <PerfumeryQuickList
           summaries={summaries}
           anchorOwnedId={anchorForCompare}
         />
-      ) : (
-        <>
-
-      {/* 1. En evaluación directa de compra (TUS prioridades reales inmediatas) */}
-      {immediateEvaluation.length > 0 && (
-        <section className="ir-stack-4 ir-animate-in ir-delay-1">
-          <div className="ir-row-between">
-            <div>
-              <span className="ir-eyebrow">
-                <Target size={16} weight="duotone" /> Prioridades inmediatas ·
-                Confirmar en piel
-              </span>
-              <h2 className="ir-display-lg">En evaluación directa de compra</h2>
-            </div>
-            <span className="ir-badge ir-badge-gold tabular">
-              {immediateEvaluation.length}{' '}
-              {immediateEvaluation.length === 1
-                ? 'prioridad directa'
-                : 'prioridades directas'}
-            </span>
-          </div>
-
-          <div className="ir-grid-2">
-            {immediateEvaluation.map((item, idx) => {
-              const ref = item.fragrance.perfilReferencia;
-              return (
-                <article
-                  key={item.fragrance.id}
-                  className="ir-plinth ir-stack-4"
-                  style={{ borderColor: 'var(--gold-border)' }}
-                >
-                  <div className="ir-row-between" style={{ gap: '8px' }}>
-                    <span className="ir-badge ir-badge-owned tabular">
-                      Prioridad #{idx + 1}
-                      {typeof item.fragrance.afinidadEstimada === 'number'
-                        ? ` · Afinidad ${formatScore10(item.fragrance.afinidadEstimada)}`
-                        : ''}
-                    </span>
-                    {item.fragrance.concentracion && (
-                      <span className="ir-meta" style={{ fontSize: '12.5px' }}>
-                        {item.fragrance.concentracion}
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    {item.fragrance.marca && (
-                      <p className="ir-meta">{item.fragrance.marca}</p>
-                    )}
-                    <h3 className="ir-display-lg">{item.fragrance.nombre}</h3>
-                    {item.fragrance.rolColeccion && (
-                      <p
-                        style={{
-                          fontSize: '13.5px',
-                          color: 'var(--isreal-sage)',
-                          fontWeight: 600,
-                          marginTop: '4px',
-                        }}
-                      >
-                        {item.fragrance.rolColeccion}
-                      </p>
-                    )}
-                  </div>
-
-                  {item.tipos.length > 0 && (
-                    <div className="ir-row" style={{ gap: '6px' }}>
-                      {item.tipos.map((tid) => {
-                        const td = getPerfumeTypeDef(tid);
-                        return (
-                          <span
-                            key={tid}
-                            className="ir-badge"
-                            style={{
-                              fontSize: '12px',
-                              padding: '3px 9px',
-                              borderColor: td.color,
-                            }}
-                          >
-                            <span
-                              aria-hidden="true"
-                              style={{
-                                width: '7px',
-                                height: '7px',
-                                borderRadius: '999px',
-                                background: td.color,
-                              }}
-                            />
-                            {td.shortLabel}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {item.fragrance.experienciaOriginal && (
-                    <blockquote
-                      className="ir-observation-quote"
-                      style={{ fontSize: '15px', padding: '12px 16px' }}
-                    >
-                      “{item.fragrance.experienciaOriginal}”
-                    </blockquote>
-                  )}
-
-                  {/* Barras compactas de rendimiento Parfumo */}
-                  {typeof ref?.duracionComunitaria === 'number' &&
-                    typeof ref?.estelaComunitaria === 'number' && (
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                          gap: '12px',
-                          padding: '12px 14px',
-                          borderRadius: '12px',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--rule)',
-                        }}
-                      >
-                        <div>
-                          <div
-                            className="ir-row-between tabular"
-                            style={{ fontSize: '12.5px', marginBottom: '4px' }}
-                          >
-                            <span className="ir-meta">Duración Parfumo</span>
-                            <strong>{formatScore10(ref.duracionComunitaria)}</strong>
-                          </div>
-                          <div
-                            style={{
-                              height: '6px',
-                              borderRadius: '999px',
-                              background: 'var(--surface)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${ref.duracionComunitaria * 10}%`,
-                                height: '100%',
-                                background: 'var(--electric-1)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <div
-                            className="ir-row-between tabular"
-                            style={{ fontSize: '12.5px', marginBottom: '4px' }}
-                          >
-                            <span className="ir-meta">Estela Parfumo</span>
-                            <strong>{formatScore10(ref.estelaComunitaria)}</strong>
-                          </div>
-                          <div
-                            style={{
-                              height: '6px',
-                              borderRadius: '999px',
-                              background: 'var(--surface)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${ref.estelaComunitaria * 10}%`,
-                                height: '100%',
-                                background: 'var(--electric-2)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                  {item.fragrance.notasOriginales && (
-                    <p className="ir-meta" style={{ fontSize: '13px' }}>
-                      <strong style={{ color: 'var(--ink)' }}>Pendiente:</strong>{' '}
-                      {item.fragrance.notasOriginales}
-                    </p>
-                  )}
-
-                  <div className="ir-row" style={{ marginTop: 'auto' }}>
-                    <Link
-                      href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
-                      prefetch={false}
-                      className="ir-btn ir-btn-primary"
-                    >
-                      Ver radar y ficha
-                    </Link>
-                    {anchorForCompare && (
-                      <Link
-                        href={`/laboratorio?a=${encodeURIComponent(item.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
-                        className="ir-btn ir-btn-secondary"
-                      >
-                        <ArrowsLeftRight size={16} weight="duotone" />
-                        Comparar
-                      </Link>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
       )}
 
-      {/* 2. Arquitectura recomendada de tu colección (6 roles) */}
-      {architecture.length > 0 && (
-        <section className="ir-card ir-stack-4 ir-animate-in ir-delay-1">
-          <div>
-            <span className="ir-eyebrow">Estrategia sin duplicados</span>
-            <h2 className="ir-display-lg">
-              Arquitectura recomendada de tu colección
-            </h2>
-          </div>
-          <div className="ir-grid-cards-sm">
-            {architecture.map((slot) => {
-              const linked = slot.fraganciaIdExterno
-                ? summaryByExternalId.get(slot.fraganciaIdExterno)
-                : undefined;
-              const statusMeta =
-                slot.estado === 'en_coleccion'
-                  ? { label: 'En colección', cls: 'ir-badge-owned', aura: 'ir-aura-fresh' }
-                  : slot.estado === 'prioridad_compra'
-                    ? { label: 'Prioridad', cls: 'ir-badge-gold', aura: 'ir-aura-amber' }
-                    : slot.estado === 'por_decidir'
-                      ? { label: 'Por decidir', cls: 'ir-badge-tested', aura: 'ir-aura-prism' }
-                      : { label: 'Postergado', cls: '', aura: 'ir-aura-wood' };
-
-              const inner = (
-                <>
-                  <div className={`ir-aura-ribbon ${statusMeta.aura}`} />
-                  <div className="ir-row-between" style={{ gap: '6px' }}>
-                    <span className="ir-eyebrow" style={{ fontSize: '11.5px' }}>
-                      {slot.rol}
-                    </span>
-                    <span
-                      className={`ir-badge ${statusMeta.cls}`}
-                      style={{ fontSize: '11.5px', padding: '3px 8px' }}
-                    >
-                      {statusMeta.label}
-                    </span>
-                  </div>
-                  <h3 className="font-display" style={{ fontSize: '21px' }}>
-                    {slot.perfume}
-                  </h3>
-                  {slot.nota && (
-                    <p className="ir-meta" style={{ fontSize: '13px' }}>
-                      {slot.nota}
-                    </p>
-                  )}
-                </>
-              );
-
-              return linked ? (
-                <Link
-                  key={slot.rol}
-                  href={`/ficha/${encodeURIComponent(linked.fragrance.id)}`}
-                  prefetch={false}
-                  className="ir-card ir-card-interactive ir-stack-2"
-                  style={{ padding: '16px' }}
-                >
-                  {inner}
-                </Link>
-              ) : (
-                <article
-                  key={slot.rol}
-                  className="ir-card ir-stack-2"
-                  style={{ padding: '16px' }}
-                >
-                  {inner}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 3. En la mira: Verano, expansión y probados de altísima afinidad */}
-      <section className="ir-stack-4 ir-animate-in ir-delay-2">
-        <div className="ir-row-between">
-          <div>
+      {/* ====================================================================
+          PESTAÑA 4 · GUÍA DE REGALO (Limpia, compartible, sin notas privadas)
+         ==================================================================== */}
+      {activeTab === 'regalo' && (
+        <div className="ir-stack-6 ir-animate-in">
+          <section className="ir-plinth ir-stack-4">
             <span className="ir-eyebrow">
-              Verano y favoritos probados (8,5+/10)
+              <Gift size={16} weight="duotone" /> Para compartir con criterio
             </span>
-            <h2 className="ir-display-lg">
-              En la mira ({filteredInSight.length})
+            <h2 className="ir-display-md">
+              Guía de regalo sin notas privadas
             </h2>
-          </div>
-
-          <div
-            className="ir-scroll-strip"
-            role="group"
-            aria-label="Filtrar próximos por tipo de perfume"
-          >
-            <button
-              type="button"
-              className="ir-chip"
-              style={{ minHeight: '36px', fontSize: '13px' }}
-              aria-pressed={selectedType === 'todos'}
-              onClick={() => setSelectedType('todos')}
-            >
-              Todos ({combinedInSight.length})
-            </button>
-            {PERFUME_TYPES.map((t) => {
-              const cnt = combinedInSight.filter((it) =>
-                it.summary?.tipos.includes(t.id)
-              ).length;
-              if (cnt === 0) return null;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="ir-chip"
-                  style={{ minHeight: '36px', fontSize: '13px' }}
-                  aria-pressed={selectedType === t.id}
-                  onClick={() => setSelectedType(t.id)}
-                >
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      width: '8px',
-                      height: '8px',
-                      borderRadius: '999px',
-                      background: t.color,
-                    }}
-                  />
-                  {t.shortLabel} ({cnt})
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {filteredInSight.length === 0 ? (
-          <div className="ir-card">
-            <p className="ir-meta">
-              No hay candidatos en este tipo específico; revisa los amaderados
-              por explorar en decants abajo.
+            <p style={{ color: 'var(--secondary)', maxWidth: '64ch', fontSize: '15px' }}>
+              Comparte una ficha HTML autónoma o un prompt para IA con tus
+              opciones priorizadas y la lista de frascos que ya tienes, evitando
+              duplicados y notas que no disfrutas.
             </p>
-          </div>
-        ) : (
-          <div className="ir-grid-cards">
-            {filteredInSight.map((item) => {
-              const linkedSum = item.summary;
-              const primaryType = linkedSum?.tipos[0]
-                ? getPerfumeTypeDef(linkedSum.tipos[0])
-                : null;
-              const ref = linkedSum?.fragrance.perfilReferencia;
-
-              return (
-                <article
-                  key={item.id}
-                  className="ir-card ir-card-interactive ir-stack-3"
-                >
-                  <div
-                    className={`ir-aura-ribbon ${primaryType?.auraClass ?? 'ir-aura-prism'}`}
-                  />
-                  <div className="ir-row-between" style={{ gap: '8px' }}>
-                    <span className="ir-badge ir-badge-gold">
-                      {item.prioridadLabel}
-                    </span>
-                    {typeof linkedSum?.fragrance.afinidadEstimada === 'number' && (
-                      <span
-                        className="ir-badge ir-badge-owned tabular"
-                        style={{ fontWeight: 700 }}
-                      >
-                        {formatScore10(linkedSum.fragrance.afinidadEstimada)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    {item.marca && <p className="ir-meta">{item.marca}</p>}
-                    <h3 className="ir-display-md">{item.nombre}</h3>
-                  </div>
-
-                  {linkedSum && linkedSum.tipos.length > 0 && (
-                    <div className="ir-row" style={{ gap: '6px' }}>
-                      {linkedSum.tipos.map((tid) => {
-                        const td = getPerfumeTypeDef(tid);
-                        return (
-                          <span
-                            key={tid}
-                            className="ir-badge"
-                            style={{
-                              fontSize: '12px',
-                              padding: '3px 9px',
-                              borderColor: td.color,
-                            }}
-                          >
-                            {td.shortLabel}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {typeof ref?.duracionComunitaria === 'number' &&
-                    typeof ref?.estelaComunitaria === 'number' && (
-                      <p className="ir-meta tabular" style={{ fontSize: '13px' }}>
-                        Parfumo: Duración{' '}
-                        <strong>{formatScore10(ref.duracionComunitaria)}</strong>{' '}
-                        · Estela{' '}
-                        <strong>{formatScore10(ref.estelaComunitaria)}</strong>
-                      </p>
-                    )}
-
-                  {item.comentario && (
-                    <p
-                      style={{
-                        fontSize: '14px',
-                        color: 'var(--secondary)',
-                        paddingTop: '10px',
-                        borderTop: '1px solid var(--rule)',
-                      }}
-                    >
-                      {item.comentario}
-                    </p>
-                  )}
-
-                  {linkedSum && (
-                    <div
-                      className="ir-row-between"
-                      style={{ marginTop: 'auto', paddingTop: '8px' }}
-                    >
-                      <Link
-                        href={`/ficha/${encodeURIComponent(linkedSum.fragrance.id)}`}
-                        prefetch={false}
-                        style={{
-                          fontSize: '13.5px',
-                          fontWeight: 600,
-                          color: 'var(--accent)',
-                        }}
-                      >
-                        Ver radar y pirámide →
-                      </Link>
-                      {anchorForCompare && (
-                        <Link
-                          href={`/laboratorio?a=${encodeURIComponent(linkedSum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
-                          className="ir-meta"
-                          style={{ fontSize: '13px' }}
-                        >
-                          Comparar
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 4. Próxima frontera: Amaderados y bosque para probar en decant (NO comprar a ciegas) */}
-      {explorationFrontier.length > 0 && (
-        <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
-          <div>
-            <span className="ir-eyebrow">
-              <Compass size={16} weight="duotone" /> Próxima frontera · Probar
-              en muestra / decant (no comprar a ciegas)
-            </span>
-            <h2 className="ir-display-md">
-              Candidatos amaderados y bosque por explorar (
-              {explorationFrontier.length})
-            </h2>
-          </div>
-
-          {prefs && prefs.exploracion.length > 0 && (
-            <div className="ir-row" style={{ gap: '8px' }}>
-              {prefs.exploracion.map((ex) => (
-                <span key={ex} className="ir-badge ir-badge-gold">
-                  {ex}
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="ir-grid-cards-sm">
-            {explorationFrontier.map((cand) => (
-              <Link
-                key={cand.fragrance.id}
-                href={`/ficha/${encodeURIComponent(cand.fragrance.id)}`}
-                prefetch={false}
-                className="ir-card ir-card-interactive ir-stack-2"
-                style={{ padding: '16px' }}
+            <div className="ir-row">
+              <button
+                type="button"
+                className="ir-btn ir-btn-primary"
+                onClick={handleDownloadHtml}
               >
-                <div className="ir-aura-ribbon ir-aura-wood" />
-                {cand.fragrance.marca && (
-                  <span className="ir-meta" style={{ fontSize: '12px' }}>
-                    {cand.fragrance.marca}
-                  </span>
-                )}
-                <h3 className="font-display" style={{ fontSize: '20px' }}>
-                  {cand.fragrance.nombre}
-                </h3>
-                {cand.fragrance.perfilReferencia?.acordesPrincipales && (
-                  <p className="ir-meta" style={{ fontSize: '12.5px' }}>
-                    {cand.fragrance.perfilReferencia.acordesPrincipales
-                      .slice(0, 4)
-                      .join(' · ')}
-                  </p>
-                )}
-                {cand.fragrance.advertenciaExploracion && (
-                  <p
-                    style={{
-                      fontSize: '12.5px',
-                      color: 'var(--warn-ink)',
-                      background: 'var(--warn-bg)',
-                      border: '1px solid var(--warn-border)',
-                      borderRadius: '10px',
-                      padding: '8px 10px',
-                      marginTop: 'auto',
-                    }}
-                  >
-                    ⚠ {cand.fragrance.advertenciaExploracion}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4b. Proyectos de colección por familia */}
-      {familyProjects.length > 0 && (
-        <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
-          <div>
-            <span className="ir-eyebrow">
-              Familias en seguimiento · Sin compras redundantes
-            </span>
-            <h2 className="ir-display-md">
-              Proyectos de colección ({familyProjects.length} líneas)
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
-              gap: '14px',
-            }}
-          >
-            {familyProjects.map((proj) => {
-              const linkedItems = proj.fraganciaIdsExternos
-                .map((extId) => summaryByExternalId.get(extId))
-                .filter((s): s is NonNullable<typeof s> => Boolean(s));
-              const ownedCount = linkedItems.filter((s) => s.isOwnedByMe).length;
-
-              return (
-                <article
-                  key={proj.familia}
-                  className="ir-stack-3"
-                  style={{
-                    padding: '16px',
-                    borderRadius: '14px',
-                    background: 'var(--input-bg)',
-                    border: '1px solid var(--rule)',
-                  }}
-                >
-                  <div className="ir-row-between" style={{ gap: '8px' }}>
-                    <h3 className="font-display" style={{ fontSize: '21px' }}>
-                      {proj.familia}
-                    </h3>
-                    <span className="ir-badge tabular" style={{ fontSize: '11.5px' }}>
-                      {ownedCount > 0 ? `${ownedCount} propio · ` : ''}
-                      {linkedItems.length} ref.
-                    </span>
-                  </div>
-                  {proj.descripcion && (
-                    <p style={{ fontSize: '13.5px', color: 'var(--secondary)' }}>
-                      {proj.descripcion}
-                    </p>
-                  )}
-                  {linkedItems.length > 0 && (
-                    <div className="ir-row" style={{ gap: '6px' }}>
-                      {linkedItems.map((it) => {
-                        const badgeCls = it.isOwnedByMe
-                          ? 'ir-badge-owned'
-                          : it.fragrance.prioridadOrigen === 'inmediata' ||
-                              it.fragrance.prioridadOrigen === 'alta'
-                            ? 'ir-badge-gold'
-                            : it.fragrance.prioridadOrigen === 'evitar'
-                              ? ''
-                              : 'ir-badge-tested';
-                        return (
-                          <Link
-                            key={it.fragrance.id}
-                            href={`/ficha/${encodeURIComponent(it.fragrance.id)}`}
-                            prefetch={false}
-                            className={`ir-badge ${badgeCls}`}
-                            style={{ fontSize: '12px', padding: '3px 9px' }}
-                          >
-                            {it.fragrance.nombre}
-                            {it.isOwnedByMe ? ' ✓' : ''}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {proj.estrategia && (
-                    <p
-                      className="ir-meta"
-                      style={{
-                        fontSize: '12.5px',
-                        paddingTop: '8px',
-                        borderTop: '1px solid var(--rule)',
-                        marginTop: 'auto',
-                      }}
-                    >
-                      <strong style={{ color: 'var(--ink)' }}>Estrategia:</strong>{' '}
-                      {proj.estrategia}
-                    </p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 4c. Umbrales de rendimiento objetivo para evaluar futuras compras */}
-      {thresholds.length > 0 && (
-        <section className="ir-card ir-stack-3">
-          <div>
-            <span className="ir-eyebrow">
-              Criterio objetivo de evaluación · 30/20/20/15/10/5
-            </span>
-            <h2 className="ir-display-md">Umbrales de rendimiento deseados</h2>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--rule)' }}>
-                  <th
-                    style={{
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      fontSize: '12.5px',
-                      color: 'var(--secondary)',
-                    }}
-                  >
-                    Variable
-                  </th>
-                  <th
-                    style={{
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      fontSize: '12.5px',
-                      color: 'var(--secondary)',
-                    }}
-                  >
-                    Aceptable
-                  </th>
-                  <th
-                    style={{
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      fontSize: '12.5px',
-                      color: 'var(--electric-1)',
-                    }}
-                  >
-                    Excelente
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {thresholds.map((t) => (
-                  <tr
-                    key={t.variable}
-                    style={{ borderBottom: '1px solid var(--rule)' }}
-                  >
-                    <td
-                      style={{
-                        padding: '9px 12px',
-                        fontSize: '13.5px',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {t.variable}
-                    </td>
-                    <td
-                      style={{
-                        padding: '9px 12px',
-                        fontSize: '13.5px',
-                        color: 'var(--secondary)',
-                      }}
-                    >
-                      {t.aceptable}
-                    </td>
-                    <td
-                      style={{
-                        padding: '9px 12px',
-                        fontSize: '13.5px',
-                        color: 'var(--ink)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {t.excelente}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* 5. Referencia rápida si alguien quiere regalarte */}
-      <section className="ir-grid-12">
-        {prefs && prefs.evitar.length > 0 && (
-          <div className="col-5 ir-card ir-stack-3">
-            <span className="ir-eyebrow" style={{ color: 'var(--danger)' }}>
-              <Prohibit size={16} weight="duotone" /> Acordes a evitar
-            </span>
-            <h2 className="ir-display-md">Qué evitar al elegir o regalar</h2>
-            <div className="ir-row" style={{ gap: '8px' }}>
-              {prefs.evitar.map((ev) => (
-                <span
-                  key={ev}
-                  className="ir-badge"
-                  style={{
-                    borderColor: 'rgba(210, 48, 68, 0.35)',
-                    color: 'var(--danger)',
-                  }}
-                >
-                  {ev}
-                </span>
-              ))}
+                <DownloadSimple size={18} weight="duotone" aria-hidden="true" />
+                Descargar guía HTML ({publicProjection.length})
+              </button>
+              <button
+                type="button"
+                className="ir-btn ir-btn-botanical"
+                onClick={handleCopyGiftPrompt}
+              >
+                <Copy size={18} weight="duotone" aria-hidden="true" />
+                {promptCopied
+                  ? 'Prompt copiado'
+                  : 'Copiar prompt para regalar (IA)'}
+              </button>
             </div>
-          </div>
-        )}
+          </section>
 
-        <div
-          className={`${prefs && prefs.evitar.length > 0 ? 'col-7' : 'col-12'} ir-card ir-stack-3`}
-        >
-          <span className="ir-eyebrow">
-            <CheckCircle size={16} weight="duotone" /> Para no duplicar si es
-            regalo
-          </span>
-          <h2 className="ir-display-md">
-            Ya están en mi colección ({ownedFragrances.length})
-          </h2>
-          <div className="ir-row" style={{ gap: '8px' }}>
-            {ownedFragrances.map((s) => (
-              <span key={s.fragrance.id} className="ir-badge">
-                {s.fragrance.nombre}
+          <section className="ir-grid-12">
+            {prefs && prefs.evitar.length > 0 && (
+              <div className="col-5 ir-card ir-stack-3">
+                <span className="ir-eyebrow" style={{ color: 'var(--danger)' }}>
+                  <Prohibit size={16} weight="duotone" /> Acordes a evitar
+                </span>
+                <h3 className="ir-display-md">Mejor evitar</h3>
+                <div className="ir-row" style={{ gap: '8px' }}>
+                  {prefs.evitar.map((ev) => (
+                    <span
+                      key={ev}
+                      className="ir-badge"
+                      style={{
+                        borderColor: 'rgba(210, 48, 68, 0.35)',
+                        color: 'var(--danger)',
+                        fontSize: '12.5px',
+                      }}
+                    >
+                      {ev}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div
+              className={`${prefs && prefs.evitar.length > 0 ? 'col-7' : 'col-12'} ir-card ir-stack-3`}
+            >
+              <span className="ir-eyebrow">
+                <CheckCircle size={16} weight="duotone" /> No duplicar
               </span>
-            ))}
-          </div>
-          <p className="ir-meta" style={{ fontSize: '13px' }}>
-            <Gift
-              size={14}
-              weight="duotone"
-              style={{ verticalAlign: 'middle' }}
-            />{' '}
-            Si tienes duda sobre concentración o stock, una muestra o decant de
-            las prioridades o del territorio de bosque siempre es un gran
-            acierto.
-          </p>
+              <h3 className="ir-display-md">
+                Ya están en mi colección ({ownedFragrances.length})
+              </h3>
+              <div className="ir-row" style={{ gap: '8px' }}>
+                {ownedFragrances.map((s) => (
+                  <span key={s.fragrance.id} className="ir-badge">
+                    {s.fragrance.nombre}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
-        </>
       )}
     </div>
   );

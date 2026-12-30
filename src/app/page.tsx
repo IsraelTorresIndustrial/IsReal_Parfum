@@ -11,7 +11,6 @@ import {
 } from '@phosphor-icons/react';
 import { useLab } from '../context/LabContext';
 import { useThemeStudio } from '../context/ThemeStudioContext';
-import { OwnershipAndExperienceBadges } from '../components/StatusBadges';
 import {
   OlfactoryRadarChart,
   type RadarSeries,
@@ -24,10 +23,13 @@ import {
 } from '../domain/radar';
 import { buildPublicGiftProjection } from '../domain/gifts';
 
+type DnaTab = 'identidades' | 'huella' | 'limites';
+
 export default function InicioPage() {
   const { hydrated, summaries, snapshot } = useLab();
   const { isDark } = useThemeStudio();
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [dnaTab, setDnaTab] = useState<DnaTab>('identidades');
 
   // Solo los perfumes propios del dueño para protagonizar Inicio y la Vitrina
   const myPerfumes = useMemo(() => {
@@ -177,115 +179,102 @@ export default function InicioPage() {
     });
   }
 
+  const hasDnaSection =
+    territories.length > 0 ||
+    footprint.length > 0 ||
+    Boolean(prefs) ||
+    pendientesOrigen.length > 0;
+
   return (
     <div className="ir-stack-6">
       {/* ====================================================================
-          FILA 1 · BENTO HERO (Solo tus perfumes) + MÉTRICAS & RADAR
+          FILA 1 · VITRINA PROTAGONISTA (LIMPIA Y SERENA) + 4 KPIs & RADAR
          ==================================================================== */}
       <section
         className="ir-grid-12 ir-animate-in"
         aria-labelledby="hero-fragrance-heading"
       >
         <div className="col-8 ir-plinth ir-stack-4">
-          <div className="ir-row-between">
+          <div className="ir-row-between" style={{ gap: '8px' }}>
             <span className="ir-eyebrow">
               <span className="ir-live-dot" aria-hidden="true" />
               En mi colección
-              {protagonist.fragrance.perfilReferencia?.familiaOlfativa
-                ? ` · ${protagonist.fragrance.perfilReferencia.familiaOlfativa}`
+              {protagonist.fragrance.marca
+                ? ` · ${protagonist.fragrance.marca}`
                 : ''}
             </span>
-            <OwnershipAndExperienceBadges summary={protagonist} />
+            {typeof protagonist.fragrance.afinidadEstimada === 'number' && (
+              <span className="ir-badge ir-badge-gold tabular">
+                Afinidad {formatScore10(protagonist.fragrance.afinidadEstimada)}
+              </span>
+            )}
           </div>
 
-          <div>
-            {(protagonist.fragrance.marca ||
-              protagonist.fragrance.concentracion) && (
-              <p className="ir-meta">
-                {[
-                  protagonist.fragrance.marca,
-                  protagonist.fragrance.concentracion,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            )}
+          <div className="ir-stack-2">
             <h1 id="hero-fragrance-heading" className="ir-display-xl">
               {protagonist.fragrance.nombre}
             </h1>
-            {(typeof protagonist.fragrance.afinidadEstimada === 'number' ||
-              protagonist.fragrance.rolColeccion ||
-              typeof protagonist.fragrance.perfilReferencia
-                ?.duracionComunitaria === 'number') && (
-              <div
-                className="ir-row tabular"
-                style={{ gap: '10px', marginTop: '8px' }}
-              >
-                {typeof protagonist.fragrance.afinidadEstimada === 'number' && (
-                  <span className="ir-badge ir-badge-gold">
-                    Afinidad est.{' '}
-                    {formatScore10(protagonist.fragrance.afinidadEstimada)}
-                  </span>
-                )}
-                {protagonist.fragrance.rolColeccion && (
-                  <span className="ir-badge">
-                    {protagonist.fragrance.rolColeccion}
-                  </span>
-                )}
-                {typeof protagonist.fragrance.perfilReferencia
-                  ?.duracionComunitaria === 'number' &&
-                  typeof protagonist.fragrance.perfilReferencia
-                    ?.estelaComunitaria === 'number' && (
-                    <span className="ir-badge ir-badge-tested">
-                      Parfumo:{' '}
-                      {protagonist.fragrance.perfilReferencia.duracionComunitaria
-                        .toFixed(1)
-                        .replace('.', ',')}{' '}
-                      dur. ·{' '}
-                      {protagonist.fragrance.perfilReferencia.estelaComunitaria
-                        .toFixed(1)
-                        .replace('.', ',')}{' '}
-                      estela
-                    </span>
-                  )}
-              </div>
-            )}
-          </div>
 
-          {protagonist.tipos.length > 0 && (
             <div className="ir-row" style={{ gap: '8px' }}>
-              {protagonist.tipos.map((tid) => {
+              {protagonist.fragrance.rolColeccion && (
+                <span
+                  className="ir-badge ir-badge-owned"
+                  style={{ fontSize: '12.5px', padding: '3px 10px' }}
+                >
+                  {protagonist.fragrance.rolColeccion}
+                </span>
+              )}
+              {protagonist.tipos.slice(0, 2).map((tid) => {
                 const td = getPerfumeTypeDef(tid);
                 return (
                   <Link
                     key={tid}
                     href={`/coleccion?prop=mios&tipos=${tid}`}
                     className="ir-badge"
-                    style={{ borderColor: td.color }}
+                    style={{
+                      fontSize: '12.5px',
+                      padding: '3px 10px',
+                      borderColor: td.color,
+                    }}
                   >
                     <span
                       aria-hidden="true"
                       style={{
-                        width: '8px',
-                        height: '8px',
+                        width: '7px',
+                        height: '7px',
                         borderRadius: '999px',
                         background: td.color,
                       }}
                     />
-                    {td.label}
+                    {td.shortLabel}
                   </Link>
                 );
               })}
+              {typeof protagonist.fragrance.perfilReferencia
+                ?.duracionComunitaria === 'number' &&
+                typeof protagonist.fragrance.perfilReferencia
+                  ?.estelaComunitaria === 'number' && (
+                  <span
+                    className="ir-meta tabular"
+                    style={{ fontSize: '12.5px', marginLeft: '2px' }}
+                  >
+                    Parfumo{' '}
+                    {protagonist.fragrance.perfilReferencia.duracionComunitaria
+                      .toFixed(1)
+                      .replace('.', ',')}{' '}
+                    /{' '}
+                    {protagonist.fragrance.perfilReferencia.estelaComunitaria
+                      .toFixed(1)
+                      .replace('.', ',')}
+                  </span>
+                )}
             </div>
-          )}
+          </div>
 
           <blockquote className="ir-observation-quote">
-            <p className="ir-eyebrow" style={{ marginBottom: '6px' }}>
-              Mi impresión cualitativa
-            </p>
             <p>“{qualitativeQuote}”</p>
             {protagonist.fragrance.notasOriginales && (
-              <footer className="ir-meta" style={{ marginTop: '8px' }}>
+              <footer className="ir-meta" style={{ marginTop: '8px', fontSize: '13.5px' }}>
                 {protagonist.fragrance.notasOriginales}
               </footer>
             )}
@@ -297,7 +286,7 @@ export default function InicioPage() {
               prefetch={false}
               className="ir-btn ir-btn-primary"
             >
-              Ver radar y ficha completa
+              Ver ficha y radar
               <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Link>
             <Link
@@ -310,7 +299,7 @@ export default function InicioPage() {
             </Link>
             <Link href="/deseos" className="ir-btn ir-btn-secondary">
               <Sparkle size={18} weight="duotone" aria-hidden="true" />
-              Próximos Perfumes
+              Próximos
             </Link>
           </div>
 
@@ -397,7 +386,7 @@ export default function InicioPage() {
               <OlfactoryRadarChart
                 series={protagonistRadarSeries}
                 compact
-                title="Silueta técnica (internet)"
+                title="Silueta técnica"
                 avoidTerms={prefs?.evitar ?? []}
               />
             </div>
@@ -406,7 +395,7 @@ export default function InicioPage() {
       </section>
 
       {/* ====================================================================
-          FILA 2 · MIS PERFUMES (8 col) + BALANCE POR TIPO Y PRÓXIMOS (4 col)
+          FILA 2 · MIS PERFUMES (8 col) + BALANCE Y ATAJOS LIMPIOS (4 col)
          ==================================================================== */}
       <section className="ir-grid-12 ir-animate-in ir-delay-1">
         <div className="col-8 ir-card ir-stack-4">
@@ -440,7 +429,7 @@ export default function InicioPage() {
                   <div className="ir-row-between" style={{ gap: '6px' }}>
                     <span className="ir-meta tabular" style={{ fontSize: '12px' }}>
                       {typeof item.fragrance.afinidadEstimada === 'number'
-                        ? `${formatScore10(item.fragrance.afinidadEstimada)} · ${formatAfinidadLabel(item.fragrance.afinidadOrigen)}`
+                        ? formatScore10(item.fragrance.afinidadEstimada)
                         : formatAfinidadLabel(item.fragrance.afinidadOrigen)}
                     </span>
                     {primaryType && (
@@ -482,7 +471,6 @@ export default function InicioPage() {
         </div>
 
         <div className="col-4 ir-stack-4">
-          {/* Balance visual de MIS perfumes por tipo (permite detectar huecos en 2 segundos) */}
           <div className="ir-card ir-stack-3">
             <span className="ir-eyebrow">Balance de mi colección</span>
             <h2 className="ir-display-md">Tipos en mis frascos</h2>
@@ -504,7 +492,7 @@ export default function InicioPage() {
                   </div>
                   <div
                     style={{
-                      height: '7px',
+                      height: '6px',
                       borderRadius: '999px',
                       background: 'var(--input-bg)',
                       border: '1px solid var(--rule)',
@@ -528,223 +516,146 @@ export default function InicioPage() {
           <Link
             href="/deseos"
             className="ir-plinth ir-card-interactive ir-stack-2"
+            style={{ padding: '18px' }}
           >
             <div className="ir-row-between">
-              <span className="ir-eyebrow">Siguiente paso</span>
-              <Sparkle size={20} weight="duotone" color="var(--electric-3)" />
+              <span className="ir-eyebrow">Roadmap y regalo</span>
+              <Sparkle size={19} weight="duotone" color="var(--electric-3)" />
             </div>
             <h2 className="ir-display-md">Próximos Perfumes</h2>
-            <p className="ir-meta">
-              {upcomingTotal} opciones priorizadas, territorio verde por probar
-              y vista compartible si alguien quiere regalarte.
+            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+              Top 10 ordenado, proyectos por familia y lista lista para tienda.
             </p>
           </Link>
 
-          <Link
-            href="/investigar"
-            className="ir-card ir-card-interactive ir-stack-2"
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: '12px',
+            }}
           >
-            <div className="ir-row-between">
-              <span className="ir-eyebrow">Para preguntar en tienda</span>
-              <Binoculars size={20} weight="duotone" color="var(--electric-1)" />
-            </div>
-            <h2 className="ir-display-md">
-              Investigar ({investigateCount})
-            </h2>
-            <p className="ir-meta">
-              Top 5 próxima visita, precios referenciales y lista copiable por
-              categoría.
-            </p>
-          </Link>
+            <Link
+              href="/investigar"
+              className="ir-card ir-card-interactive ir-stack-2"
+              style={{ padding: '14px 16px' }}
+            >
+              <Binoculars size={19} weight="duotone" color="var(--electric-1)" />
+              <strong style={{ fontSize: '15px' }}>Investigar</strong>
+              <span className="ir-meta" style={{ fontSize: '12px' }}>
+                {investigateCount} para tienda
+              </span>
+            </Link>
 
-          <Link
-            href="/atlas"
-            className="ir-card ir-card-interactive ir-stack-2"
-          >
-            <div className="ir-row-between">
-              <span className="ir-eyebrow">Mapa y glosario</span>
-              <Compass size={20} weight="duotone" color="var(--electric-2)" />
-            </div>
-            <h2 className="ir-display-md">Atlas sensorial de 2 ejes</h2>
-          </Link>
+            <Link
+              href="/atlas"
+              className="ir-card ir-card-interactive ir-stack-2"
+              style={{ padding: '14px 16px' }}
+            >
+              <Compass size={19} weight="duotone" color="var(--electric-2)" />
+              <strong style={{ fontSize: '15px' }}>Atlas</strong>
+              <span className="ir-meta" style={{ fontSize: '12px' }}>
+                3 niveles + mapa
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* ====================================================================
-          FILA 3 · ADN OLFATIVO + PENDIENTES DEL PERFIL
+          FILA 3 · MI ADN OLFATIVO EN 3 PESTAÑAS SERENAS (CERO BOMBARDEO)
          ==================================================================== */}
-      {(prefs || pendientesOrigen.length > 0) && (
-        <section className="ir-grid-12 ir-animate-in ir-delay-2">
-          {prefs && (
-            <div
-              className={`${pendientesOrigen.length > 0 ? 'col-7' : 'col-12'} ir-card ir-stack-4`}
+      {hasDnaSection && (
+        <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
+          <div className="ir-row-between">
+            <div>
+              <span className="ir-eyebrow">Brújula personal</span>
+              <h2 className="ir-display-md">Mi ADN olfativo</h2>
+            </div>
+            {snapshot.meta.fechaCorteOrigen && (
+              <span className="ir-meta tabular" style={{ fontSize: '12.5px' }}>
+                Actualizado {snapshot.meta.fechaCorteOrigen}
+              </span>
+            )}
+          </div>
+
+          <div className="ir-tabs" role="tablist" aria-label="Dimensiones de tu ADN olfativo">
+            <button
+              type="button"
+              role="tab"
+              className="ir-tab"
+              aria-selected={dnaTab === 'identidades'}
+              onClick={() => setDnaTab('identidades')}
             >
-              <div className="ir-row-between">
-                <div>
-                  <span className="ir-eyebrow">Brújula personal</span>
-                  <h2 className="ir-display-md">
-                    ADN Olfativo, territorio y límites
-                  </h2>
-                </div>
-                {snapshot.meta.fechaCorteOrigen && (
-                  <span className="ir-badge tabular">
-                    Corte {snapshot.meta.fechaCorteOrigen}
-                  </span>
-                )}
-              </div>
+              3 Identidades
+            </button>
+            {footprint.length > 0 && (
+              <button
+                type="button"
+                role="tab"
+                className="ir-tab"
+                aria-selected={dnaTab === 'huella'}
+                onClick={() => setDnaTab('huella')}
+              >
+                Huella /10
+                <span className="ir-tab-count tabular">{footprint.length}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              role="tab"
+              className="ir-tab"
+              aria-selected={dnaTab === 'limites'}
+              onClick={() => setDnaTab('limites')}
+            >
+              Límites y pendientes
+              {pendientesOrigen.length > 0 && (
+                <span className="ir-tab-count tabular">
+                  {pendientesOrigen.length}
+                </span>
+              )}
+            </button>
+          </div>
 
+          {dnaTab === 'identidades' && (
+            <div className="ir-stack-4">
               {territories.length > 0 && (
-                <div className="ir-stack-2">
-                  <span className="ir-meta">Tus 3 grandes identidades olfativas:</span>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
-                      gap: '12px',
-                    }}
-                  >
-                    {territories.map((t) => (
-                      <div
-                        key={t.id}
-                        style={{
-                          padding: '12px 14px',
-                          borderRadius: '14px',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--rule)',
-                          borderTop: `3px solid ${t.color ?? 'var(--electric-1)'}`,
-                        }}
-                        className="ir-stack-2"
-                      >
-                        <strong style={{ fontSize: '14.5px', color: 'var(--ink)' }}>
-                          {t.nombre}
-                        </strong>
-                        <p className="ir-meta" style={{ fontSize: '12.5px' }}>
-                          {t.descripcion}
+                <div className="ir-versus-grid">
+                  {territories.map((t) => (
+                    <div
+                      key={t.id}
+                      style={{
+                        padding: '16px',
+                        borderRadius: '14px',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--rule)',
+                        borderTop: `3.5px solid ${t.color ?? 'var(--electric-1)'}`,
+                      }}
+                      className="ir-stack-2"
+                    >
+                      <strong style={{ fontSize: '16px', color: 'var(--ink)' }}>
+                        {t.nombre}
+                      </strong>
+                      <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+                        {t.descripcion}
+                      </p>
+                      {t.referencias.length > 0 && (
+                        <p
+                          style={{
+                            fontSize: '12.5px',
+                            color: 'var(--accent)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Ref.: {t.referencias.join(' · ')}
                         </p>
-                        {t.referencias.length > 0 && (
-                          <p
-                            style={{
-                              fontSize: '12px',
-                              color: 'var(--accent)',
-                              fontWeight: 600,
-                            }}
-                          >
-                            Ref.: {t.referencias.join(' · ')}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
 
-              {footprint.length > 0 && (
-                <div className="ir-stack-2">
-                  <span className="ir-meta">
-                    Huella de preferencias estimada (0–10 · interpretación editorial):
-                  </span>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                      gap: '8px 16px',
-                      padding: '12px 14px',
-                      borderRadius: '14px',
-                      background: 'var(--input-bg)',
-                      border: '1px solid var(--rule)',
-                    }}
-                  >
-                    {footprint.map((fp) => {
-                      const barColor =
-                        fp.tipo === 'evitar'
-                          ? 'var(--danger)'
-                          : fp.tipo === 'neutral'
-                            ? 'var(--electric-2)'
-                            : 'var(--electric-1)';
-                      return (
-                        <div key={fp.dimension}>
-                          <div
-                            className="ir-row-between tabular"
-                            style={{ fontSize: '12.5px', marginBottom: '3px' }}
-                          >
-                            <span style={{ color: 'var(--ink)', fontWeight: 500 }}>
-                              {fp.dimension}
-                            </span>
-                            <strong style={{ color: barColor }}>
-                              {formatScore10(fp.puntaje)}
-                            </strong>
-                          </div>
-                          <div
-                            style={{
-                              height: '5px',
-                              borderRadius: '999px',
-                              background: 'var(--surface)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${Math.min(100, Math.max(4, fp.puntaje * 10))}%`,
-                                height: '100%',
-                                borderRadius: '999px',
-                                background: barColor,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {prefs.principales.length > 0 && (
-                <div className="ir-stack-2">
-                  <span className="ir-meta">Centro de gravedad:</span>
-                  <div className="ir-row" style={{ gap: '8px' }}>
-                    {prefs.principales.map((p) => (
-                      <span key={p} className="ir-badge ir-badge-owned">
-                        {p}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {prefs.exploracion.length > 0 && (
-                <div className="ir-stack-2">
-                  <span className="ir-meta">Territorio a explorar:</span>
-                  <div className="ir-row" style={{ gap: '8px' }}>
-                    {prefs.exploracion.map((ex) => (
-                      <span key={ex} className="ir-badge ir-badge-gold">
-                        {ex}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {prefs.evitar.length > 0 && (
-                <div className="ir-stack-2">
-                  <span className="ir-meta">Alertas / evitar:</span>
-                  <div className="ir-row" style={{ gap: '8px' }}>
-                    {prefs.evitar.map((ev) => (
-                      <span
-                        key={ev}
-                        className="ir-badge"
-                        style={{
-                          borderColor: 'rgba(210, 48, 68, 0.35)',
-                          color: 'var(--danger)',
-                        }}
-                      >
-                        {ev}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {prefs.contrasteDulce && (
+              {prefs?.contrasteDulce && (
                 <p className="ir-meta" style={{ fontSize: '14px' }}>
                   <strong style={{ color: 'var(--ink)' }}>Matiz clave:</strong>{' '}
                   {prefs.contrasteDulce}
@@ -753,25 +664,145 @@ export default function InicioPage() {
             </div>
           )}
 
-          {pendientesOrigen.length > 0 && (
-            <div className={`${prefs ? 'col-5' : 'col-12'} ir-card ir-stack-3`}>
-              <span className="ir-eyebrow">Pendientes para el chat</span>
-              <h2 className="ir-display-md">Próximos datos por completar</h2>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: '18px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '10px',
-                  color: 'var(--secondary)',
-                  fontSize: '14px',
-                }}
-              >
-                {pendientesOrigen.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
+          {dnaTab === 'huella' && footprint.length > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns:
+                  'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+                gap: '10px 20px',
+              }}
+            >
+              {footprint.map((fp) => {
+                const barColor =
+                  fp.tipo === 'evitar'
+                    ? 'var(--danger)'
+                    : fp.tipo === 'neutral'
+                      ? 'var(--electric-2)'
+                      : 'var(--electric-1)';
+                return (
+                  <div key={fp.dimension}>
+                    <div
+                      className="ir-row-between tabular"
+                      style={{ fontSize: '13px', marginBottom: '4px' }}
+                    >
+                      <span style={{ color: 'var(--ink)', fontWeight: 500 }}>
+                        {fp.dimension}
+                      </span>
+                      <strong style={{ color: barColor }}>
+                        {formatScore10(fp.puntaje)}
+                      </strong>
+                    </div>
+                    <div
+                      style={{
+                        height: '6px',
+                        borderRadius: '999px',
+                        background: 'var(--input-bg)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${Math.min(100, Math.max(4, fp.puntaje * 10))}%`,
+                          height: '100%',
+                          borderRadius: '999px',
+                          background: barColor,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {dnaTab === 'limites' && (
+            <div className="ir-versus-grid">
+              {prefs && (
+                <div
+                  className="ir-stack-3"
+                  style={{
+                    padding: '16px',
+                    borderRadius: '14px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--rule)',
+                  }}
+                >
+                  {prefs.evitar.length > 0 && (
+                    <div className="ir-stack-2">
+                      <span className="ir-eyebrow" style={{ fontSize: '11.5px', color: 'var(--danger)' }}>
+                        Evitar / penalizar
+                      </span>
+                      <div className="ir-row" style={{ gap: '6px' }}>
+                        {prefs.evitar.map((ev) => (
+                          <span
+                            key={ev}
+                            className="ir-badge"
+                            style={{
+                              fontSize: '12.5px',
+                              padding: '3px 10px',
+                              borderColor: 'rgba(210, 48, 68, 0.35)',
+                              color: 'var(--danger)',
+                            }}
+                          >
+                            {ev}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {prefs.exploracion.length > 0 && (
+                    <div className="ir-stack-2">
+                      <span className="ir-eyebrow" style={{ fontSize: '11.5px' }}>
+                        Territorio por explorar
+                      </span>
+                      <div className="ir-row" style={{ gap: '6px' }}>
+                        {prefs.exploracion.map((ex) => (
+                          <span
+                            key={ex}
+                            className="ir-badge ir-badge-gold"
+                            style={{ fontSize: '12.5px', padding: '3px 10px' }}
+                          >
+                            {ex}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {pendientesOrigen.length > 0 && (
+                <div
+                  className="ir-stack-2"
+                  style={{
+                    padding: '16px',
+                    borderRadius: '14px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--rule)',
+                  }}
+                >
+                  <span className="ir-eyebrow" style={{ fontSize: '11.5px' }}>
+                    Próximos datos por completar en chat
+                  </span>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: '18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '7px',
+                      color: 'var(--secondary)',
+                      fontSize: '13.5px',
+                    }}
+                  >
+                    {pendientesOrigen.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </section>

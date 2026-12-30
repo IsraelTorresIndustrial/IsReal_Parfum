@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -33,6 +33,8 @@ import {
   type RadarSeries,
 } from '../../../components/OlfactoryRadarChart';
 
+type TechnicalTab = 'radar' | 'piramide' | 'matriz';
+
 export default function FichaDetailPage() {
   const params = useParams<{ id: string }>();
   const rawId = params?.id ?? '';
@@ -44,13 +46,13 @@ export default function FichaDetailPage() {
 
   const { hydrated, summaries, snapshot } = useLab();
   const { isDark } = useThemeStudio();
+  const [techTab, setTechTab] = useState<TechnicalTab>('radar');
 
   const summary = useMemo(
     () => summaries.find((s) => s.fragrance.id === fraganciaId) ?? null,
     [summaries, fraganciaId]
   );
 
-  // Sugerencias de pares útiles para comparar con 1 clic
   const comparisonPeers = useMemo(() => {
     if (!summary) return [];
     return summaries
@@ -121,8 +123,15 @@ export default function FichaDetailPage() {
     fragrance.experienciaOriginal ??
     'Aún sin comentario cualitativo registrado.';
 
+  const hasMatrixOrParfumo = Boolean(
+    typeof fragrance.perfilReferencia?.duracionComunitaria === 'number' ||
+      typeof fragrance.perfilReferencia?.estelaComunitaria === 'number' ||
+      (fragrance.perfilReferencia?.acordesMatriz &&
+        Object.keys(fragrance.perfilReferencia.acordesMatriz).length > 0)
+  );
+
   return (
-    <div className="ir-stack-8">
+    <div className="ir-stack-6">
       <div>
         {fromUrl ? (
           <Link href={fromUrl} className="ir-btn ir-btn-ghost">
@@ -142,7 +151,7 @@ export default function FichaDetailPage() {
       </div>
 
       {/* ====================================================================
-          BLOQUE 1 · MI MIRADA CUALITATIVA (Opiniones reales y contexto personal)
+          BLOQUE 1 · MI MIRADA CUALITATIVA (PROTAGONISTA Y LIMPIA)
          ==================================================================== */}
       <header className="ir-grid-12 ir-animate-in">
         <div className="col-8 ir-plinth ir-stack-4">
@@ -156,38 +165,39 @@ export default function FichaDetailPage() {
             <h1 className="ir-display-xl">{fragrance.nombre}</h1>
           </div>
 
-          <OwnershipAndExperienceBadges summary={summary} />
-
-          {summary.tipos.length > 0 && (
-            <div className="ir-row" style={{ gap: '8px' }}>
-              {summary.tipos.map((tid) => {
-                const td = getPerfumeTypeDef(tid);
-                return (
-                  <Link
-                    key={tid}
-                    href={`/coleccion?prop=mios&tipos=${tid}`}
-                    className="ir-badge"
-                    style={{ borderColor: td.color }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '999px',
-                        background: td.color,
-                      }}
-                    />
-                    {td.label}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <div className="ir-row" style={{ gap: '8px' }}>
+            <OwnershipAndExperienceBadges summary={summary} />
+            {summary.tipos.slice(0, 2).map((tid) => {
+              const td = getPerfumeTypeDef(tid);
+              return (
+                <Link
+                  key={tid}
+                  href={`/coleccion?prop=mios&tipos=${tid}`}
+                  className="ir-badge"
+                  style={{
+                    fontSize: '12.5px',
+                    padding: '4px 10px',
+                    borderColor: td.color,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '7px',
+                      height: '7px',
+                      borderRadius: '999px',
+                      background: td.color,
+                    }}
+                  />
+                  {td.shortLabel}
+                </Link>
+              );
+            })}
+          </div>
 
           <blockquote className="ir-observation-quote">
             <p>“{qualitativeHeadline}”</p>
-            <footer className="ir-meta" style={{ marginTop: '8px' }}>
+            <footer className="ir-meta" style={{ marginTop: '8px', fontSize: '13px' }}>
               {summary.latestObservation
                 ? `Observación en sesión (${formatEtapaLabel(summary.latestObservation.etapa)} · ${formatInstanteLegible(summary.latestObservation.instante)})`
                 : fragrance.fechaReferenciaOriginal
@@ -207,7 +217,7 @@ export default function FichaDetailPage() {
               className="ir-stack-2"
             >
               <span className="ir-eyebrow">
-                Evidencia real observada en piel (prioridad sobre internet)
+                Evidencia real observada en piel
               </span>
               <ul
                 style={{
@@ -216,7 +226,7 @@ export default function FichaDetailPage() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '6px',
-                  fontSize: '14.5px',
+                  fontSize: '14px',
                   color: 'var(--ink)',
                 }}
               >
@@ -229,31 +239,22 @@ export default function FichaDetailPage() {
 
           {fragrance.advertenciaExploracion && (
             <div className="ir-alert ir-alert-warn" role="note">
-              <strong>Advertencia de exploración (no comprar a ciegas):</strong>{' '}
+              <strong>Advertencia de exploración:</strong>{' '}
               {fragrance.advertenciaExploracion}
             </div>
           )}
 
           {fragrance.notasOriginales && (
-            <div
-              style={{
-                padding: '14px 18px',
-                borderRadius: '14px',
-                background: 'var(--input-bg)',
-                border: '1px solid var(--rule)',
-              }}
-              className="ir-stack-2"
-            >
-              <span className="ir-eyebrow">Matices y notas personales</span>
-              <p style={{ fontSize: '15px', color: 'var(--ink)' }}>
-                {fragrance.notasOriginales}
-              </p>
-            </div>
+            <p className="ir-meta" style={{ fontSize: '14px' }}>
+              <strong style={{ color: 'var(--ink)' }}>Matices personales:</strong>{' '}
+              {fragrance.notasOriginales}
+            </p>
           )}
 
           <div className="ir-row">
             <Link
               href={`/laboratorio?a=${encodeURIComponent(fragrance.id)}`}
+              prefetch={false}
               className="ir-btn ir-btn-primary"
             >
               <ArrowsLeftRight size={19} weight="duotone" aria-hidden="true" />
@@ -261,42 +262,42 @@ export default function FichaDetailPage() {
             </Link>
             <Link href="/atlas" className="ir-btn ir-btn-botanical">
               <Compass size={19} weight="duotone" aria-hidden="true" />
-              Ubicar en el Atlas
+              Atlas
             </Link>
             <Link href="/deseos" className="ir-btn ir-btn-secondary">
               <Gift size={18} weight="duotone" aria-hidden="true" />
-              Próximos Perfumes
+              Próximos
             </Link>
           </div>
         </div>
 
         <aside className="col-4 ir-card ir-stack-4">
-          <span className="ir-eyebrow">Estado en mi archivo</span>
-          <div className="ir-stack-3">
+          <span className="ir-eyebrow">Resumen de ficha</span>
+          <div className="ir-stack-2" style={{ fontSize: '14px' }}>
             <p className="ir-meta">
               Inventario:{' '}
               <strong style={{ color: 'var(--ink)' }}>
                 {fragrance.propiedad === 'confirmada'
                   ? 'En mi colección'
                   : fragrance.propiedad === 'compra_historica'
-                    ? 'Compra histórica (confirmar stock)'
+                    ? 'Compra histórica'
                     : fragrance.compraPorConfirmar
-                      ? 'Compra anunciada (por confirmar)'
-                      : 'Sin frasco en colección'}
+                      ? 'Compra por confirmar'
+                      : 'Sin frasco'}
               </strong>
             </p>
             <p className="ir-meta">
-              Afinidad cualitativa:{' '}
+              Afinidad:{' '}
               <strong style={{ color: 'var(--ink)' }}>
                 {formatAfinidadLabel(fragrance.afinidadOrigen)}
                 {typeof fragrance.afinidadEstimada === 'number'
-                  ? ` · ${formatScore10(fragrance.afinidadEstimada)} (est.)`
+                  ? ` · ${formatScore10(fragrance.afinidadEstimada)}`
                   : ''}
               </strong>
             </p>
             {fragrance.rolColeccion && (
               <p className="ir-meta">
-                Rol en colección:{' '}
+                Rol:{' '}
                 <strong style={{ color: 'var(--ink)' }}>
                   {fragrance.rolColeccion}
                 </strong>
@@ -304,7 +305,7 @@ export default function FichaDetailPage() {
             )}
             {typeof fragrance.precioReferenciaClp === 'number' && (
               <p className="ir-meta tabular">
-                Precio de referencia:{' '}
+                Referencia:{' '}
                 <strong style={{ color: 'var(--ink)' }}>
                   {formatClp(fragrance.precioReferenciaClp)}
                 </strong>
@@ -318,23 +319,14 @@ export default function FichaDetailPage() {
                 </strong>
               </p>
             )}
-            <p className="ir-meta tabular">
-              Formato / frasco:{' '}
-              <strong style={{ color: 'var(--ink)' }}>
-                {primaryBottle
-                  ? `${primaryBottle.formato ?? 'Formato por confirmar'}${
-                      primaryBottle.cantidadMl !== null
-                        ? ` · ${primaryBottle.cantidadMl} ml`
-                        : ''
-                    }`
-                  : 'Por confirmar'}
-              </strong>
-            </p>
-            {fragrance.fechaReferenciaOriginal && (
+            {primaryBottle && (
               <p className="ir-meta tabular">
-                Fecha de referencia:{' '}
+                Frasco:{' '}
                 <strong style={{ color: 'var(--ink)' }}>
-                  {fragrance.fechaReferenciaOriginal}
+                  {primaryBottle.formato ?? 'Por confirmar'}
+                  {primaryBottle.cantidadMl !== null
+                    ? ` · ${primaryBottle.cantidadMl} ml`
+                    : ''}
                 </strong>
               </p>
             )}
@@ -344,12 +336,12 @@ export default function FichaDetailPage() {
 
           <div className="ir-stack-2">
             <span className="ir-eyebrow">
-              <Lightbulb size={16} weight="duotone" /> Reflexión olfativa
+              <Lightbulb size={15} weight="duotone" /> Reflexión olfativa
             </span>
-            <p style={{ fontSize: '14.5px', fontWeight: 600 }}>
+            <p style={{ fontSize: '14px', fontWeight: 600 }}>
               {learningPrompt.pregunta}
             </p>
-            <p className="ir-meta" style={{ fontSize: '13.5px' }}>
+            <p className="ir-meta" style={{ fontSize: '13px' }}>
               {learningPrompt.experimentoSugerido}
             </p>
           </div>
@@ -357,58 +349,98 @@ export default function FichaDetailPage() {
       </header>
 
       {/* ====================================================================
-          BLOQUE 2 · ANÁLISIS TÉCNICO DE INTERNET (Radar Macro ↔ Micro + Pirámide)
+          BLOQUE 2 · ANÁLISIS TÉCNICO EN 3 PESTAÑAS LIMPIAS (SIN SCROLL INFINITO)
          ==================================================================== */}
       <section
-        className="ir-card ir-stack-6 ir-animate-in ir-delay-1"
+        className="ir-card ir-stack-4 ir-animate-in ir-delay-1"
         aria-label="Análisis técnico de referencia"
       >
-        <OlfactoryRadarChart
-          series={radarSeries}
-          title="Análisis técnico de internet · Macro (6 familias) ↔ Micro (12 matices)"
-          subtitle={
-            fragrance.perfilReferencia
-              ? `Datos documentados de casas y fichas de perfumería (${fragrance.perfilReferencia.fuente}${fragrance.perfilReferencia.fechaConsulta ? ` · ${fragrance.perfilReferencia.fechaConsulta}` : ''}), independientes de tu valoración cualitativa.`
-              : 'Esta fragancia aún no cuenta con ficha técnica documentada en internet (puedes pedirme en el chat que investigue su versión exacta).'
-          }
-          avoidTerms={avoidTerms}
-        />
+        <div className="ir-row-between">
+          <div>
+            <span className="ir-eyebrow">Análisis técnico de internet</span>
+            <h2 className="ir-display-md">Radar, pirámide y rendimiento</h2>
+          </div>
 
-        {fragrance.perfilReferencia && (
-          <div
-            style={{
-              paddingTop: '18px',
-              borderTop: '1px solid var(--rule)',
-            }}
-            className="ir-stack-4"
-          >
+          {fragrance.perfilReferencia && (
+            <div className="ir-tabs" role="tablist" aria-label="Vistas técnicas">
+              <button
+                type="button"
+                role="tab"
+                className="ir-tab"
+                aria-selected={techTab === 'radar'}
+                onClick={() => setTechTab('radar')}
+              >
+                Radar Macro ↔ Micro
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className="ir-tab"
+                aria-selected={techTab === 'piramide'}
+                onClick={() => setTechTab('piramide')}
+              >
+                Pirámide y acordes
+              </button>
+              {hasMatrixOrParfumo && (
+                <button
+                  type="button"
+                  role="tab"
+                  className="ir-tab"
+                  aria-selected={techTab === 'matriz'}
+                  onClick={() => setTechTab('matriz')}
+                >
+                  Matriz y Parfumo
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Pestaña 1: Radar */}
+        {(techTab === 'radar' || !fragrance.perfilReferencia) && (
+          <OlfactoryRadarChart
+            series={radarSeries}
+            title="Silueta técnica · Macro (6) ↔ Micro (12)"
+            subtitle={
+              fragrance.perfilReferencia
+                ? `Fuente: ${fragrance.perfilReferencia.fuente}${fragrance.perfilReferencia.fechaConsulta ? ` · ${fragrance.perfilReferencia.fechaConsulta}` : ''}. Independiente de tu valoración cualitativa.`
+                : 'Aún sin ficha técnica documentada; pídeme en el chat investigar su versión exacta.'
+            }
+            avoidTerms={avoidTerms}
+          />
+        )}
+
+        {/* Pestaña 2: Pirámide y Acordes */}
+        {techTab === 'piramide' && fragrance.perfilReferencia && (
+          <div className="ir-stack-4">
             <div className="ir-row-between">
-              <div>
-                <span className="ir-eyebrow">Pirámide olfativa y acordes</span>
-                <p className="ir-meta">
-                  {fragrance.perfilReferencia.familiaOlfativa && (
-                    <>
-                      Familia:{' '}
-                      <strong style={{ color: 'var(--ink)' }}>
-                        {fragrance.perfilReferencia.familiaOlfativa}
-                      </strong>
-                    </>
-                  )}
-                  {fragrance.perfilReferencia.inspiracionReferencia
-                    ? ` · Referencia de estilo: ${fragrance.perfilReferencia.inspiracionReferencia}`
-                    : ''}
-                </p>
-              </div>
+              <p className="ir-meta">
+                {fragrance.perfilReferencia.familiaOlfativa && (
+                  <>
+                    Familia:{' '}
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {fragrance.perfilReferencia.familiaOlfativa}
+                    </strong>
+                  </>
+                )}
+                {fragrance.perfilReferencia.inspiracionReferencia
+                  ? ` · Estilo: ${fragrance.perfilReferencia.inspiracionReferencia}`
+                  : ''}
+              </p>
               <div className="ir-row" style={{ gap: '6px' }}>
                 {fragrance.perfilReferencia.acordesPrincipales.map((ac) => (
-                  <span key={ac} className="ir-badge ir-badge-tested">
+                  <span
+                    key={ac}
+                    className="ir-badge ir-badge-tested"
+                    style={{ fontSize: '12.5px', padding: '3px 10px' }}
+                  >
                     {ac}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="ir-grid-cards-sm">
+            <div className="ir-versus-grid">
               {(
                 [
                   ['Salida (Apertura)', fragrance.perfilReferencia.piramide.salida],
@@ -433,21 +465,111 @@ export default function FichaDetailPage() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
 
-            {/* Valoraciones comunitarias Parfumo (/10) y Matriz de 11 acordes (0..5) */}
-            {(typeof fragrance.perfilReferencia.duracionComunitaria === 'number' ||
-              typeof fragrance.perfilReferencia.estelaComunitaria === 'number' ||
-              (fragrance.perfilReferencia.acordesMatriz &&
-                Object.keys(fragrance.perfilReferencia.acordesMatriz).length > 0)) && (
-              <div
-                className="ir-grid-2"
-                style={{
-                  paddingTop: '14px',
-                  borderTop: '1px solid var(--rule)',
-                }}
-              >
-                {(typeof fragrance.perfilReferencia.duracionComunitaria === 'number' ||
-                  typeof fragrance.perfilReferencia.estelaComunitaria === 'number') && (
+        {/* Pestaña 3: Matriz 0–5 y Parfumo */}
+        {techTab === 'matriz' &&
+          fragrance.perfilReferencia &&
+          hasMatrixOrParfumo && (
+            <div className="ir-grid-2">
+              {(typeof fragrance.perfilReferencia.duracionComunitaria ===
+                'number' ||
+                typeof fragrance.perfilReferencia.estelaComunitaria ===
+                  'number') && (
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: '14px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--rule)',
+                  }}
+                  className="ir-stack-3"
+                >
+                  <span className="ir-eyebrow">
+                    Rendimiento comunitario (Parfumo /10)
+                  </span>
+                  <div className="ir-stack-2">
+                    {typeof fragrance.perfilReferencia.duracionComunitaria ===
+                      'number' && (
+                      <div>
+                        <div
+                          className="ir-row-between tabular"
+                          style={{ fontSize: '13.5px', marginBottom: '4px' }}
+                        >
+                          <span>Duración</span>
+                          <strong>
+                            {formatScore10(
+                              fragrance.perfilReferencia.duracionComunitaria
+                            )}
+                          </strong>
+                        </div>
+                        <div
+                          style={{
+                            height: '7px',
+                            borderRadius: '999px',
+                            background: 'var(--surface)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${fragrance.perfilReferencia.duracionComunitaria * 10}%`,
+                              height: '100%',
+                              background: 'var(--electric-1)',
+                              borderRadius: '999px',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {typeof fragrance.perfilReferencia.estelaComunitaria ===
+                      'number' && (
+                      <div>
+                        <div
+                          className="ir-row-between tabular"
+                          style={{ fontSize: '13.5px', marginBottom: '4px' }}
+                        >
+                          <span>Estela</span>
+                          <strong>
+                            {formatScore10(
+                              fragrance.perfilReferencia.estelaComunitaria
+                            )}
+                          </strong>
+                        </div>
+                        <div
+                          style={{
+                            height: '7px',
+                            borderRadius: '999px',
+                            background: 'var(--surface)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${fragrance.perfilReferencia.estelaComunitaria * 10}%`,
+                              height: '100%',
+                              background: 'var(--electric-2)',
+                              borderRadius: '999px',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <p className="ir-meta" style={{ fontSize: '12px' }}>
+                    Puntaje comunitario sobre 10 (no equivale a horas ni
+                    metros).
+                    {fragrance.perfilReferencia.valoracionesExternas
+                      ? ` ${fragrance.perfilReferencia.valoracionesExternas}.`
+                      : ''}
+                  </p>
+                </div>
+              )}
+
+              {fragrance.perfilReferencia.acordesMatriz &&
+                Object.keys(fragrance.perfilReferencia.acordesMatriz).length >
+                  0 && (
                   <div
                     style={{
                       padding: '16px',
@@ -458,179 +580,80 @@ export default function FichaDetailPage() {
                     className="ir-stack-3"
                   >
                     <span className="ir-eyebrow">
-                      Rendimiento comunitario (Parfumo /10)
+                      Matriz olfativa de 11 acordes (0–5)
                     </span>
-                    <div className="ir-stack-2">
-                      {typeof fragrance.perfilReferencia.duracionComunitaria ===
-                        'number' && (
-                        <div>
-                          <div
-                            className="ir-row-between tabular"
-                            style={{ fontSize: '13.5px', marginBottom: '4px' }}
-                          >
-                            <span>Duración comunitaria</span>
-                            <strong>
-                              {formatScore10(
-                                fragrance.perfilReferencia.duracionComunitaria
-                              )}
-                            </strong>
-                          </div>
-                          <div
-                            style={{
-                              height: '7px',
-                              borderRadius: '999px',
-                              background: 'var(--surface)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${fragrance.perfilReferencia.duracionComunitaria * 10}%`,
-                                height: '100%',
-                                background: 'var(--electric-1)',
-                                borderRadius: '999px',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                      {typeof fragrance.perfilReferencia.estelaComunitaria ===
-                        'number' && (
-                        <div>
-                          <div
-                            className="ir-row-between tabular"
-                            style={{ fontSize: '13.5px', marginBottom: '4px' }}
-                          >
-                            <span>Estela comunitaria</span>
-                            <strong>
-                              {formatScore10(
-                                fragrance.perfilReferencia.estelaComunitaria
-                              )}
-                            </strong>
-                          </div>
-                          <div
-                            style={{
-                              height: '7px',
-                              borderRadius: '999px',
-                              background: 'var(--surface)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${fragrance.perfilReferencia.estelaComunitaria * 10}%`,
-                                height: '100%',
-                                background: 'var(--electric-2)',
-                                borderRadius: '999px',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <p className="ir-meta" style={{ fontSize: '12px' }}>
-                      Puntaje comunitario sobre 10 (no equivale a horas ni
-                      metros).
-                      {fragrance.perfilReferencia.valoracionesExternas
-                        ? ` ${fragrance.perfilReferencia.valoracionesExternas}.`
-                        : ''}
-                    </p>
-                  </div>
-                )}
-
-                {fragrance.perfilReferencia.acordesMatriz &&
-                  Object.keys(fragrance.perfilReferencia.acordesMatriz).length >
-                    0 && (
                     <div
                       style={{
-                        padding: '16px',
-                        borderRadius: '14px',
-                        background: 'var(--input-bg)',
-                        border: '1px solid var(--rule)',
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fill, minmax(145px, 1fr))',
+                        gap: '8px',
                       }}
-                      className="ir-stack-3"
                     >
-                      <span className="ir-eyebrow">
-                        Matriz olfativa de 11 acordes (escala 0–5)
-                      </span>
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns:
-                            'repeat(auto-fill, minmax(150px, 1fr))',
-                          gap: '8px',
-                        }}
-                      >
-                        {MATRIX_ACCORDS.map((ac) => {
-                          const val =
-                            fragrance.perfilReferencia?.acordesMatriz?.[ac.key];
-                          if (typeof val !== 'number') return null;
-                          return (
+                      {MATRIX_ACCORDS.map((ac) => {
+                        const val =
+                          fragrance.perfilReferencia?.acordesMatriz?.[ac.key];
+                        if (typeof val !== 'number') return null;
+                        return (
+                          <div
+                            key={ac.key}
+                            style={{
+                              padding: '6px 9px',
+                              borderRadius: '10px',
+                              background: 'var(--surface)',
+                              border: '1px solid var(--rule)',
+                              opacity: val === 0 ? 0.52 : 1,
+                            }}
+                          >
                             <div
-                              key={ac.key}
+                              className="ir-row-between tabular"
                               style={{
-                                padding: '6px 9px',
-                                borderRadius: '10px',
-                                background: 'var(--surface)',
-                                border: '1px solid var(--rule)',
-                                opacity: val === 0 ? 0.52 : 1,
+                                fontSize: '12px',
+                                marginBottom: '4px',
+                                flexWrap: 'nowrap',
+                                gap: '6px',
+                              }}
+                            >
+                              <span style={{ whiteSpace: 'nowrap' }}>
+                                {ac.label}
+                              </span>
+                              <strong>{val}/5</strong>
+                            </div>
+                            <div
+                              style={{
+                                height: '4px',
+                                borderRadius: '999px',
+                                background: 'var(--input-bg)',
+                                overflow: 'hidden',
                               }}
                             >
                               <div
-                                className="ir-row-between tabular"
                                 style={{
-                                  fontSize: '12px',
-                                  marginBottom: '4px',
-                                  flexWrap: 'nowrap',
-                                  gap: '6px',
+                                  width: `${(val / 5) * 100}%`,
+                                  height: '100%',
+                                  background: ac.color,
                                 }}
-                              >
-                                <span style={{ whiteSpace: 'nowrap' }}>
-                                  {ac.label}
-                                </span>
-                                <strong>{val}/5</strong>
-                              </div>
-                              <div
-                                style={{
-                                  height: '4px',
-                                  borderRadius: '999px',
-                                  background: 'var(--input-bg)',
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: `${(val / 5) * 100}%`,
-                                    height: '100%',
-                                    background: ac.color,
-                                  }}
-                                />
-                              </div>
+                              />
                             </div>
-                          );
-                        })}
-                      </div>
-                      <p className="ir-meta" style={{ fontSize: '12px' }}>
-                        Estimación ordinal (0 = no prominente · 5 = dominante),
-                        no porcentaje químico.
-                      </p>
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
-              </div>
-            )}
-          </div>
-        )}
+                  </div>
+                )}
+            </div>
+          )}
       </section>
 
       {/* ====================================================================
-          BLOQUE 3 · BITÁCORA CUALITATIVA (si existen sesiones) + COMPARACIONES RÁPIDAS
+          BLOQUE 3 · BITÁCORA + CONTRASTES RÁPIDOS
          ==================================================================== */}
       {(trials.length > 0 || comparisonPeers.length > 0) && (
         <div className="ir-grid-12 ir-animate-in ir-delay-2">
           {trials.length > 0 && (
             <section className="col-7 ir-card ir-stack-4">
               <span className="ir-eyebrow">Bitácora cualitativa</span>
-              <h2 className="ir-display-md">Evolución registrada en piel/papel</h2>
+              <h2 className="ir-display-md">Evolución en piel y papel</h2>
               {trials.map((tr) => {
                 const trObs = observations
                   .filter((o) => o.ensayoId === tr.id)
@@ -676,18 +699,18 @@ export default function FichaDetailPage() {
             <section
               className={`${trials.length > 0 ? 'col-5' : 'col-12'} ir-card ir-stack-4`}
             >
-              <span className="ir-eyebrow">Contrastes recomendados</span>
-              <h2 className="ir-display-md">
-                Superponer en radar con otros perfumes
-              </h2>
+              <span className="ir-eyebrow">Duelo directo</span>
+              <h2 className="ir-display-md">Comparar en radar con…</h2>
               <div className="ir-row">
                 {comparisonPeers.map((peer) => (
                   <Link
                     key={peer.fragrance.id}
                     href={`/laboratorio?a=${encodeURIComponent(fragrance.id)}&b=${encodeURIComponent(peer.fragrance.id)}`}
+                    prefetch={false}
                     className="ir-btn ir-btn-secondary"
+                    style={{ minHeight: '38px', padding: '6px 14px', fontSize: '13.5px' }}
                   >
-                    <ArrowsLeftRight size={16} weight="duotone" />
+                    <ArrowsLeftRight size={15} weight="duotone" />
                     vs {peer.fragrance.nombre}
                   </Link>
                 ))}
