@@ -162,6 +162,7 @@ export function getLocalDateTimeValue(date = new Date()): string {
 }
 
 const PROFILE_FP_STORAGE_KEY = 'isreal_parfum_profile_fp_v1';
+const DEMO_PURGED_KEY = 'isreal_parfum_demo_purged_v1';
 
 export function LabProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
@@ -171,81 +172,86 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
   );
   const [lastError, setLastError] = useState<string | null>(null);
 
-  const loadAndSyncPersonalStore = useCallback(async (): Promise<{
-    snapshot: LabSnapshot;
-    syncedFromLocalFile: boolean;
-  }> => {
-    let loadedPersonal = await loadSnapshot('personal');
-    let syncedFromLocalFile = false;
-    try {
-      const resp = await fetch('/api/local-profile', {
-        cache: 'no-store',
-      });
-      if (resp.ok) {
-        const data = (await resp.json()) as {
-          available?: boolean;
-          rawJson?: string | null;
-          fingerprint?: string | null;
-        };
-        if (data.available && data.rawJson) {
-          const prevFp =
-            typeof window !== 'undefined'
-              ? window.localStorage.getItem(PROFILE_FP_STORAGE_KEY)
-              : null;
-          const sameFingerprint =
-            Boolean(data.fingerprint) &&
-            prevFp === data.fingerprint &&
-            loadedPersonal.fragrances.length > 0;
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      let cached: LabSnapshot = createEmptySnapshot('personal');
+      let hasCachedData = false;
+      try {
+        // 1. Una sola lectura a IndexedDB para hidratación inmediata
+        cached = await loadSnapshot('personal');
+        hasCachedData = cached.fragrances.length > 0;
+        if (active && hasCachedData) {
+          setSnapshot(cached);
+          setHydrated(true);
+        }
 
-          if (!sameFingerprint) {
+        // 2. Consulta liviana al servidor enviando ?fp=<huella> para evitar retransferir el JSON si no cambió
+        const prevFp =
+          hasCachedData && typeof window !== 'undefined'
+            ? window.localStorage.getItem(PROFILE_FP_STORAGE_KEY)
+            : null;
+        const apiUrl = prevFp
+          ? `/api/local-profile?fp=${encodeURIComponent(prevFp)}`
+          : '/api/local-profile';
+
+        const resp = await fetch(apiUrl, { cache: 'no-store' });
+        if (resp.ok) {
+          const data = (await resp.json()) as {
+            available?: boolean;
+            unchanged?: boolean;
+            rawJson?: string | null;
+            fingerprint?: string | null;
+          };
+
+          if (data.available && data.unchanged && hasCachedData) {
+            // Ya tenemos la versión exacta en memoria e IndexedDB: cero re-renders y cero escrituras
+            return;
+          }
+
+          if (data.available && data.rawJson) {
             const payload = validateProfileJsonString(data.rawJson);
-            // Reconstruye desde un estado limpio usando exclusivamente el perfil real,
-            // purgando cualquier registro antiguo o ficticio en IndexedDB.
             const freshBase = createEmptySnapshot('personal');
             const { nextSnapshot } = applyValidatedImportToSnapshot(
               freshBase,
               payload,
               'perfil_olfativo_json'
             );
-            await saveSnapshotTransactional('personal', nextSnapshot);
-            await clearStoreData('demo').catch(() => {});
-            if (typeof window !== 'undefined' && data.fingerprint) {
-              window.localStorage.setItem(
-                PROFILE_FP_STORAGE_KEY,
-                data.fingerprint
-              );
-            }
-            loadedPersonal = nextSnapshot;
-          }
-          syncedFromLocalFile = true;
-        }
-      }
-    } catch {
-      // Si el endpoint local no está disponible, conservamos lo almacenado en IndexedDB
-    }
-    return { snapshot: loadedPersonal, syncedFromLocalFile };
-  }, []);
+            if (!active) return;
+            // Pintar inmediatamente en pantalla sin esperar la escritura en disco de IndexedDB
+            setSnapshot(nextSnapshot);
+            setHydrated(true);
 
-  useEffect(() => {
-    let active = true;
-    const init = async () => {
-      try {
-        // Hidratación rápida desde IndexedDB si ya existe caché previa
-        const cached = await loadSnapshot('personal');
-        if (active && cached.fragrances.length > 0) {
-          setSnapshot(cached);
-          setHydrated(true);
+            // Persistir en segundo plano para la siguiente visita instantánea
+            void saveSnapshotTransactional('personal', nextSnapshot)
+              .then(() => {
+                if (typeof window !== 'undefined' && data.fingerprint) {
+                  window.localStorage.setItem(
+                    PROFILE_FP_STORAGE_KEY,
+                    data.fingerprint
+                  );
+                }
+              })
+              .catch(() => {});
+
+            if (
+              typeof window !== 'undefined' &&
+              !window.localStorage.getItem(DEMO_PURGED_KEY)
+            ) {
+              window.localStorage.setItem(DEMO_PURGED_KEY, '1');
+              void clearStoreData('demo').catch(() => {});
+            }
+          }
         }
-        const { snapshot: syncedPersonal } = await loadAndSyncPersonalStore();
-        if (!active) return;
-        setSnapshot(syncedPersonal);
       } catch (err) {
         if (!active) return;
-        setLastError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo inicializar el almacenamiento local.'
-        );
+        if (!hasCachedData) {
+          setLastError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo inicializar el almacenamiento local.'
+          );
+        }
       } finally {
         if (active) setHydrated(true);
       }
@@ -254,7 +260,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [loadAndSyncPersonalStore]);
+  }, []);
 
   const clearError = useCallback(() => setLastError(null), []);
 

@@ -531,6 +531,7 @@ export default function ProximosPerfumesPage() {
                   <div className="ir-row" style={{ marginTop: 'auto' }}>
                     <Link
                       href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
+                      prefetch={false}
                       className="ir-btn ir-btn-primary"
                     >
                       Ver radar y ficha
@@ -604,6 +605,7 @@ export default function ProximosPerfumesPage() {
                 <Link
                   key={slot.rol}
                   href={`/ficha/${encodeURIComponent(linked.fragrance.id)}`}
+                  prefetch={false}
                   className="ir-card ir-card-interactive ir-stack-2"
                   style={{ padding: '16px' }}
                 >
@@ -773,6 +775,7 @@ export default function ProximosPerfumesPage() {
                     >
                       <Link
                         href={`/ficha/${encodeURIComponent(linkedSum.fragrance.id)}`}
+                        prefetch={false}
                         style={{
                           fontSize: '13.5px',
                           fontWeight: 600,
@@ -828,6 +831,7 @@ export default function ProximosPerfumesPage() {
               <Link
                 key={cand.fragrance.id}
                 href={`/ficha/${encodeURIComponent(cand.fragrance.id)}`}
+                prefetch={false}
                 className="ir-card ir-card-interactive ir-stack-2"
                 style={{ padding: '16px' }}
               >
@@ -933,6 +937,7 @@ export default function ProximosPerfumesPage() {
                           <Link
                             key={it.fragrance.id}
                             href={`/ficha/${encodeURIComponent(it.fragrance.id)}`}
+                            prefetch={false}
                             className={`ir-badge ${badgeCls}`}
                             style={{ fontSize: '12px', padding: '3px 9px' }}
                           >

@@ -79,7 +79,7 @@ export default function InicioPage() {
   if (summaries.length === 0) {
     const fullLogoSrc = isDark
       ? '/brand/isreal-logo-gold.webp'
-      : '/brand/isreal-logo-obsidian.png';
+      : '/brand/isreal-logo-obsidian-sm.webp';
 
     return (
       <section
@@ -294,6 +294,7 @@ export default function InicioPage() {
           <div className="ir-row">
             <Link
               href={`/ficha/${encodeURIComponent(protagonist.fragrance.id)}`}
+              prefetch={false}
               className="ir-btn ir-btn-primary"
             >
               Ver radar y ficha completa
@@ -301,6 +302,7 @@ export default function InicioPage() {
             </Link>
             <Link
               href={`/laboratorio?a=${encodeURIComponent(protagonist.fragrance.id)}`}
+              prefetch={false}
               className="ir-btn ir-btn-botanical"
             >
               <ArrowsLeftRight size={18} weight="duotone" aria-hidden="true" />
@@ -428,6 +430,7 @@ export default function InicioPage() {
                 <Link
                   key={item.fragrance.id}
                   href={`/ficha/${encodeURIComponent(item.fragrance.id)}`}
+                  prefetch={false}
                   className="ir-card ir-card-interactive ir-stack-2"
                   style={{ padding: '16px' }}
                 >

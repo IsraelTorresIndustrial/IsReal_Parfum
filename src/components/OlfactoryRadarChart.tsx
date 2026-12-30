@@ -35,7 +35,7 @@ function polarToCartesian(
   };
 }
 
-export function OlfactoryRadarChart({
+export const OlfactoryRadarChart = React.memo(function OlfactoryRadarChart({
   series,
   defaultLevel = 'macro',
   compact = false,
@@ -425,4 +425,4 @@ export function OlfactoryRadarChart({
       )}
     </div>
   );
-}
+});

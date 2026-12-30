@@ -421,6 +421,7 @@ export default function AtlasPage() {
                     <Link
                       key={cluster.key}
                       href={`/ficha/${encodeURIComponent(item.fragrance.id)}?from=${returnFromParam}`}
+                      prefetch={false}
                       style={{
                         position: 'absolute',
                         left: `${pctX}%`,
@@ -470,6 +471,7 @@ export default function AtlasPage() {
                         <Link
                           key={it.fragrance.id}
                           href={`/ficha/${encodeURIComponent(it.fragrance.id)}?from=${returnFromParam}`}
+                          prefetch={false}
                           className="ir-btn ir-btn-secondary"
                           style={{ minHeight: '36px', fontSize: '13px', padding: '5px 12px' }}
                         >
@@ -540,6 +542,7 @@ export default function AtlasPage() {
                         <td style={{ padding: '10px 14px', fontSize: '13.5px' }}>
                           <Link
                             href={`/ficha/${encodeURIComponent(p.summary.fragrance.id)}?from=${returnFromParam}`}
+                            prefetch={false}
                             style={{ color: 'var(--accent)', fontWeight: 600 }}
                           >
                             {p.summary.fragrance.nombre}
@@ -876,6 +879,7 @@ export default function AtlasPage() {
                         <Link
                           key={ev.fragrance.id}
                           href={`/ficha/${encodeURIComponent(ev.fragrance.id)}?from=${returnFromParam}`}
+                          prefetch={false}
                           className="ir-badge ir-badge-gold"
                         >
                           {ev.fragrance.nombre}

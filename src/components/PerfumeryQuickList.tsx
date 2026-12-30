@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowsLeftRight,
@@ -44,6 +44,7 @@ export function PerfumeryQuickList({
   const [preset, setPreset] = useState<StorePresetId>('preguntar_hoy');
   const [typeFilter, setTypeFilter] = useState<TipoPerfumeId | 'todos'>('todos');
   const [quickQuery, setQuickQuery] = useState('');
+  const deferredQuery = useDeferredValue(quickQuery);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedList, setCopiedList] = useState(false);
 
@@ -140,24 +141,15 @@ export function PerfumeryQuickList({
   const activeList = buckets[preset];
 
   const filteredList = useMemo(() => {
-    const q = normalizeSearchText(quickQuery);
+    const q = normalizeSearchText(deferredQuery);
     return activeList.filter((item) => {
       if (typeFilter !== 'todos' && !item.tipos.includes(typeFilter)) {
         return false;
       }
       if (!q) return true;
-      const hay = normalizeSearchText(
-        [
-          item.fragrance.nombre,
-          item.fragrance.marca ?? '',
-          item.fragrance.concentracion ?? '',
-          item.fragrance.rolColeccion ?? '',
-          ...(item.fragrance.perfilReferencia?.acordesPrincipales ?? []),
-        ].join(' ')
-      );
-      return hay.includes(q);
+      return item.searchBlob.includes(q);
     });
-  }, [activeList, typeFilter, quickQuery]);
+  }, [activeList, typeFilter, deferredQuery]);
 
   const presetMeta: Array<{
     id: StorePresetId;
@@ -571,6 +563,7 @@ export function PerfumeryQuickList({
                     <div className="ir-row" style={{ gap: '8px', paddingTop: '4px' }}>
                       <Link
                         href={`/ficha/${encodeURIComponent(f.id)}`}
+                        prefetch={false}
                         className="ir-btn ir-btn-primary"
                         style={{
                           minHeight: '38px',
@@ -583,6 +576,7 @@ export function PerfumeryQuickList({
                       {anchorOwnedId && anchorOwnedId !== f.id && (
                         <Link
                           href={`/laboratorio?a=${encodeURIComponent(f.id)}&b=${encodeURIComponent(anchorOwnedId)}`}
+                          prefetch={false}
                           className="ir-btn ir-btn-secondary"
                           style={{
                             minHeight: '38px',

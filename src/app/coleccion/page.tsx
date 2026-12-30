@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -76,6 +82,7 @@ export default function ColeccionPage() {
     manualLayout ?? (isMobile ? 'lista' : 'tarjetas');
 
   const query = searchParams.get('q') ?? '';
+  const deferredQuery = useDeferredValue(query);
   const rawProp = searchParams.get('prop') as CollectionPropertyFilter | null;
 
   // Por defecto muestra SOLO "Mis perfumes" salvo que el usuario busque desde cabecera o cambie pestaña
@@ -86,16 +93,25 @@ export default function ColeccionPage() {
         ? 'todos'
         : 'mios';
 
-  const rawTipos = (searchParams.get('tipos') ?? '')
-    .split(',')
-    .filter((t): t is TipoPerfumeId => VALID_TYPES.has(t));
+  const rawTiposStr = searchParams.get('tipos') ?? '';
+  const rawFacetsStr = searchParams.get('facets') ?? '';
 
-  const validFacetSet = new Set(FACET_OPTIONS.map((f) => f.id));
-  const facets = (searchParams.get('facets') ?? '')
-    .split(',')
-    .filter((f): f is CollectionFacet =>
-      validFacetSet.has(f as CollectionFacet)
-    );
+  const rawTipos = useMemo(
+    () =>
+      rawTiposStr
+        .split(',')
+        .filter((t): t is TipoPerfumeId => VALID_TYPES.has(t)),
+    [rawTiposStr]
+  );
+
+  const facets = useMemo(() => {
+    const validFacetSet = new Set(FACET_OPTIONS.map((f) => f.id));
+    return rawFacetsStr
+      .split(',')
+      .filter((f): f is CollectionFacet =>
+        validFacetSet.has(f as CollectionFacet)
+      );
+  }, [rawFacetsStr]);
 
   const rawSort = searchParams.get('sort');
   const sort: CollectionSort =
@@ -105,13 +121,16 @@ export default function ColeccionPage() {
         ? 'reciente'
         : 'afinidad';
 
-  const filters: CollectionFilterState = {
-    query,
-    propiedad,
-    tipos: rawTipos,
-    facets,
-    sort,
-  };
+  const filters: CollectionFilterState = useMemo(
+    () => ({
+      query: deferredQuery,
+      propiedad,
+      tipos: rawTipos,
+      facets,
+      sort,
+    }),
+    [deferredQuery, propiedad, rawTipos, facets, sort]
+  );
 
   const scrollStorageKey = `ir_scroll_${pathname}?${searchParams.toString()}`;
 
@@ -167,13 +186,22 @@ export default function ColeccionPage() {
   };
 
   // Base actual del ámbito (sin filtrar por tipo) para mostrar conteos reales en cada botón de tipo
-  const scopeBase = filterAndSortSummaries(summaries, {
-    query,
-    propiedad,
-    tipos: [],
-    facets,
-    sort,
-  });
+  const scopeBase = useMemo(
+    () =>
+      filterAndSortSummaries(summaries, {
+        query: deferredQuery,
+        propiedad,
+        tipos: [],
+        facets,
+        sort,
+      }),
+    [summaries, deferredQuery, propiedad, facets, sort]
+  );
+
+  const results = useMemo(
+    () => filterAndSortSummaries(summaries, filters),
+    [summaries, filters]
+  );
 
   const countsByScope = useMemo(() => {
     const mios = summaries.filter((s) => s.isOwnedByMe).length;
@@ -207,7 +235,6 @@ export default function ColeccionPage() {
     );
   }
 
-  const results = filterAndSortSummaries(summaries, filters);
   const hasActiveExtraFilter =
     query.trim().length > 0 ||
     rawTipos.length > 0 ||
@@ -598,6 +625,7 @@ export default function ColeccionPage() {
                     <div className="ir-row" style={{ gap: '8px' }}>
                       <Link
                         href={`/ficha/${encodeURIComponent(f.id)}?from=${returnParam}`}
+                        prefetch={false}
                         onClick={saveCurrentScroll}
                         className="ir-btn ir-btn-primary"
                         style={{
@@ -610,6 +638,7 @@ export default function ColeccionPage() {
                       </Link>
                       <Link
                         href={`/laboratorio?a=${encodeURIComponent(f.id)}`}
+                        prefetch={false}
                         className="ir-btn ir-btn-secondary"
                         style={{
                           minHeight: '38px',
@@ -643,6 +672,7 @@ export default function ColeccionPage() {
               <Link
                 key={item.fragrance.id}
                 href={`/ficha/${encodeURIComponent(item.fragrance.id)}?from=${returnParam}`}
+                prefetch={false}
                 onClick={saveCurrentScroll}
                 className="ir-card ir-card-interactive ir-stack-3"
                 style={{ justifyContent: 'space-between' }}

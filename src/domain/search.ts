@@ -59,6 +59,8 @@ export interface FragranceDerivedSummary {
   latestObservation: Observation | null;
   activeWish: Wish | null;
   tipos: TipoPerfumeId[];
+  /** Índice normalizado sin tildes precalculado una sola vez para búsquedas instantáneas */
+  searchBlob: string;
   isOwnedByMe: boolean;
   isTested: boolean;
   isToExplore: boolean;
@@ -134,6 +136,23 @@ export function buildFragranceSummaries(
       const lastActivityAt =
         timestamps.sort((a, b) => b.localeCompare(a))[0] ?? fragrance.createdAt;
 
+      const ref = fragrance.perfilReferencia;
+      const searchBlob = normalizeSearchText(
+        [
+          fragrance.nombre,
+          fragrance.marca ?? '',
+          fragrance.version ?? '',
+          fragrance.concentracion ?? '',
+          fragrance.rolColeccion ?? '',
+          fragrance.investigacion?.tiendaReferencia ?? '',
+          ...fragrance.aliases,
+          ...(ref?.acordesPrincipales ?? []),
+          ...(ref?.piramide.salida ?? []),
+          ...(ref?.piramide.corazon ?? []),
+          ...(ref?.piramide.fondo ?? []),
+        ].join(' ')
+      );
+
       return {
         fragrance,
         trials: fTrials,
@@ -142,6 +161,7 @@ export function buildFragranceSummaries(
         latestObservation,
         activeWish,
         tipos: classifyPerfumeTypes(fragrance),
+        searchBlob,
         isOwnedByMe:
           fragrance.propiedad === 'confirmada' ||
           fragrance.propiedad === 'compra_historica',
@@ -173,16 +193,7 @@ export function filterAndSortSummaries(
     }
 
     if (normalizedQuery.length > 0) {
-      const haystack = normalizeSearchText(
-        [
-          fragrance.nombre,
-          fragrance.marca ?? '',
-          fragrance.version ?? '',
-          fragrance.concentracion ?? '',
-          ...fragrance.aliases,
-        ].join(' ')
-      );
-      if (!haystack.includes(normalizedQuery)) {
+      if (!item.searchBlob.includes(normalizedQuery)) {
         return false;
       }
     }

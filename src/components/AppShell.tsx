@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -26,8 +26,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isOnCollection = pathname === '/coleccion';
   const urlQuery = isOnCollection ? (searchParams.get('q') ?? '') : '';
-  const [draftSearch, setDraftSearch] = useState('');
-  const searchInput = isOnCollection ? urlQuery : draftSearch;
+  const [draftSearch, setDraftSearch] = useState<string | null>(null);
+  const searchDebounceRef = useRef<number | null>(null);
+  const searchInput =
+    draftSearch !== null ? draftSearch : isOnCollection ? urlQuery : '';
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current !== null) {
+        window.clearTimeout(searchDebounceRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleFocusIn = (e: FocusEvent) => {
@@ -81,28 +91,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
     const qs = params.toString();
     const target = qs ? `/coleccion?${qs}` : '/coleccion';
-    if (replace && pathname === '/coleccion') {
-      router.replace(target, { scroll: false });
-    } else {
-      router.push(target);
-    }
+    startTransition(() => {
+      if (replace && pathname === '/coleccion') {
+        router.replace(target, { scroll: false });
+      } else {
+        router.push(target);
+      }
+    });
   };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setDraftSearch(val);
     if (pathname === '/coleccion') {
-      updateCollectionQuery(val, true);
+      if (searchDebounceRef.current !== null) {
+        window.clearTimeout(searchDebounceRef.current);
+      }
+      searchDebounceRef.current = window.setTimeout(() => {
+        updateCollectionQuery(val, true);
+        setDraftSearch(null);
+      }, 180);
     }
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateCollectionQuery(searchInput, false);
+    if (searchDebounceRef.current !== null) {
+      window.clearTimeout(searchDebounceRef.current);
+    }
+    const q = searchInput;
+    setDraftSearch(null);
+    updateCollectionQuery(q, false);
   };
 
   const handleClearSearch = () => {
-    setDraftSearch('');
+    if (searchDebounceRef.current !== null) {
+      window.clearTimeout(searchDebounceRef.current);
+    }
+    setDraftSearch(null);
     if (pathname === '/coleccion') {
       updateCollectionQuery('', true);
     }
@@ -117,8 +143,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const monogramSrc = isDark
-    ? '/brand/isreal-monograma-gold.webp'
-    : '/brand/isreal-monograma-obsidian.png';
+    ? '/brand/isreal-monograma-gold-sm.webp'
+    : '/brand/isreal-monograma-obsidian-sm.webp';
 
   return (
     <>
@@ -135,6 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               alt="IR"
               width={38}
               height={38}
+              decoding="async"
               className="ir-monogram-img"
             />
             <span className="ir-brand-wordmark">IsReal Parfum</span>
@@ -285,10 +312,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               : ''}
           </span>
           <div className="ir-row" style={{ gap: '16px' }}>
-            <Link href="/investigar">Investigar</Link>
-            <Link href="/deseos">Próximos Perfumes</Link>
-            <Link href="/atlas">Atlas Olfativo</Link>
-            <Link href="/datos" style={{ opacity: 0.75 }}>
+            <Link href="/investigar" prefetch={false}>
+              Investigar
+            </Link>
+            <Link href="/deseos" prefetch={false}>
+              Próximos Perfumes
+            </Link>
+            <Link href="/atlas" prefetch={false}>
+              Atlas Olfativo
+            </Link>
+            <Link href="/datos" prefetch={false} style={{ opacity: 0.75 }}>
               Respaldo local
             </Link>
           </div>

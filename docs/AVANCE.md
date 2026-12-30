@@ -161,4 +161,17 @@
   - **Interfaz editorial (`src/app/page.tsx`, `src/app/deseos/page.tsx`, `src/app/atlas/page.tsx`, `src/components/PerfumeryQuickList.tsx`)**: barras visuales de huella de preferencias en *Inicio*, tarjetas interactivas de proyectos de colección y tabla de umbrales de rendimiento en *Próximos Perfumes*, bloque de conceptos originales futuros en *Atlas* y deduplicación preventiva en *Lista perfumería*.
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build`, auditoría de privacidad con `0` fugas en `.next/`, archivos rastreados e historial Git, push a `main` y validación en clon limpio sin `private/`.
 
+---
+
+## Auditoría de rendimiento en vivo (Vercel) y optimización integral GPU/Red/React · 2026-12-30 (Sesión 12)
+- **Diagnóstico en producción (`isrealparfum.vercel.app`)**:
+  - Contención severa en GPU/compositor causada por 14 capas animadas a 60 FPS con `filter: blur(36–46px)` detrás de decenas de tarjetas con `backdrop-filter: blur(18–22px)` (invalidación continua de desenfoque en cada fotograma).
+  - Doble lectura de IndexedDB al montar, descarga completa del JSON en `/api/local-profile` aun cuando la huella no cambió, región serverless remota (`iad1` en vez de `gru1`), tormenta de `20+` prefetches RSC por vista, fuentes con subconjuntos Unicode no usados y PNGs de marca de `255 KB`.
+- **Optimizaciones aplicadas**:
+  - **Compositor GPU 60/120 FPS (`src/app/globals.css`, `src/components/AmbientBackdrop.tsx`)**: eliminación total de `filter: blur()` en los orbes, haces y motas (reemplazados por gradientes radiales/lineales nativos igual de suaves), eliminación de `backdrop-filter` en tarjetas scrolleables y navegación móvil, reducción de capas activas en móvil (`<= 768 px`), `content-visibility: auto` en grillas y `contain: layout style` en filas de lista.
+  - **Red, fuentes e imágenes (`src/app/api/local-profile/route.ts`, `public/brand/*-sm.webp`, `src/components/AppShell.tsx`, vistas)**: región `preferredRegion = ['gru1']` (São Paulo), caché en memoria del servidor, minificación JSON y respuesta rápida `?fp=` / `ETag` (`unchanged: true`, ~70 bytes cuando no hay cambios), monogramas WebP reducidos de `255 KB` a `~21 KB` (-92 %), `@fontsource` acotado a `latin-*.css` y `prefetch={false}` en enlaces masivos `/ficha/[id]` y pie.
+  - **React e hidratación (`src/context/LabContext.tsx`, `src/domain/search.ts`, `src/components/OlfactoryRadarChart.tsx`, `/coleccion`, `/investigar`, `PerfumeryQuickList`)**: una sola lectura de IndexedDB al montar, pintado inmediato en memoria antes de persistir en disco en segundo plano, índice `searchBlob` precalculado sin tildes, `useDeferredValue`, búsqueda global debounced con `startTransition`, `useMemo` en filtros y `React.memo` en radar y fondo.
+- **Validación**: `check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build`, auditoría de `0` fugas privadas, push a `main` y validación completa en clon limpio sin `private/`.
+
+
 

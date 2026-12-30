@@ -1,6 +1,11 @@
 'use client';
 
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, {
+  useDeferredValue,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Link from 'next/link';
 import {
   ArrowsLeftRight,
@@ -100,6 +105,7 @@ export default function InvestigarPage() {
   const [groupFilter, setGroupFilter] = useState<GroupFilterId>('todos');
   const [sortBy, setSortBy] = useState<InvestigateSort>('orden');
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deselectedIds, setDeselectedIds] = useState<Set<string>>(new Set());
   const [copiedNotice, setCopiedNotice] = useState<string | null>(null);
@@ -133,7 +139,7 @@ export default function InvestigarPage() {
   );
 
   const filteredItems = useMemo(() => {
-    const q = normalizeSearchText(query);
+    const q = normalizeSearchText(deferredQuery);
     const list = investigationItems.filter((item) => {
       const inv = item.fragrance.investigacion!;
       if (groupFilter === 'top5' && typeof inv.topVisitaPosicion !== 'number') {
@@ -147,20 +153,7 @@ export default function InvestigarPage() {
         return false;
       }
       if (!q) return true;
-      const ref = item.fragrance.perfilReferencia;
-      const hay = normalizeSearchText(
-        [
-          item.fragrance.nombre,
-          item.fragrance.marca ?? '',
-          inv.tiendaReferencia ?? '',
-          inv.notaInvestigacion ?? '',
-          ...(ref?.acordesPrincipales ?? []),
-          ...(ref?.piramide.salida ?? []),
-          ...(ref?.piramide.corazon ?? []),
-          ...(ref?.piramide.fondo ?? []),
-        ].join(' ')
-      );
-      return hay.includes(q);
+      return item.searchBlob.includes(q);
     });
 
     return [...list].sort((a, b) => {
@@ -189,7 +182,7 @@ export default function InvestigarPage() {
       }
       return invA.orden - invB.orden;
     });
-  }, [investigationItems, groupFilter, query, sortBy]);
+  }, [investigationItems, groupFilter, deferredQuery, sortBy]);
 
   const selectedItems = useMemo(
     () =>
@@ -811,6 +804,7 @@ export default function InvestigarPage() {
                     >
                       <Link
                         href={`/ficha/${encodeURIComponent(f.id)}?from=%2Finvestigar`}
+                    prefetch={false}
                         className="ir-btn ir-btn-primary"
                         style={{
                           minHeight: '38px',
@@ -942,6 +936,7 @@ export default function InvestigarPage() {
                   </span>
                   <Link
                     href={`/ficha/${encodeURIComponent(f.id)}?from=%2Finvestigar`}
+                    prefetch={false}
                     style={{ color: 'var(--accent)', fontWeight: 600 }}
                   >
                     Ver ficha →
