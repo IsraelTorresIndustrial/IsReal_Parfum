@@ -1,5 +1,8 @@
 'use client';
 
+import { BlendStudio } from '../../components/BlendStudio';
+import { FieldGuide } from '../../components/FieldGuide';
+
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -34,7 +37,7 @@ import type { EjeSensorial } from '../../domain/types';
 
 const VALID_AXES = Object.keys(SENSORY_AXES_LABELS) as EjeSensorial[];
 type AtlasScopeFilter = 'todos' | 'poseidos' | 'probados' | 'deseos';
-type AtlasTab = 'escuela' | 'glosario' | 'mapa' | 'laboratorio';
+type AtlasTab = 'familias' | 'mezclas' | 'escuela' | 'glosario' | 'mapa' | 'laboratorio';
 
 const ATLAS_PROGRESS_KEY = 'isreal_parfum_atlas_progress_v1';
 
@@ -173,16 +176,17 @@ export default function AtlasPage() {
       ? rawScope
       : 'poseidos';
 
+  const hasLabContent =
+    (snapshot.meta.conceptosOriginales?.length ?? 0) > 0 ||
+    (snapshot.meta.materiasLaboratorio?.length ?? 0) > 0;
   const rawTab = searchParams.get('tab') as AtlasTab | null;
-  const [manualTab, setManualTab] = useState<AtlasTab | null>(null);
-  const activeTab: AtlasTab =
-    manualTab ??
-    (rawTab && ['escuela', 'glosario', 'mapa', 'laboratorio'].includes(rawTab)
-      ? rawTab
-      : hasExplicitAxes
-        ? 'mapa'
-        : 'escuela');
-
+  const activeTab: AtlasTab = rawTab && (rawTab !== 'laboratorio' || hasLabContent) && ['familias','mezclas','escuela','glosario','mapa','laboratorio'].includes(rawTab)
+    ? rawTab : hasExplicitAxes ? 'mapa' : 'familias';
+  function setManualTab(tab: AtlasTab) {
+    const next = new URLSearchParams(window.location.search);
+    next.set('tab', tab);
+    window.history.replaceState(null,'','/atlas?' + next);
+  }
   const [activeLevel, setActiveLevel] = useState<LearningLevel>(1);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [glossaryLevel, setGlossaryLevel] = useState<LearningLevel | 'todos'>(
@@ -353,9 +357,6 @@ export default function AtlasPage() {
     progress.completedLessons.length + progress.solvedQuiz.length;
   const totalProgressGoal = LEARNING_LESSONS.length + OLFACTORY_QUIZ.length;
 
-  const hasLabContent =
-    (snapshot.meta.conceptosOriginales?.length ?? 0) > 0 ||
-    (snapshot.meta.materiasLaboratorio?.length ?? 0) > 0;
 
   return (
     <div className="ir-stack-6">
@@ -364,9 +365,9 @@ export default function AtlasPage() {
         <div>
           <span className="ir-eyebrow">
             <GraduationCap size={16} weight="duotone" aria-hidden="true" />
-            Aprendizaje progresivo y coordenadas
+            Aprender a oler
           </span>
-          <h1 className="ir-display-lg">Atlas Olfativo</h1>
+          <h1 className="ir-display-lg">Atlas olfativo</h1>
         </div>
 
         <div className="ir-row" style={{ gap: '10px' }}>
@@ -388,8 +389,12 @@ export default function AtlasPage() {
         </div>
       </header>
 
-      {/* Navegación en 4 pestañas editoriales */}
-      <div className="ir-tabs" role="tablist" aria-label="Secciones del Atlas">
+      {/* Secciones del Atlas */}
+      <div className="ir-tabs atlas-tabs" role="tablist" aria-label="Secciones del Atlas">
+        <button type="button" role="tab" className="ir-tab" aria-selected={activeTab === 'familias'}
+          onClick={() => setManualTab('familias')}>Familias</button>
+        <button type="button" role="tab" className="ir-tab" aria-selected={activeTab === 'mezclas'}
+          onClick={() => setManualTab('mezclas')}>Mezclas</button>
         <button
           type="button"
           role="tab"
@@ -398,7 +403,7 @@ export default function AtlasPage() {
           onClick={() => setManualTab('escuela')}
         >
           <GraduationCap size={16} weight="duotone" aria-hidden="true" />
-          Escuela (3 niveles)
+          Escuela
           <span className="ir-tab-count tabular">
             {progress.completedLessons.length}/{LEARNING_LESSONS.length}
           </span>
@@ -436,11 +441,13 @@ export default function AtlasPage() {
             onClick={() => setManualTab('laboratorio')}
           >
             <Flask size={16} weight="duotone" aria-hidden="true" />
-            Laboratorio propio
+            Laboratorio
           </button>
         )}
       </div>
 
+      {activeTab === 'familias' && <FieldGuide/>}
+      {activeTab === 'mezclas' && <BlendStudio/>}
       {/* ====================================================================
           PESTAÑA 1 · ESCUELA DE NARIZ (3 NIVELES + LECCIONES + RETO)
          ==================================================================== */}
@@ -578,7 +585,7 @@ export default function AtlasPage() {
                         {realExamples.map((ex) => (
                           <Link
                             key={ex.fragrance.id}
-                            href={`/ficha/${encodeURIComponent(ex.fragrance.id)}`}
+                            href={`/ficha/${encodeURIComponent(ex.fragrance.id)}?from=%2Fatlas%3Ftab%3Descuela`}
                             prefetch={false}
                             className="ir-badge ir-badge-tested"
                             style={{ fontSize: '12.5px' }}

@@ -12,11 +12,11 @@ import {
   Gift,
   ListBullets,
   Prohibit,
-  Sparkle,
   Stack,
   Target,
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
+import { Scene } from '../../components/Landscape';
 import { PerfumeryQuickList } from '../../components/PerfumeryQuickList';
 import {
   buildPublicGiftProjection,
@@ -93,7 +93,7 @@ export default function ProximosPerfumesPage() {
     [summaries]
   );
 
-  // Roadmap ordenado #1..#N sin duplicados: prioriza la lista autorizada y suma inmediatos si faltaran
+  // Roadmap ordenado #1..#N sin duplicados
   const roadmapItems = useMemo(() => {
     const seen = new Set<string>();
     const list: Array<{
@@ -128,7 +128,6 @@ export default function ProximosPerfumesPage() {
       });
     }
 
-    // Si existiera alguna prioridad inmediata fuera de wishes, anteponerla ordenadamente
     const extraImmediates = summaries.filter(
       (s) =>
         !s.isOwnedByMe &&
@@ -145,7 +144,8 @@ export default function ProximosPerfumesPage() {
         marca: s.fragrance.marca,
         formato: s.fragrance.concentracion,
         prioridadPublica: 'Alta',
-        comentario: s.fragrance.experienciaOriginal ?? s.fragrance.rolColeccion ?? '',
+        comentario:
+          s.fragrance.experienciaOriginal ?? s.fragrance.rolColeccion ?? '',
         summary: s,
         esInmediata: true,
       });
@@ -164,7 +164,7 @@ export default function ProximosPerfumesPage() {
     [roadmapItems]
   );
 
-  // Muestras secundarias por descubrir (no duplicadas en el Roadmap #1..#10)
+  // Muestras secundarias por descubrir (no duplicadas en Roadmap)
   const extraSamples = useMemo(() => {
     const excluded = new Set(['referencia', 'evitar']);
     return summaries
@@ -230,18 +230,17 @@ export default function ProximosPerfumesPage() {
 
   return (
     <div className="ir-stack-6">
-      {/* Cabecera serena y precisa */}
+      {/* Cabecera editorial */}
       <header className="ir-stack-3 ir-animate-in">
         <div className="ir-row-between" style={{ gap: '10px' }}>
           <div>
-            <span className="ir-eyebrow ir-hide-mobile">
-              <Sparkle size={15} weight="duotone" aria-hidden="true" />
+            <span className="imprint ir-hide-mobile">
               Hoja de ruta personal
               {snapshot.meta.fechaCorteOrigen
                 ? ` · Corte ${snapshot.meta.fechaCorteOrigen}`
                 : ''}
             </span>
-            <h1 className="ir-display-lg">Próximos Perfumes</h1>
+            <h1 className="ir-display-lg">Próximos perfumes</h1>
           </div>
 
           <div className="ir-row ir-hide-mobile" style={{ gap: '8px' }}>
@@ -266,7 +265,7 @@ export default function ProximosPerfumesPage() {
           </div>
         </div>
 
-        {/* Navegación por 4 pestañas enfocadas (una vista limpia a la vez) */}
+        {/* 4 pestañas enfocadas */}
         <div
           className="ir-tabs"
           role="tablist"
@@ -294,7 +293,9 @@ export default function ProximosPerfumesPage() {
             <Stack size={16} weight="duotone" aria-hidden="true" />
             Familias y Roles
             {familyProjects.length > 0 && (
-              <span className="ir-tab-count tabular">{familyProjects.length}</span>
+              <span className="ir-tab-count tabular">
+                {familyProjects.length}
+              </span>
             )}
           </button>
 
@@ -306,7 +307,7 @@ export default function ProximosPerfumesPage() {
             onClick={() => setManualTab('perfumeria')}
           >
             <ListBullets size={16} weight="bold" aria-hidden="true" />
-            Modo Perfumería
+            En tienda
           </button>
 
           <button
@@ -333,16 +334,15 @@ export default function ProximosPerfumesPage() {
       </header>
 
       {/* ====================================================================
-          PESTAÑA 1 · ROADMAP (#1–#2 PODIO + #3–#10 LISTA LIMPIA)
+          PESTAÑA 1 · ROADMAP (#1–#2 PODIO FOTOGRÁFICO + #3–#10 FILAS LIMPIAS)
          ==================================================================== */}
       {activeTab === 'roadmap' && (
         <div className="ir-stack-6 ir-animate-in">
-          {/* Podio de prioridades inmediatas (#1 y #2) */}
           {podiumItems.length > 0 && (
             <section className="ir-stack-3">
               <div className="ir-row-between">
                 <div>
-                  <span className="ir-eyebrow">Siguientes compras directas</span>
+                  <span className="imprint">Siguientes compras directas</span>
                   <h2 className="ir-display-md">Prioridades #1 y #2</h2>
                 </div>
                 <span className="ir-meta" style={{ fontSize: '13px' }}>
@@ -364,6 +364,12 @@ export default function ProximosPerfumesPage() {
                       className="ir-plinth ir-stack-4"
                       style={{ borderColor: 'var(--gold-border)' }}
                     >
+                      {sum && (
+                        <div className="roadmap-podium-art">
+                          <Scene item={sum} />
+                        </div>
+                      )}
+
                       <div className="ir-row-between" style={{ gap: '8px' }}>
                         <span className="ir-badge ir-badge-owned tabular">
                           #{item.rank} · Prioridad inmediata
@@ -373,7 +379,8 @@ export default function ProximosPerfumesPage() {
                             className="ir-badge ir-badge-gold tabular"
                             style={{ fontWeight: 700 }}
                           >
-                            Afinidad {formatScore10(sum.fragrance.afinidadEstimada)}
+                            Afinidad{' '}
+                            {formatScore10(sum.fragrance.afinidadEstimada)}
                           </span>
                         )}
                       </div>
@@ -410,7 +417,9 @@ export default function ProximosPerfumesPage() {
                                 style={{ fontSize: '12px', marginBottom: '4px' }}
                               >
                                 <span className="ir-meta">Duración Parfumo</span>
-                                <strong>{formatScore10(ref.duracionComunitaria)}</strong>
+                                <strong>
+                                  {formatScore10(ref.duracionComunitaria)}
+                                </strong>
                               </div>
                               <div
                                 style={{
@@ -424,7 +433,7 @@ export default function ProximosPerfumesPage() {
                                   style={{
                                     width: `${ref.duracionComunitaria * 10}%`,
                                     height: '100%',
-                                    background: 'var(--electric-1)',
+                                    background: 'var(--accent)',
                                   }}
                                 />
                               </div>
@@ -435,7 +444,9 @@ export default function ProximosPerfumesPage() {
                                 style={{ fontSize: '12px', marginBottom: '4px' }}
                               >
                                 <span className="ir-meta">Estela Parfumo</span>
-                                <strong>{formatScore10(ref.estelaComunitaria)}</strong>
+                                <strong>
+                                  {formatScore10(ref.estelaComunitaria)}
+                                </strong>
                               </div>
                               <div
                                 style={{
@@ -449,7 +460,7 @@ export default function ProximosPerfumesPage() {
                                   style={{
                                     width: `${ref.estelaComunitaria * 10}%`,
                                     height: '100%',
-                                    background: 'var(--electric-2)',
+                                    background: 'var(--gilt)',
                                   }}
                                 />
                               </div>
@@ -458,12 +469,19 @@ export default function ProximosPerfumesPage() {
                         )}
 
                       {sum && (
-                        <div className="ir-row" style={{ marginTop: 'auto', gap: '8px' }}>
+                        <div
+                          className="ir-row"
+                          style={{ marginTop: 'auto', gap: '8px' }}
+                        >
                           <Link
-                            href={`/ficha/${encodeURIComponent(sum.fragrance.id)}`}
+                            href={`/ficha/${encodeURIComponent(sum.fragrance.id)}?from=%2Fdeseos`}
                             prefetch={false}
                             className="ir-btn ir-btn-primary"
-                            style={{ minHeight: '40px', padding: '7px 16px', fontSize: '14px' }}
+                            style={{
+                              minHeight: '40px',
+                              padding: '7px 16px',
+                              fontSize: '14px',
+                            }}
                           >
                             Ver radar y ficha
                           </Link>
@@ -472,7 +490,11 @@ export default function ProximosPerfumesPage() {
                               href={`/laboratorio?a=${encodeURIComponent(sum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
                               prefetch={false}
                               className="ir-btn ir-btn-secondary"
-                              style={{ minHeight: '40px', padding: '7px 14px', fontSize: '14px' }}
+                              style={{
+                                minHeight: '40px',
+                                padding: '7px 14px',
+                                fontSize: '14px',
+                              }}
                             >
                               <ArrowsLeftRight size={15} weight="duotone" />
                               Comparar
@@ -487,26 +509,29 @@ export default function ProximosPerfumesPage() {
             </section>
           )}
 
-          {/* Cola ordenada del Roadmap (#3 en adelante) */}
           {queueItems.length > 0 && (
             <section className="ir-stack-3">
               <div className="ir-row-between" style={{ gap: '10px' }}>
                 <div>
-                  <span className="ir-eyebrow">Siguientes pasos ordenados</span>
+                  <span className="imprint">Siguientes pasos ordenados</span>
                   <h2 className="ir-display-md">
                     Hoja de ruta #{queueItems[0]?.rank}–#{roadmapItems.length}
                   </h2>
                 </div>
 
                 <div
-                  className="ir-scroll-strip"
+                  className="scent-rail"
                   role="group"
                   aria-label="Filtrar hoja de ruta por tipo de perfume"
                 >
                   <button
                     type="button"
                     className="ir-chip"
-                    style={{ minHeight: '32px', padding: '3px 10px', fontSize: '12.5px' }}
+                    style={{
+                      minHeight: '36px',
+                      padding: '4px 12px',
+                      fontSize: '12.5px',
+                    }}
                     aria-pressed={selectedType === 'todos'}
                     onClick={() => setSelectedType('todos')}
                   >
@@ -521,21 +546,19 @@ export default function ProximosPerfumesPage() {
                       <button
                         key={t.id}
                         type="button"
-                        className="ir-chip"
-                        style={{ minHeight: '32px', padding: '3px 10px', fontSize: '12.5px' }}
+                        className="scent-swatch"
+                        style={{ minHeight: '36px', fontSize: '12.5px' }}
                         aria-pressed={selectedType === t.id}
                         onClick={() => setSelectedType(t.id)}
                       >
                         <span
-                          aria-hidden="true"
                           style={{
-                            width: '7px',
-                            height: '7px',
-                            borderRadius: '999px',
-                            background: t.color,
+                            width: '24px',
+                            height: '24px',
+                            backgroundImage: `url(/escenas/${t.id}.webp)`,
                           }}
                         />
-                        {t.shortLabel} ({cnt})
+                        {t.shortLabel} {cnt}
                       </button>
                     );
                   })}
@@ -548,7 +571,8 @@ export default function ProximosPerfumesPage() {
                   const primaryType = sum?.tipos[0]
                     ? getPerfumeTypeDef(sum.tipos[0])
                     : null;
-                  const needsTest = sum?.fragrance.estadoOrigen === 'interes_probar';
+                  const needsTest =
+                    sum?.fragrance.estadoOrigen === 'interes_probar';
 
                   return (
                     <div key={item.id} className="ir-roadmap-row">
@@ -558,6 +582,12 @@ export default function ProximosPerfumesPage() {
                         #{item.rank}
                       </span>
 
+                      {sum && (
+                        <div className="roadmap-row-thumb ir-hide-mobile">
+                          <Scene item={sum} />
+                        </div>
+                      )}
+
                       <div style={{ flex: 1, minWidth: '180px' }}>
                         <div
                           className="ir-row"
@@ -565,7 +595,7 @@ export default function ProximosPerfumesPage() {
                         >
                           {sum ? (
                             <Link
-                              href={`/ficha/${encodeURIComponent(sum.fragrance.id)}`}
+                              href={`/ficha/${encodeURIComponent(sum.fragrance.id)}?from=%2Fdeseos`}
                               prefetch={false}
                               style={{
                                 fontSize: '16.5px',
@@ -607,7 +637,11 @@ export default function ProximosPerfumesPage() {
                         {typeof sum?.fragrance.afinidadEstimada === 'number' ? (
                           <span
                             className="ir-badge ir-badge-gold tabular"
-                            style={{ fontSize: '12px', padding: '3px 9px', fontWeight: 700 }}
+                            style={{
+                              fontSize: '12px',
+                              padding: '3px 9px',
+                              fontWeight: 700,
+                            }}
                           >
                             {formatScore10(sum.fragrance.afinidadEstimada)}
                           </span>
@@ -624,8 +658,8 @@ export default function ProximosPerfumesPage() {
                           <Link
                             href={`/laboratorio?a=${encodeURIComponent(sum.fragrance.id)}&b=${encodeURIComponent(anchorForCompare)}`}
                             prefetch={false}
-                            className="ir-btn ir-btn-ghost"
-                            style={{ minHeight: '34px', padding: '4px 10px', fontSize: '12.5px' }}
+                            className="text-action"
+                            style={{ fontSize: '13px' }}
                             title={`Comparar ${item.nombre}`}
                           >
                             <ArrowsLeftRight size={15} weight="duotone" />
@@ -640,7 +674,6 @@ export default function ProximosPerfumesPage() {
             </section>
           )}
 
-          {/* Muestras adicionales (colapsado por defecto para mantener la vista despejada) */}
           {extraSamples.length > 0 && (
             <details className="ir-disclosure">
               <summary>
@@ -662,13 +695,13 @@ export default function ProximosPerfumesPage() {
                   >
                     Investigar
                   </Link>{' '}
-                  o la pestaña <strong>Modo Perfumería</strong>.
+                  o la pestaña <strong>En tienda</strong>.
                 </p>
                 <div className="ir-grid-cards-sm">
                   {extraSamples.map((cand) => (
                     <Link
                       key={cand.fragrance.id}
-                      href={`/ficha/${encodeURIComponent(cand.fragrance.id)}`}
+                      href={`/ficha/${encodeURIComponent(cand.fragrance.id)}?from=%2Fdeseos`}
                       prefetch={false}
                       className="ir-card ir-card-interactive ir-stack-2"
                       style={{ padding: '14px' }}
@@ -700,11 +733,10 @@ export default function ProximosPerfumesPage() {
          ==================================================================== */}
       {activeTab === 'familias' && (
         <div className="ir-stack-6 ir-animate-in">
-          {/* Proyectos de colección (3 líneas oficiales) */}
           {familyProjects.length > 0 && (
             <section className="ir-stack-3">
               <div>
-                <span className="ir-eyebrow">
+                <span className="imprint">
                   Líneas en seguimiento · Sin compras redundantes
                 </span>
                 <h2 className="ir-display-md">
@@ -724,7 +756,9 @@ export default function ProximosPerfumesPage() {
                   const linkedItems = proj.fraganciaIdsExternos
                     .map((extId) => summaryByExternalId.get(extId))
                     .filter((s): s is NonNullable<typeof s> => Boolean(s));
-                  const ownedCount = linkedItems.filter((s) => s.isOwnedByMe).length;
+                  const ownedCount = linkedItems.filter(
+                    (s) => s.isOwnedByMe
+                  ).length;
                   const testedCount = linkedItems.filter(
                     (s) => !s.isOwnedByMe && s.isTested
                   ).length;
@@ -737,7 +771,10 @@ export default function ProximosPerfumesPage() {
                     >
                       <div className="ir-row-between" style={{ gap: '8px' }}>
                         <h3 className="ir-display-md">{proj.familia}</h3>
-                        <span className="ir-badge tabular" style={{ fontSize: '12px' }}>
+                        <span
+                          className="ir-badge tabular"
+                          style={{ fontSize: '12px' }}
+                        >
                           {ownedCount > 0 ? `${ownedCount} propio · ` : ''}
                           {testedCount > 0 ? `${testedCount} prob. · ` : ''}
                           {linkedItems.length} total
@@ -745,7 +782,12 @@ export default function ProximosPerfumesPage() {
                       </div>
 
                       {proj.descripcion && (
-                        <p style={{ fontSize: '14px', color: 'var(--secondary)' }}>
+                        <p
+                          style={{
+                            fontSize: '14px',
+                            color: 'var(--secondary)',
+                          }}
+                        >
                           {proj.descripcion}
                         </p>
                       )}
@@ -762,7 +804,7 @@ export default function ProximosPerfumesPage() {
                             return (
                               <Link
                                 key={it.fragrance.id}
-                                href={`/ficha/${encodeURIComponent(it.fragrance.id)}`}
+                                href={`/ficha/${encodeURIComponent(it.fragrance.id)}?from=%2Fdeseos`}
                                 prefetch={false}
                                 className={`ir-badge ${cls}`}
                                 style={{ fontSize: '12px', padding: '3px 9px' }}
@@ -798,11 +840,10 @@ export default function ProximosPerfumesPage() {
             </section>
           )}
 
-          {/* Arquitectura de roles */}
           {architecture.length > 0 && (
             <section className="ir-card ir-stack-4">
               <div>
-                <span className="ir-eyebrow">Mapa de ocasiones</span>
+                <span className="imprint">Mapa de ocasiones</span>
                 <h2 className="ir-display-md">
                   Arquitectura de tu colección ({architecture.length} roles)
                 </h2>
@@ -815,18 +856,20 @@ export default function ProximosPerfumesPage() {
                     : undefined;
                   const meta =
                     slot.estado === 'en_coleccion'
-                      ? { label: 'Cubierto', cls: 'ir-badge-owned', aura: 'ir-aura-fresh' }
+                      ? { label: 'Cubierto', cls: 'ir-badge-owned' }
                       : slot.estado === 'prioridad_compra'
-                        ? { label: 'Prioridad', cls: 'ir-badge-gold', aura: 'ir-aura-amber' }
+                        ? { label: 'Prioridad', cls: 'ir-badge-gold' }
                         : slot.estado === 'por_decidir'
-                          ? { label: 'Por decidir', cls: 'ir-badge-tested', aura: 'ir-aura-prism' }
-                          : { label: 'Postergado', cls: '', aura: 'ir-aura-wood' };
+                          ? { label: 'Por decidir', cls: 'ir-badge-tested' }
+                          : { label: 'Postergado', cls: '' };
 
                   const content = (
                     <>
-                      <div className={`ir-aura-ribbon ${meta.aura}`} />
                       <div className="ir-row-between" style={{ gap: '6px' }}>
-                        <span className="ir-meta" style={{ fontSize: '12px', fontWeight: 600 }}>
+                        <span
+                          className="ir-meta"
+                          style={{ fontSize: '12px', fontWeight: 600 }}
+                        >
                           {slot.rol}
                         </span>
                         <span
@@ -836,7 +879,10 @@ export default function ProximosPerfumesPage() {
                           {meta.label}
                         </span>
                       </div>
-                      <strong className="font-display" style={{ fontSize: '20px' }}>
+                      <strong
+                        className="font-display"
+                        style={{ fontSize: '20px' }}
+                      >
                         {slot.perfume}
                       </strong>
                       {slot.nota && (
@@ -850,7 +896,7 @@ export default function ProximosPerfumesPage() {
                   return linked ? (
                     <Link
                       key={slot.rol}
-                      href={`/ficha/${encodeURIComponent(linked.fragrance.id)}`}
+                      href={`/ficha/${encodeURIComponent(linked.fragrance.id)}?from=%2Fdeseos`}
                       prefetch={false}
                       className="ir-card ir-card-interactive ir-stack-2"
                       style={{ padding: '14px' }}
@@ -871,7 +917,6 @@ export default function ProximosPerfumesPage() {
             </section>
           )}
 
-          {/* Umbrales de rendimiento deseados (colapsable limpio) */}
           {thresholds.length > 0 && (
             <details className="ir-disclosure">
               <summary>
@@ -922,10 +967,22 @@ export default function ProximosPerfumesPage() {
                         key={t.variable}
                         style={{ borderBottom: '1px solid var(--rule)' }}
                       >
-                        <td style={{ padding: '9px 10px', fontWeight: 600, fontSize: '13.5px' }}>
+                        <td
+                          style={{
+                            padding: '9px 10px',
+                            fontWeight: 600,
+                            fontSize: '13.5px',
+                          }}
+                        >
                           {t.variable}
                         </td>
-                        <td style={{ padding: '9px 10px', fontSize: '13.5px', color: 'var(--secondary)' }}>
+                        <td
+                          style={{
+                            padding: '9px 10px',
+                            fontSize: '13.5px',
+                            color: 'var(--secondary)',
+                          }}
+                        >
                           {t.aceptable}
                         </td>
                         <td style={{ padding: '9px 10px', fontSize: '13.5px' }}>
@@ -942,7 +999,7 @@ export default function ProximosPerfumesPage() {
       )}
 
       {/* ====================================================================
-          PESTAÑA 3 · MODO PERFUMERÍA (1 mano en celular)
+          PESTAÑA 3 · EN TIENDA (MODO PERFUMERÍA 1 MANO)
          ==================================================================== */}
       {activeTab === 'perfumeria' && (
         <PerfumeryQuickList
@@ -952,21 +1009,25 @@ export default function ProximosPerfumesPage() {
       )}
 
       {/* ====================================================================
-          PESTAÑA 4 · GUÍA DE REGALO (Limpia, compartible, sin notas privadas)
+          PESTAÑA 4 · GUÍA DE REGALO (COMPARTIBLE, SIN NOTAS PRIVADAS)
          ==================================================================== */}
       {activeTab === 'regalo' && (
         <div className="ir-stack-6 ir-animate-in">
           <section className="ir-plinth ir-stack-4">
-            <span className="ir-eyebrow">
-              <Gift size={16} weight="duotone" /> Para compartir con criterio
-            </span>
+            <span className="imprint">Para compartir con criterio</span>
             <h2 className="ir-display-md">
               Guía de regalo sin notas privadas
             </h2>
-            <p style={{ color: 'var(--secondary)', maxWidth: '64ch', fontSize: '15px' }}>
+            <p
+              style={{
+                color: 'var(--secondary)',
+                maxWidth: '64ch',
+                fontSize: '15px',
+              }}
+            >
               Comparte una ficha HTML autónoma o un prompt para IA con tus
               opciones priorizadas y la lista de frascos que ya tienes, evitando
-              duplicados y notas que no disfrutas.
+              duplicados y acordes que no disfrutas.
             </p>
             <div className="ir-row">
               <button

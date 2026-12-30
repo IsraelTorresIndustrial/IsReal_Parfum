@@ -1,5 +1,7 @@
 'use client';
 
+import { Scene } from '../../components/Landscape';
+import { getPerfumeTypeDef } from '../../domain/radar';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -7,12 +9,12 @@ import {
   ArrowsLeftRight,
   CaretDown,
   Compass,
-  MagnifyingGlass,
+
   Plus,
   Scales,
-  Sparkle,
+
   Trash,
-  X,
+
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
 import { useThemeStudio } from '../../context/ThemeStudioContext';
@@ -59,10 +61,17 @@ export default function ComparadorPage() {
 
   const [includeCandidates, setIncludeCandidates] = useState(false);
   const [slotSearch, setSlotSearch] = useState('');
-  const [manualCompareIds, setManualCompareIds] = useState<string[] | null>(
-    null
-  );
-  const [activeTab, setActiveTab] = useState<CompareTab>('metricas');
+  const paramC = searchParams.get('c') ?? '';
+  const [picking, setPicking] = useState<number | null>(null);
+  const [different, setDifferent] = useState(false);
+  function setManualCompareIds(ids: string[]) {
+    const params = new URLSearchParams(window.location.search);
+    ['a','b','c'].forEach((key,i) => ids[i] ? params.set(key,ids[i]!) : params.delete(key));
+    window.history.replaceState(null, '', '/laboratorio?' + params);
+    setPicking(null);
+    setSlotSearch('');
+  }
+  const [activeTab, setActiveTab] = useState<CompareTab>('piramide');
   const [evalTargetId, setEvalTargetId] = useState<string>('');
   const [evalInputs, setEvalInputs] = useState<{
     afinidad: string;
@@ -99,43 +108,11 @@ export default function ComparadorPage() {
     });
   }, [summaries, includeCandidates]);
 
-  const filteredOptionGroups = useMemo(() => {
-    const q = normalizeSearchText(slotSearch);
-    const list = q
-      ? selectableSummaries.filter((s) => {
-          const hay = normalizeSearchText(
-            `${s.fragrance.nombre} ${s.fragrance.marca ?? ''} ${s.fragrance.perfilReferencia?.familiaOlfativa ?? ''}`
-          );
-          return hay.includes(q);
-        })
-      : selectableSummaries;
-
-    const owned: FragranceDerivedSummary[] = [];
-    const upcomingAndTested: FragranceDerivedSummary[] = [];
-    const investigate: FragranceDerivedSummary[] = [];
-    const candidates: FragranceDerivedSummary[] = [];
-
-    for (const s of list) {
-      if (s.isOwnedByMe) owned.push(s);
-      else if (s.fragrance.esSugerenciaAsistente) candidates.push(s);
-      else if (s.fragrance.investigacion) investigate.push(s);
-      else upcomingAndTested.push(s);
-    }
-
-    return {
-      total: list.length,
-      owned,
-      upcomingAndTested,
-      investigate,
-      candidates,
-    };
-  }, [selectableSummaries, slotSearch]);
-
+  const options = selectableSummaries.filter(s => s.searchBlob.includes(normalizeSearchText(slotSearch)));
   // Duelos sugeridos 100 % dinámicos (sin nombres fijos en código)
   const smartPresets = useMemo<SmartDuelPreset[]>(() => {
-    const withProfile = summaries.filter((s) =>
-      Boolean(s.fragrance.perfilReferencia)
-    );
+    const withProfile = summaries.filter(s => !s.fragrance.esSugerenciaAsistente &&
+      (s.fragrance.perfilReferencia || s.tipos.length));
     const owned = withProfile
       .filter((s) => s.isOwnedByMe)
       .sort(
@@ -173,7 +150,7 @@ export default function ComparadorPage() {
     };
 
     // 1. Mi top actual vs. Prioridad #1
-    addPreset('top-vs-next', 'Top vs. #1', owned[0], nextPriority[0]);
+    addPreset('top-vs-next', 'Mi favorito y mi próximo', owned[0], nextPriority[0]);
 
     // 2. Duelo cálido / nocturno (mi dulce top vs. próximo dulce)
     const ownedSweet = owned.find((s) => s.tipos.includes('dulce_ambar'));
@@ -190,7 +167,7 @@ export default function ComparadorPage() {
         s.tipos.includes('fresco_acuatico') ||
         s.tipos.includes('citrico_limpio')
     );
-    addPreset('owned-contrast', 'Fresco vs. Cálido', ownedFresh, ownedSweet);
+    addPreset('owned-contrast', 'Fresco y cálido', ownedFresh, ownedSweet);
 
     // 4. Búsqueda de bosque (mi madera/verde vs. candidato bosque)
     const ownedWood = owned.find(
@@ -232,6 +209,7 @@ export default function ComparadorPage() {
     ) {
       defaults.push(paramB);
     }
+    if (defaults.length === 2 && !defaults.includes(paramC) && summaries.some(s => s.fragrance.id === paramC)) defaults.push(paramC);
     if (defaults.length === 0 && smartPresets[0]) {
       return [
         smartPresets[0].a.fragrance.id,
@@ -245,9 +223,9 @@ export default function ComparadorPage() {
       }
     }
     return defaults;
-  }, [summaries, selectableSummaries, smartPresets, paramA, paramB]);
+  }, [summaries, selectableSummaries, smartPresets, paramA, paramB, paramC]);
 
-  const compareIds = manualCompareIds ?? defaultCompareIds;
+  const compareIds = defaultCompareIds;
 
   const selectedForCompare = useMemo(
     () =>
@@ -317,15 +295,6 @@ export default function ComparadorPage() {
     next[0] = next[1]!;
     next[1] = tmp;
     setManualCompareIds(next);
-  };
-
-  const addThirdSlot = () => {
-    if (compareIds.length >= 3) return;
-    const candidate = selectableSummaries.find(
-      (s) => !compareIds.includes(s.fragrance.id)
-    );
-    if (!candidate) return;
-    setManualCompareIds([...compareIds, candidate.fragrance.id]);
   };
 
   const removeThirdSlot = () => {
@@ -416,301 +385,72 @@ export default function ComparadorPage() {
       s.fragrance.perfilReferencia?.micro ?? s.fragrance.maticesMicro ?? {},
   }));
 
-  const slotLabels = ['Perfume A', 'Perfume B', 'Perfume C'];
-
-  return (
-    <div className="ir-stack-6">
-      {/* Cabecera serena */}
-      <header className="ir-row-between">
-        <div>
-          <span className="ir-eyebrow">
-            <ArrowsLeftRight size={16} weight="duotone" aria-hidden="true" />
-            Duelo olfativo
-          </span>
-          <h1 className="ir-display-lg">Comparador</h1>
+  const from = encodeURIComponent('/laboratorio?' + searchParams.toString());
+  const rows = [
+    { label:'Aroma', values:selectedForCompare.map(s => s.tipos.map(t => getPerfumeTypeDef(t).shortLabel).join(' · ') || null) },
+    { label:'Mi impresión', values:selectedForCompare.map(s => s.latestObservation?.frase ?? s.fragrance.experienciaOriginal) },
+    { label:'Para cuándo', values:selectedForCompare.map(s => s.fragrance.rolColeccion) },
+    { label:'Afinidad estimada', values:selectedForCompare.map(s => s.fragrance.afinidadEstimada != null ? formatScore10(s.fragrance.afinidadEstimada) : s.fragrance.afinidadOrigen && formatAfinidadLabel(s.fragrance.afinidadOrigen)) },
+    { label:'Precio de referencia', values:selectedForCompare.map(s => formatClp(s.fragrance.precioReferenciaClp) || null) },
+    { label:'Duración · comunidad', values:selectedForCompare.map(s => s.fragrance.perfilReferencia?.duracionComunitaria != null ? formatScore10(s.fragrance.perfilReferencia.duracionComunitaria) : null) },
+    { label:'Estela · comunidad', values:selectedForCompare.map(s => s.fragrance.perfilReferencia?.estelaComunitaria != null ? formatScore10(s.fragrance.perfilReferencia.estelaComunitaria) : null) },
+  ].filter(row => row.values.some(Boolean) && (!different || new Set(row.values).size > 1));
+  const hasRadar = compareRadarSeries.some(s => Object.keys(s.macro ?? {}).length || Object.keys(s.micro ?? {}).length);
+  return (<div className="ir-stack-4">
+    <header className="ir-row-between">
+      <h1 className="ir-display-lg">Comparador</h1>
+      <Link href="/atlas" className="text-action"><Compass size={19}/> Atlas olfativo</Link>
+    </header>
+    {selectableSummaries.length < 2 && <p>Para comparar necesitas dos perfumes. <Link href="/coleccion">Abrir colección</Link></p>}
+    <section className="comparison ir-stack-3">
+      <div className="compare-slots">
+        {selectedForCompare.map((s,i) => <button key={s.fragrance.id} className="compare-slot"
+          aria-expanded={picking === i} onClick={() => {setPicking(picking === i ? null : i);setSlotSearch('');}}>
+          <Scene item={s}/>
+          <span>{s.fragrance.marca}</span><strong>{s.fragrance.nombre}</strong>
+          <small>{s.fragrance.version && s.fragrance.version + ' · '}Cambiar</small>
+        </button>)}
+      </div>
+      <div className="ir-row-between">
+        <button className="text-action" disabled={compareIds.length < 2} onClick={swapFirstTwo}><ArrowsLeftRight size={18}/>Intercambiar</button>
+        {compareIds.length === 3 ? <button className="text-action" onClick={removeThirdSlot}><Trash/> Quitar tercero</button>
+          : <button className="text-action" onClick={() => {setPicking(compareIds.length);setSlotSearch('');}}><Plus/> {compareIds.length === 2 ? 'Añadir tercero' : 'Elegir perfume'}</button>}
+      </div>
+      {picking !== null && <div className="ir-card ir-stack-3">
+        <label>Elegir perfume {'ABC'[picking]} <input type="search" placeholder="Nombre, marca o nota" className="journal-input"
+          value={slotSearch} onChange={e => setSlotSearch(e.target.value)}/></label>
+        <div className="ir-row-between">
+          <label><input type="checkbox" checked={includeCandidates} onChange={e => setIncludeCandidates(e.target.checked)}/> Incluir históricos</label>
+          <button className="text-action" onClick={() => setPicking(null)}>Cancelar</button>
         </div>
-
-        <div className="ir-row" style={{ gap: '8px' }}>
-          <button
-            type="button"
-            className="ir-chip"
-            style={{ minHeight: '38px', fontSize: '13px' }}
-            aria-pressed={includeCandidates}
-            onClick={() => setIncludeCandidates(!includeCandidates)}
-          >
-            {includeCandidates ? 'Con históricos' : '+ Históricos'}
-          </button>
-          <Link
-            href="/atlas"
-            className="ir-btn ir-btn-secondary"
-            style={{ minHeight: '38px', padding: '6px 14px', fontSize: '13.5px' }}
-          >
-            <Compass size={17} weight="duotone" aria-hidden="true" />
-            Atlas
-          </Link>
+        <div className="picker-options">
+          {options.filter(s => !compareIds.includes(s.fragrance.id)).map(({fragrance:f}) =>
+            <button key={f.id} onClick={() => updateSlot(picking,f.id)}>{f.marca} · {f.nombre} {f.version}</button>)}
+          {!options.some(s => !compareIds.includes(s.fragrance.id)) && <p>No hay otros perfumes que coincidan.</p>}
         </div>
-      </header>
-
-      {/* ====================================================================
-          SELECTOR LIMPIO: DUELOS SUGERIDOS + RANURAS A / B / (C)
-         ==================================================================== */}
-      <section className="ir-card ir-stack-4" aria-label="Selección de perfumes">
-        {smartPresets.length > 0 && (
-          <div className="ir-stack-2">
-            <span className="ir-meta" style={{ fontSize: '12.5px' }}>
-              <Sparkle
-                size={14}
-                weight="duotone"
-                style={{ verticalAlign: '-2px', marginRight: '5px' }}
-              />
-              Duelos rápidos:
-            </span>
-            <div className="ir-scroll-strip" style={{ gap: '8px' }}>
-              {smartPresets.map((p) => {
-                const isActive =
-                  compareIds.length === 2 &&
-                  compareIds.includes(p.a.fragrance.id) &&
-                  compareIds.includes(p.b.fragrance.id);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="ir-chip"
-                    style={{ minHeight: '36px', fontSize: '13px' }}
-                    aria-pressed={isActive}
-                    onClick={() =>
-                      setManualCompareIds([p.a.fragrance.id, p.b.fragrance.id])
-                    }
-                  >
-                    <strong>{p.tag}:</strong> {p.a.fragrance.nombre} vs{' '}
-                    {p.b.fragrance.nombre}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Buscador rápido opcional para acotar los selectores */}
-        <div className="ir-row-between" style={{ gap: '10px' }}>
-          <div
-            style={{
-              position: 'relative',
-              flex: '1 1 240px',
-              maxWidth: '380px',
-            }}
-          >
-            <span className="ir-search-icon" aria-hidden="true">
-              <MagnifyingGlass size={16} />
-            </span>
-            <input
-              type="search"
-              className="ir-search-input"
-              style={{ minHeight: '38px', fontSize: '13.5px' }}
-              placeholder="Filtrar lista por nombre o marca..."
-              aria-label="Filtrar opciones del comparador"
-              value={slotSearch}
-              onChange={(e) => setSlotSearch(e.target.value)}
-            />
-            {slotSearch && (
-              <button
-                type="button"
-                className="ir-search-clear"
-                aria-label="Limpiar filtro"
-                onClick={() => setSlotSearch('')}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-
-          <div className="ir-row" style={{ gap: '8px' }}>
-            <button
-              type="button"
-              className="ir-btn ir-btn-secondary"
-              style={{ minHeight: '36px', padding: '5px 12px', fontSize: '13px' }}
-              onClick={swapFirstTwo}
-              disabled={compareIds.length < 2}
-            >
-              <ArrowsLeftRight size={15} weight="bold" aria-hidden="true" />
-              Invertir A ⇄ B
-            </button>
-            {compareIds.length < 3 ? (
-              <button
-                type="button"
-                className="ir-btn ir-btn-ghost"
-                style={{ minHeight: '36px', padding: '5px 12px', fontSize: '13px' }}
-                onClick={addThirdSlot}
-                disabled={selectableSummaries.length < 3}
-              >
-                <Plus size={15} weight="bold" aria-hidden="true" />
-                Añadir 3.º
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="ir-btn ir-btn-ghost"
-                style={{ minHeight: '36px', padding: '5px 12px', fontSize: '13px' }}
-                onClick={removeThirdSlot}
-              >
-                <Trash size={15} aria-hidden="true" />
-                Quitar 3.º
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Ranuras A, B (y C opcional) */}
-        <div className="ir-versus-grid">
-          {selectedForCompare.map((selected, idx) => {
-            const color = compareColors[idx % compareColors.length]!;
-            const f = selected.fragrance;
-            // Garantiza que la selección actual siempre esté presente en el <select> aunque el filtro no coincida
-            const currentInFiltered =
-              filteredOptionGroups.owned.some((x) => x.fragrance.id === f.id) ||
-              filteredOptionGroups.upcomingAndTested.some(
-                (x) => x.fragrance.id === f.id
-              ) ||
-              filteredOptionGroups.investigate.some(
-                (x) => x.fragrance.id === f.id
-              ) ||
-              filteredOptionGroups.candidates.some(
-                (x) => x.fragrance.id === f.id
-              );
-
-            return (
-              <div
-                key={`slot-${idx}`}
-                className="ir-stack-2"
-                style={{
-                  padding: '14px',
-                  borderRadius: '14px',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--rule)',
-                  borderTop: `3.5px solid ${color}`,
-                }}
-              >
-                <div className="ir-row-between" style={{ gap: '8px' }}>
-                  <label
-                    htmlFor={`compare-slot-${idx}`}
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      letterSpacing: '0.07em',
-                      textTransform: 'uppercase',
-                      color,
-                    }}
-                  >
-                    {slotLabels[idx]}
-                  </label>
-                  <Link
-                    href={`/ficha/${encodeURIComponent(f.id)}`}
-                    prefetch={false}
-                    style={{
-                      fontSize: '12.5px',
-                      color: 'var(--accent)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Ver ficha →
-                  </Link>
-                </div>
-
-                <select
-                  id={`compare-slot-${idx}`}
-                  className="ir-select"
-                  style={{ minHeight: '42px', fontSize: '14.5px', fontWeight: 600 }}
-                  value={f.id}
-                  onChange={(e) => updateSlot(idx, e.target.value)}
-                >
-                  {!currentInFiltered && (
-                    <option value={f.id}>
-                      {f.nombre}
-                      {f.marca ? ` · ${f.marca}` : ''}
-                    </option>
-                  )}
-                  {filteredOptionGroups.owned.length > 0 && (
-                    <optgroup
-                      label={`Mis perfumes (${filteredOptionGroups.owned.length})`}
-                    >
-                      {filteredOptionGroups.owned.map((opt) => (
-                        <option key={opt.fragrance.id} value={opt.fragrance.id}>
-                          {opt.fragrance.nombre}
-                          {typeof opt.fragrance.afinidadEstimada === 'number'
-                            ? ` (${formatScore10(opt.fragrance.afinidadEstimada)})`
-                            : ''}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {filteredOptionGroups.upcomingAndTested.length > 0 && (
-                    <optgroup
-                      label={`Próximos y probados (${filteredOptionGroups.upcomingAndTested.length})`}
-                    >
-                      {filteredOptionGroups.upcomingAndTested.map((opt) => (
-                        <option key={opt.fragrance.id} value={opt.fragrance.id}>
-                          {opt.fragrance.nombre}
-                          {typeof opt.fragrance.afinidadEstimada === 'number'
-                            ? ` (${formatScore10(opt.fragrance.afinidadEstimada)})`
-                            : ''}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {filteredOptionGroups.investigate.length > 0 && (
-                    <optgroup
-                      label={`Investigar (${filteredOptionGroups.investigate.length})`}
-                    >
-                      {filteredOptionGroups.investigate.map((opt) => (
-                        <option key={opt.fragrance.id} value={opt.fragrance.id}>
-                          {opt.fragrance.nombre}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {filteredOptionGroups.candidates.length > 0 && (
-                    <optgroup
-                      label={`Candidatos históricos (${filteredOptionGroups.candidates.length})`}
-                    >
-                      {filteredOptionGroups.candidates.map((opt) => (
-                        <option key={opt.fragrance.id} value={opt.fragrance.id}>
-                          {opt.fragrance.nombre}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-
-                <div
-                  className="ir-row-between ir-meta tabular"
-                  style={{ fontSize: '12.5px' }}
-                >
-                  <span>
-                    {selected.isOwnedByMe
-                      ? 'En mi colección'
-                      : f.prioridadOrigen === 'inmediata'
-                        ? 'Prioridad inmediata'
-                        : f.investigacion
-                          ? 'Investigar'
-                          : 'Probado / referencia'}
-                  </span>
-                  {typeof f.afinidadEstimada === 'number' && (
-                    <strong style={{ color: 'var(--ink)' }}>
-                      Afinidad {formatScore10(f.afinidadEstimada)}
-                    </strong>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {selectedForCompare.length >= 2 && (
-        <>
-          {/* ================================================================
-              VEREDICTO DE SIMILITUD + RADAR MACRO ↔ MICRO
-             ================================================================ */}
+      </div>}
+      {!!smartPresets.length && <details className="ir-disclosure">
+        <summary>Comparaciones sugeridas <CaretDown/></summary>
+        <div className="ir-stack-2">{smartPresets.map(p =>
+          <button className="text-action" key={p.id} onClick={() => setManualCompareIds([p.a.fragrance.id,p.b.fragrance.id])}>{p.tag} · {p.a.fragrance.nombre} y {p.b.fragrance.nombre}</button>)}</div>
+      </details>}
+    </section>
+    {selectedForCompare.length >= 2 && (<>
+      <div className="ir-row-between">
+        <h2 className="ir-display-md">De un vistazo</h2>
+        <button className="ir-chip" aria-pressed={different} onClick={() => setDifferent(!different)}>Solo diferencias</button>
+      </div>
+      <table className="compare-sheet">
+        <thead><tr>{selectedForCompare.map(({fragrance:f}) => <th scope="col" key={f.id}>
+          <Link href={'/ficha/' + encodeURIComponent(f.id) + '?from=' + from} prefetch={false}>{f.nombre} ↗</Link>
+        </th>)}</tr></thead>
+        <tbody>{rows.map(row => <React.Fragment key={row.label}>
+          <tr><th colSpan={selectedForCompare.length}>{row.label}</th></tr>
+          <tr>{row.values.map((v,i) => <td key={i}>{v || 'Sin dato'}</td>)}</tr>
+        </React.Fragment>)}</tbody>
+      </table>
+      {!rows.length && <p>No hay diferencias registradas en estas filas.</p>}
+      {similarityPairs.length > 0 && <p className="ir-meta">La similitud compara intensidades de acordes o matices. Es orientativa y no predice la duración ni tu gusto.</p>}
           {similarityPairs.length > 0 && (
             <section
               className="ir-versus-grid ir-animate-in"
@@ -801,7 +541,7 @@ export default function ComparadorPage() {
             </section>
           )}
 
-          {/* Radar Macro ↔ Micro */}
+      {hasRadar && (
           <section className="ir-card ir-animate-in">
             <OlfactoryRadarChart
               series={compareRadarSeries}
@@ -810,7 +550,7 @@ export default function ComparadorPage() {
               avoidTerms={snapshot.meta.preferenciasEstructuradas?.evitar ?? []}
             />
           </section>
-
+      )}
           {/* ================================================================
               DESGLOSE EN 3 PESTAÑAS LIMPIAS (SIN TABLAS INFINITAS)
              ================================================================ */}
@@ -1101,7 +841,7 @@ export default function ComparadorPage() {
                       >
                         <div>
                           <Link
-                            href={`/ficha/${encodeURIComponent(f.id)}`}
+                            href={`/ficha/${encodeURIComponent(f.id)}?from=${from}`}
                             prefetch={false}
                             className="font-display"
                             style={{ fontSize: '21px', color: 'var(--ink)' }}
@@ -1207,7 +947,7 @@ export default function ComparadorPage() {
                       >
                         <div className="ir-row-between" style={{ gap: '8px' }}>
                           <Link
-                            href={`/ficha/${encodeURIComponent(f.id)}`}
+                            href={`/ficha/${encodeURIComponent(f.id)}?from=${from}`}
                             prefetch={false}
                             className="font-display"
                             style={{ fontSize: '21px', color: 'var(--ink)' }}

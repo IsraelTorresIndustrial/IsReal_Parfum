@@ -1,6 +1,6 @@
 'use client';
 
-import React, { startTransition, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -8,6 +8,7 @@ import {
   Binoculars,
   BookOpenText,
   Gift,
+  Compass,
   House,
   MagnifyingGlass,
   MoonStars,
@@ -17,28 +18,66 @@ import {
 import { useLab } from '../context/LabContext';
 import { useThemeStudio } from '../context/ThemeStudioContext';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function HeaderSearch() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [draft, setDraft] = useState('');
+  const inCollection = pathname === '/coleccion';
+  const searchInput = inCollection ? searchParams.get('q') ?? '' : draft;
+  function change(q: string) {
+    if (!inCollection) return setDraft(q);
+    const params = new URLSearchParams(window.location.search);
+    if (q) params.set('q', q);
+    else params.delete('q');
+    window.history.replaceState(null, '', '/coleccion' + (params.size ? '?' + params : ''));
+  }
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => change(e.target.value);
+  const handleClearSearch = () => change('');
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inCollection) router.push('/coleccion?q=' + encodeURIComponent(draft.trim()));
+    else document.querySelector<HTMLInputElement>('#ir-global-search')?.blur();
+  };
+  return (
+            <form
+              className="ir-search-form"
+              role="search"
+              onSubmit={handleSearchSubmit}
+            >
+              <span className="ir-search-icon" aria-hidden="true">
+                <MagnifyingGlass size={17} weight="duotone" />
+              </span>
+              <label htmlFor="ir-global-search" className="sr-only">
+                Buscar perfume por nombre, casa o nota
+              </label>
+              <input
+                id="ir-global-search"
+                type="search"
+                className="ir-search-input"
+                placeholder="Buscar perfume"
+                value={searchInput}
+                onChange={handleSearchChange}
+                autoComplete="off"
+              />
+              {searchInput.length > 0 && (
+                <button
+                  type="button"
+                  className="ir-search-clear"
+                  onClick={handleClearSearch}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X size={15} weight="bold" />
+                </button>
+              )}
+            </form>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { lastError, clearError, snapshot } = useLab();
   const { isDark, toggleTheme } = useThemeStudio();
-
-  const isOnCollection = pathname === '/coleccion';
-  const urlQuery = isOnCollection ? (searchParams.get('q') ?? '') : '';
-  const [draftSearch, setDraftSearch] = useState<string | null>(null);
-  const searchDebounceRef = useRef<number | null>(null);
-  const searchInput =
-    draftSearch !== null ? draftSearch : isOnCollection ? urlQuery : '';
-
-  useEffect(() => {
-    return () => {
-      if (searchDebounceRef.current !== null) {
-        window.clearTimeout(searchDebounceRef.current);
-      }
-    };
-  }, []);
-
   useEffect(() => {
     const handleFocusIn = (e: FocusEvent) => {
       if (typeof window === 'undefined' || window.innerWidth > 960) return;
@@ -78,62 +117,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.body.classList.remove('ir-keyboard-open');
     };
   }, []);
-
-  const updateCollectionQuery = (nextQ: string, replace = false) => {
-    const params =
-      pathname === '/coleccion'
-        ? new URLSearchParams(searchParams.toString())
-        : new URLSearchParams();
-    if (nextQ.trim().length > 0) {
-      params.set('q', nextQ);
-    } else {
-      params.delete('q');
-    }
-    const qs = params.toString();
-    const target = qs ? `/coleccion?${qs}` : '/coleccion';
-    startTransition(() => {
-      if (replace && pathname === '/coleccion') {
-        router.replace(target, { scroll: false });
-      } else {
-        router.push(target);
-      }
-    });
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setDraftSearch(val);
-    if (pathname === '/coleccion') {
-      if (searchDebounceRef.current !== null) {
-        window.clearTimeout(searchDebounceRef.current);
-      }
-      searchDebounceRef.current = window.setTimeout(() => {
-        updateCollectionQuery(val, true);
-        setDraftSearch(null);
-      }, 180);
-    }
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchDebounceRef.current !== null) {
-      window.clearTimeout(searchDebounceRef.current);
-    }
-    const q = searchInput;
-    setDraftSearch(null);
-    updateCollectionQuery(q, false);
-  };
-
-  const handleClearSearch = () => {
-    if (searchDebounceRef.current !== null) {
-      window.clearTimeout(searchDebounceRef.current);
-    }
-    setDraftSearch(null);
-    if (pathname === '/coleccion') {
-      updateCollectionQuery('', true);
-    }
-  };
-
   const isCurrent = (href: string) => {
     if (href === '/') return pathname === '/';
     if (href === '/coleccion') {
@@ -150,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <header className="ir-header">
         <div className="ir-container ir-header-inner">
-          <Link
+          <Link prefetch={false}
             href="/"
             className="ir-brand-link"
             aria-label="IsReal Parfum · Inicio"
@@ -168,82 +151,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="ir-desktop-nav" aria-label="Navegación principal">
-            <Link
+            <Link prefetch={false}
               href="/"
               className="ir-nav-link"
               aria-current={isCurrent('/') ? 'page' : undefined}
             >
               Inicio
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/coleccion"
               className="ir-nav-link"
               aria-current={isCurrent('/coleccion') ? 'page' : undefined}
             >
-              Mi Colección
+              Colección
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/investigar"
               className="ir-nav-link"
               aria-current={isCurrent('/investigar') ? 'page' : undefined}
             >
               Investigar
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/laboratorio"
               className="ir-nav-link"
               aria-current={isCurrent('/laboratorio') ? 'page' : undefined}
             >
               Comparador
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/atlas"
               className="ir-nav-link"
               aria-current={isCurrent('/atlas') ? 'page' : undefined}
             >
               Atlas
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/deseos"
               className="ir-nav-link"
               aria-current={isCurrent('/deseos') ? 'page' : undefined}
             >
-              Próximos Perfumes
+              Próximos
             </Link>
           </nav>
 
           <div className="ir-header-tools">
-            <form
-              className="ir-search-form"
-              role="search"
-              onSubmit={handleSearchSubmit}
-            >
-              <span className="ir-search-icon" aria-hidden="true">
-                <MagnifyingGlass size={17} weight="duotone" />
-              </span>
-              <label htmlFor="ir-global-search" className="sr-only">
-                Buscar perfume por nombre, casa o nota
-              </label>
-              <input
-                id="ir-global-search"
-                type="search"
-                className="ir-search-input"
-                placeholder="Buscar..."
-                value={searchInput}
-                onChange={handleSearchChange}
-                autoComplete="off"
-              />
-              {searchInput.length > 0 && (
-                <button
-                  type="button"
-                  className="ir-search-clear"
-                  onClick={handleClearSearch}
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X size={15} weight="bold" />
-                </button>
-              )}
-            </form>
+            <Link className="mobile-atlas" href="/atlas" aria-current={isCurrent('/atlas') ? 'page' : undefined}><Compass size={20}/> Atlas</Link>
+            {pathname !== '/investigar' && <Suspense fallback={null}><HeaderSearch key={pathname}/></Suspense>}
 
             {/* Conmutador único Día Luminoso ⇄ Noche Luminosa */}
             <button
@@ -305,8 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="ir-footer">
         <div className="ir-container ir-row-between">
           <span>
-            <strong>IsReal Parfum</strong> · Mi colección, análisis olfativo y
-            próximos perfumes
+            <strong>IsReal Parfum</strong> · Diario personal de perfumes
             {snapshot.meta.fechaCorteOrigen
               ? ` · Corte ${snapshot.meta.fechaCorteOrigen}`
               : ''}
@@ -329,7 +282,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </footer>
 
       <nav className="ir-mobile-nav" aria-label="Navegación móvil">
-        <Link
+        <Link prefetch={false}
           href="/"
           className="ir-mobile-tab"
           aria-current={isCurrent('/') ? 'page' : undefined}
@@ -337,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <House size={20} weight="duotone" aria-hidden="true" />
           <span>Inicio</span>
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/coleccion"
           className="ir-mobile-tab"
           aria-current={isCurrent('/coleccion') ? 'page' : undefined}
@@ -345,7 +298,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BookOpenText size={20} weight="duotone" aria-hidden="true" />
           <span>Colección</span>
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/investigar"
           className="ir-mobile-tab"
           aria-current={isCurrent('/investigar') ? 'page' : undefined}
@@ -353,11 +306,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Binoculars size={20} weight="duotone" aria-hidden="true" />
           <span>Investigar</span>
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/laboratorio"
           className="ir-mobile-tab"
           aria-current={
-            isCurrent('/laboratorio') || isCurrent('/atlas')
+            isCurrent('/laboratorio')
               ? 'page'
               : undefined
           }
@@ -365,7 +318,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
           <span>Comparar</span>
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/deseos"
           className="ir-mobile-tab"
           aria-current={isCurrent('/deseos') ? 'page' : undefined}

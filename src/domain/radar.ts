@@ -70,7 +70,7 @@ export const MICRO_FACETS: MicroFacetDef[] = [
   {
     key: 'citrico',
     label: 'Cítrico brillante',
-    shortLabel: 'Cítrico',
+    shortLabel: 'Cítrico y limpio',
     parentMacro: 'frescor',
     color: '#00C896',
   },
@@ -338,6 +338,7 @@ export function computeProfileSimilarity(
 export type TipoPerfumeId =
   | 'fresco_acuatico'
   | 'citrico_limpio'
+  | 'floral'
   | 'frutal'
   | 'dulce_ambar'
   | 'amaderado_verde'
@@ -365,6 +366,13 @@ export const PERFUME_TYPES: TipoPerfumeDef[] = [
     shortLabel: 'Cítrico',
     color: '#00C896',
     auraClass: 'ir-aura-fresh',
+  },
+  {
+    id: 'floral',
+    label: 'Floral / Iris',
+    shortLabel: 'Floral',
+    color: '#BB6388',
+    auraClass: 'ir-aura-prism',
   },
   {
     id: 'frutal',
@@ -421,12 +429,15 @@ export function classifyPerfumeTypes(fragrance: Fragrance): TipoPerfumeId[] {
   const scores: Record<TipoPerfumeId, number> = {
     fresco_acuatico: 0,
     citrico_limpio: 0,
+    floral: 0,
     frutal: 0,
     dulce_ambar: 0,
     amaderado_verde: 0,
     especiado_nocturno: 0,
   };
 
+  if ((micro.floral_iris ?? 0) >= 3.2 || (ref?.acordesMatriz?.floral ?? 0) >= 4) scores.floral += 3;
+  if (/\b(floral|flores|jazmin|iris|rosa|peonia|azahar)\b/.test(textBlob)) scores.floral += 1.8;
   if ((micro.acuatico ?? 0) >= 3.2) scores.fresco_acuatico += 3;
   if (/(acuatic|marin|oceano|salino|agua)/.test(textBlob)) {
     scores.fresco_acuatico += 2;
@@ -436,12 +447,12 @@ export function classifyPerfumeTypes(fragrance: Fragrance): TipoPerfumeId[] {
   if ((macro.frescor ?? 0) >= 4.2 && (micro.citrico ?? 0) >= 2.8) {
     scores.citrico_limpio += 1.5;
   }
-  if (/(citric|pomelo|bergamot|limon|limpio|alpino)/.test(textBlob)) {
+  if (/(citric|pomelo|bergamot|limon|limpi[oa]|alpino|jabon|lino fresco|algodon)/.test(textBlob)) {
     scores.citrico_limpio += 1.5;
   }
 
   if ((micro.frutal ?? 0) >= 3.3) scores.frutal += 3.5;
-  if (/(frutal|mango|manzana|pera|melon|ciruela|pina|higo)/.test(textBlob)) {
+  if (/(fruta|mango|manzana|pera|melon|ciruela|pina|higo)/.test(textBlob)) {
     scores.frutal += 1.8;
   }
 
@@ -463,7 +474,7 @@ export function classifyPerfumeTypes(fragrance: Fragrance): TipoPerfumeId[] {
   ) {
     scores.amaderado_verde += 3.2;
   }
-  if (/(bosque|musgo|vetiver|te negro|te verde|cipres|cedro|verde|higuera|sandalo)/.test(textBlob)) {
+  if (/(bosque|madera|pino|musgo|vetiver|te negro|te verde|cipres|cedro|verde|higuera|sandalo)/.test(textBlob)) {
     scores.amaderado_verde += 1.8;
   }
 
@@ -480,8 +491,26 @@ export function classifyPerfumeTypes(fragrance: Fragrance): TipoPerfumeId[] {
     scores.especiado_nocturno += 1.5;
   }
 
+  // Sin vector técnico, una descripción explícita también sirve para explorar.
+  const threshold = ref || Object.keys(micro).length || Object.keys(macro).length ? 2.5 : 1.5;
+  // La intensidad medida en la escala 0–5 decide el orden de la escena.
+  // Evita que el número de palabras en una reseña invierta dos acordes.
+  const matrix = ref?.acordesMatriz ?? {};
+  const intensity: Record<TipoPerfumeId, number> = {
+    fresco_acuatico: matrix.acuatico ?? micro.acuatico ?? 0,
+    citrico_limpio: matrix.citrico ?? micro.citrico ?? 0,
+    amaderado_verde: Math.max(matrix.madera ?? macro.maderas ?? 0, matrix.verde ?? 0, matrix.musgo_tierra ?? 0,
+      micro.madera_fresca ?? 0, micro.bosque_musgo_vetiver ?? 0, micro.aromatico_verde ?? 0),
+    dulce_ambar: Math.max(matrix.dulce ?? macro.dulzor ?? 0, micro.vainilla_gourmand ?? 0, micro.ambar_calido ?? 0),
+    especiado_nocturno: Math.max(matrix.especias ?? macro.especias ?? 0, micro.especias_frias ?? 0),
+    floral: matrix.floral ?? micro.floral_iris ?? 0,
+    frutal: matrix.frutal ?? micro.frutal ?? 0,
+  };
+  for (const id of Object.keys(scores) as TipoPerfumeId[]) {
+    if (intensity[id] >= 3) scores[id] = 10 + intensity[id] + scores[id] / 1000;
+  }
   const ranked = (Object.entries(scores) as Array<[TipoPerfumeId, number]>)
-    .filter(([, sc]) => sc >= 2.5)
+    .filter(([, sc]) => sc >= threshold)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([id]) => id);

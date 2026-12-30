@@ -137,9 +137,14 @@ export function buildFragranceSummaries(
         timestamps.sort((a, b) => b.localeCompare(a))[0] ?? fragrance.createdAt;
 
       const ref = fragrance.perfilReferencia;
+      const tipos = classifyPerfumeTypes(fragrance);
       const searchBlob = normalizeSearchText(
         [
           fragrance.nombre,
+          ref?.familiaOlfativa ?? '',
+          ...tipos.map((id) => id.replaceAll('_', ' ')),
+          fragrance.experienciaOriginal ?? '',
+          latestObservation?.frase ?? '',
           fragrance.marca ?? '',
           fragrance.version ?? '',
           fragrance.concentracion ?? '',
@@ -160,7 +165,7 @@ export function buildFragranceSummaries(
         openTrial,
         latestObservation,
         activeWish,
-        tipos: classifyPerfumeTypes(fragrance),
+        tipos,
         searchBlob,
         isOwnedByMe:
           fragrance.propiedad === 'confirmada' ||
@@ -301,4 +306,20 @@ export function findSimilarFragrances(
       return hits >= Math.ceil(tokens.length * 0.6);
     })
     .slice(0, 4);
+}
+
+export function isStoreCandidate(s: FragranceDerivedSummary) {
+  const f = s.fragrance;
+  if (s.isOwnedByMe || f.compraPorConfirmar) return false;
+  return Boolean(f.investigacion);
+}
+
+export function isNextCandidate(s: FragranceDerivedSummary, wishes: Wish[]) {
+  const f = s.fragrance;
+  if (s.isOwnedByMe || f.compraPorConfirmar) return false;
+  if (s.activeWish) return true;
+  if (f.esSugerenciaAsistente || wishes.some((w) => w.fraganciaId === f.id && w.estado === 'pausado')) return false;
+  const priority = f.prioridadOrigen ?? '';
+  if (priority === 'evitar' || priority === 'referencia') return false;
+  return ['inmediata', 'alta'].includes(priority) || s.isToExplore;
 }

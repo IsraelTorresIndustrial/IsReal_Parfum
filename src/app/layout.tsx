@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
 import React, { Suspense } from 'react';
 import './globals.css';
+import './journal.css';
 import { LabProvider } from '../context/LabContext';
 import { ThemeStudioProvider } from '../context/ThemeStudioContext';
 import { AmbientBackdrop } from '../components/AmbientBackdrop';
 import { AppShell } from '../components/AppShell';
 
 export const metadata: Metadata = {
-  title: 'IsReal Parfum · Casa y Archivo Olfativo Personal',
+  title: 'IsReal Parfum · El diario de perfumes de Israel',
   description:
-    'Vitrina personal de perfumería de autor: colección curada, análisis olfativo Macro y Micro, comparador, atlas sensorial y guía de regalos.',
+    'Los perfumes que pruebo, cómo cambian en mi piel y lo que voy aprendiendo sobre sus aromas.',
   icons: {
     icon: '/favicon.ico',
     apple: '/apple-touch-icon.png',
@@ -22,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" data-theme="lumina-day">
+    <html lang="es-CL" data-theme="lumina-day">
       <body>
         <ThemeStudioProvider>
           <AmbientBackdrop />

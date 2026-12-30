@@ -46,6 +46,7 @@ export function PerfumeryQuickList({
   const [quickQuery, setQuickQuery] = useState('');
   const deferredQuery = useDeferredValue(quickQuery);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [manual, setManual] = useState('');
   const [copiedList, setCopiedList] = useState(false);
 
   const buckets = useMemo(() => {
@@ -193,7 +194,7 @@ export function PerfumeryQuickList({
     },
   ];
 
-  const handleCopyFiltered = () => {
+  const handleCopyFiltered = async () => {
     const header =
       preset === 'ya_tengo'
         ? 'Perfumes que ya tengo en colección:'
@@ -204,12 +205,18 @@ export function PerfumeryQuickList({
       const conc = s.fragrance.concentracion
         ? ` (${s.fragrance.concentracion})`
         : '';
-      return `${idx + 1}. ${s.fragrance.nombre}${conc}`;
+      return `${idx + 1}. ${[s.fragrance.marca, s.fragrance.nombre].filter(Boolean).join(' ')}${conc}`;
     });
     const text = [header, '', ...lines].join('\n');
-    void navigator.clipboard?.writeText(text);
-    setCopiedList(true);
-    window.setTimeout(() => setCopiedList(false), 2400);
+    try {
+      await navigator.clipboard.writeText(text);
+      setManual('');
+      setCopiedList(true);
+      window.setTimeout(() => setCopiedList(false), 2400);
+    } catch {
+      setCopiedList(false);
+      setManual(text);
+    }
   };
 
   return (
@@ -277,6 +284,9 @@ export function PerfumeryQuickList({
           </button>
         </div>
 
+        {manual && <label>Copia la lista manualmente
+          <textarea readOnly className="journal-input" value={manual} onFocus={e => e.target.select()} />
+        </label>}
         {/* Fila 2: Contexto en tienda (1 toque, deslizable con fade en móvil) */}
         <div
           className="ir-scroll-strip"

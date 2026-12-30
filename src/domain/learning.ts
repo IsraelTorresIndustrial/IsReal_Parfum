@@ -66,11 +66,11 @@ export const LEARNING_LESSONS: LearningLesson[] = [
     nivelTitulo: 'Fundamentos',
     titulo: 'Cómo leer la pirámide sin engañarte en los primeros 5 minutos',
     resumen:
-      'La salida dura 10–25 minutos (moléculas volátiles como cítricos y menta). El perfume con el que realmente convives todo el día nace entre el corazón y el fondo.',
+      'La salida es tu primera impresión. Las facetas más volátiles pueden perder fuerza pronto. La pirámide ayuda a hablar de la evolución, aunque las etapas se superponen y el tiempo varía.',
     puntosClave: [
       'Nunca decidas una compra solo por los primeros 2 minutos en secante de papel.',
-      'El corazón (30 min – 2 h) define el carácter: té, especias frías, iris o hierbas.',
-      'El fondo (2 h en adelante) sostiene la estela: cedro, sándalo, vainilla, musgo y almizcles.',
+      'En el corazón podrías reconocer té, especias frías, iris o hierbas.',
+      'En el fondo pueden persistir cedro, sándalo, vainilla, musgo y almizcles.',
     ],
     practicaEnCasa:
       'Aplica una sola atomización en antebrazo, anota qué hueles a los 5 min y vuelve a oler a los 40 min y a las 3 h.',
@@ -82,7 +82,7 @@ export const LEARNING_LESSONS: LearningLesson[] = [
     nivelTitulo: 'Fundamentos',
     titulo: 'Papel vs. Piel · y Duración vs. Proyección vs. Estela',
     resumen:
-      'El papel congela la salida y te deja ver la idea; tu piel aporta calor y pH, acelera la evolución y revela el verdadero rendimiento.',
+      'El aroma evoluciona tanto en papel como en piel. Usa el secante para elegir qué probar y después observa cómo cambia al llevarlo puesto.',
     puntosClave: [
       'Duración: cuántas horas sigue perceptible en tu piel (aunque sea íntimo).',
       'Proyección: a qué distancia lo detecta otra persona (ej. al conversar o a 1 metro).',
@@ -114,7 +114,7 @@ export const LEARNING_LESSONS: LearningLesson[] = [
     nivelTitulo: 'Contraste y equilibrio',
     titulo: 'Temperatura, aire acondicionado y etiqueta de oficina',
     resumen:
-      'El calor amplifica los acordes dulces y resinosos, mientras que el aire acondicionado calma las notas densas y realza las frutales-especiadas.',
+      'El calor, el movimiento del aire y la distancia entre personas cambian las condiciones de una prueba. Repite el mismo perfume en dos ambientes antes de sacar conclusiones.',
     puntosClave: [
       'En calor alto ganan los perfiles aéreos: acuáticos, té, menta, hojas verdes y cedro limpio.',
       'En oficina climatizada brillan los frescos cremosos, iris y frutales elegantes; los dulces intensos funcionan solo con atomización moderada.',
@@ -133,7 +133,7 @@ export const LEARNING_LESSONS: LearningLesson[] = [
       'Una gran colección cubre ocasiones y climas diferenciados en lugar de acumular cinco frascos que hacen lo mismo.',
     puntosClave: [
       'Cuando dos perfumes superan ~80 % de similitud en el Comparador, conviene probarlos uno en cada brazo el mismo día.',
-      'Las pirámides comerciales son guías sensoriales, no fórmulas químicas: la calidad de los fijadores (Ambroxan, Iso E, musgos) marca la diferencia.',
+      'Una pirámide comercial orienta la prueba. La lista de notas por sí sola no permite deducir la fórmula ni la duración.',
       'Antes de reemplazar un perfume aceptable que rinde poco, termínalo mientras pruebas muestras de su futuro sucesor.',
     ],
     practicaEnCasa:
@@ -191,7 +191,7 @@ export const OLFACTORY_QUIZ: OlfactoryQuizItem[] = [
     nivel: 2,
     pregunta:
       '¿Qué ingrediente suele aportar textura fría, empolvada y sensación de elegancia profesional sin volver el aroma dulce?',
-    opciones: ['Manteca de raíz de iris (Orris)', 'Praliné', 'Dátiles'],
+    opciones: ['Manteca de rizoma de iris (Orris)', 'Praliné', 'Dátiles'],
     respuestaCorrecta: 0,
     explicacion:
       'El iris (orris) entrega una sensación táctil de papel fino o gamuza limpia, muy valorada en firmas de oficina sofisticadas.',
@@ -313,7 +313,7 @@ export const ATLAS_GLOSSARY: AtlasEntry[] = [
   },
   {
     id: 'iris-orris',
-    nombre: 'Iris (Manteca de raíz)',
+    nombre: 'Iris (manteca de rizoma)',
     familia: 'Florales empolvados / Raíces',
     nivel: 2,
     naturaleza: 'materia_prima',
@@ -374,11 +374,11 @@ export const ATLAS_GLOSSARY: AtlasEntry[] = [
     nivel: 3,
     naturaleza: 'acorde_comercial',
     comoReconocerlo:
-      'Efecto mineral, salino-ambarado o amaderado-especiado ultra limpio que multiplica la estela y fijación de perfumes contemporáneos.',
+      'Son materiales diferentes. Pueden recordar a minerales, maderas o especias. Su efecto depende de la mezcla y de quién la huela.',
     seConfundeCon:
       'Ámbar gris natural, cedro blanco o pimienta seca.',
     ejercicioContraste:
-      'Cuando un perfume fresco sigue proyectando al mover el brazo tras 2–3 horas, suele haber una base de maderas ambaradas modernas trabajando detrás.',
+      'Compara dos secados a la misma hora. Describe el carácter mineral o amaderado sin deducir la presencia de una molécula por su duración.',
     terminosClave: ['ambroxan', 'ambermax', 'akigalawood', 'ambrofix', 'cashmeran', 'ambar gris'],
   },
   {

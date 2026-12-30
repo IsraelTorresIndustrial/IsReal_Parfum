@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Quotes,
 } from '@phosphor-icons/react';
+import { Landscape, pictureFor } from '../../../components/Landscape';
 import { useLab } from '../../../context/LabContext';
 import { useThemeStudio } from '../../../context/ThemeStudioContext';
 import {
@@ -42,7 +43,8 @@ export default function FichaDetailPage() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const fromUrl = searchParams.get('from');
+  const origin = searchParams.get('from') ?? '';
+  const fromUrl = /^\/(?:coleccion|atlas|laboratorio|investigar|deseos)?(?:\?|$)/.test(origin) ? origin : '/coleccion';
 
   const { hydrated, summaries, snapshot } = useLab();
   const { isDark } = useThemeStudio();
@@ -60,7 +62,7 @@ export default function FichaDetailPage() {
         (s) =>
           s.fragrance.id !== summary.fragrance.id &&
           !s.fragrance.esSugerenciaAsistente &&
-          Boolean(s.fragrance.perfilReferencia)
+          Boolean(s.fragrance.perfilReferencia || s.tipos.length)
       )
       .slice(0, 3);
   }, [summaries, summary]);
@@ -86,6 +88,10 @@ export default function FichaDetailPage() {
   }
 
   const { fragrance, trials, observations } = summary;
+  const art = pictureFor(summary);
+  const artLink = summary.tipos.length > 1
+    ? '/atlas?tab=mezclas&principal=' + summary.tipos[0] + '&matiz=' + summary.tipos[1]
+    : '/atlas?tab=familias&familia=' + (summary.tipos[0] ?? '');
   const bottles = snapshot.bottles.filter((b) => b.fraganciaId === fragrance.id);
   const primaryBottle = bottles[0] ?? null;
   const learningPrompt = buildContextualLearningQuestion(summary);
@@ -121,7 +127,7 @@ export default function FichaDetailPage() {
   const qualitativeHeadline =
     summary.latestObservation?.frase ??
     fragrance.experienciaOriginal ??
-    'Aún sin comentario cualitativo registrado.';
+    'Todavía no he anotado mi impresión.';
 
   const hasMatrixOrParfumo = Boolean(
     typeof fragrance.perfilReferencia?.duracionComunitaria === 'number' ||
@@ -158,7 +164,7 @@ export default function FichaDetailPage() {
           <div className="ir-stack-2">
             <span className="ir-eyebrow">
               <Quotes size={16} weight="duotone" aria-hidden="true" />
-              Mi mirada cualitativa
+              Mi impresión
               {fragrance.marca ? ` · ${fragrance.marca}` : ''}
               {fragrance.concentracion ? ` · ${fragrance.concentracion}` : ''}
             </span>
@@ -172,7 +178,7 @@ export default function FichaDetailPage() {
               return (
                 <Link
                   key={tid}
-                  href={`/coleccion?prop=mios&tipos=${tid}`}
+                  href={`/coleccion?prop=todos&tipos=${tid}`}
                   className="ir-badge"
                   style={{
                     fontSize: '12.5px',
@@ -258,7 +264,7 @@ export default function FichaDetailPage() {
               className="ir-btn ir-btn-primary"
             >
               <ArrowsLeftRight size={19} weight="duotone" aria-hidden="true" />
-              Comparar en radar
+              Comparar
             </Link>
             <Link href="/atlas" className="ir-btn ir-btn-botanical">
               <Compass size={19} weight="duotone" aria-hidden="true" />
@@ -272,7 +278,14 @@ export default function FichaDetailPage() {
         </div>
 
         <aside className="col-4 ir-card ir-stack-4">
-          <span className="ir-eyebrow">Resumen de ficha</span>
+          <Link className="fragrance-print" prefetch={false} href={artLink}>
+            <Landscape art={art}/>
+            <span className="print-info">
+              <span><strong>{art.title ?? 'Explorar el Atlas'}</strong>
+                <small>{art.detail || 'Descubrir la familia en el Atlas'}</small></span> ↗
+            </span>
+          </Link>
+          <span className="ir-eyebrow">En mi archivo</span>
           <div className="ir-stack-2" style={{ fontSize: '14px' }}>
             <p className="ir-meta">
               Inventario:{' '}
@@ -358,7 +371,7 @@ export default function FichaDetailPage() {
       {/* ====================================================================
           BLOQUE 2 · ANÁLISIS TÉCNICO EN 3 PESTAÑAS LIMPIAS (SIN SCROLL INFINITO)
          ==================================================================== */}
-      <section
+      {radarSeries.length > 0 && <section
         className="ir-card ir-stack-4 ir-animate-in ir-delay-1"
         aria-label="Análisis técnico de referencia"
       >
@@ -650,7 +663,7 @@ export default function FichaDetailPage() {
                 )}
             </div>
           )}
-      </section>
+      </section>}
 
       {/* ====================================================================
           BLOQUE 3 · BITÁCORA + CONTRASTES RÁPIDOS
