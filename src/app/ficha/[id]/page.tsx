@@ -11,6 +11,9 @@ import {
   Lightbulb,
   Quotes,
 } from '@phosphor-icons/react';
+import { sensoryProfile, findOlfactoryPeers } from '../../../domain/sensoryProfile';
+import { EvolutionRibbon, HerbariumLabel } from '../../../components/EvolutionRibbon';
+import { Peers } from '../../../components/Peers';
 import { Landscape, pictureFor } from '../../../components/Landscape';
 import { useLab } from '../../../context/LabContext';
 import { useThemeStudio } from '../../../context/ThemeStudioContext';
@@ -55,17 +58,7 @@ export default function FichaDetailPage() {
     [summaries, fraganciaId]
   );
 
-  const comparisonPeers = useMemo(() => {
-    if (!summary) return [];
-    return summaries
-      .filter(
-        (s) =>
-          s.fragrance.id !== summary.fragrance.id &&
-          !s.fragrance.esSugerenciaAsistente &&
-          Boolean(s.fragrance.perfilReferencia || s.tipos.length)
-      )
-      .slice(0, 3);
-  }, [summaries, summary]);
+  const comparisonPeers = useMemo(() => summary ? findOlfactoryPeers(summary,summaries) : [], [summary,summaries]);
 
   if (!hydrated) {
     return <p className="ir-meta">Abriendo ficha olfativa...</p>;
@@ -89,6 +82,7 @@ export default function FichaDetailPage() {
 
   const { fragrance, trials, observations } = summary;
   const art = pictureFor(summary);
+  const portrait = sensoryProfile(fragrance);
   const artLink = summary.tipos.length > 1
     ? '/atlas?tab=mezclas&principal=' + summary.tipos[0] + '&matiz=' + summary.tipos[1]
     : '/atlas?tab=familias&familia=' + (summary.tipos[0] ?? '');
@@ -159,16 +153,17 @@ export default function FichaDetailPage() {
       {/* ====================================================================
           BLOQUE 1 · MI MIRADA CUALITATIVA (PROTAGONISTA Y LIMPIA)
          ==================================================================== */}
-      <header className="ir-grid-12 ir-animate-in">
+      <header className="ir-grid-12 ir-animate-in portrait-heading">
         <div className="col-8 ir-plinth ir-stack-4">
+          <div className="portrait-identity">
           <div className="ir-stack-2">
             <span className="ir-eyebrow">
-              <Quotes size={16} weight="duotone" aria-hidden="true" />
-              Mi impresión
-              {fragrance.marca ? ` · ${fragrance.marca}` : ''}
+              {fragrance.marca || 'Archivo olfativo'}
               {fragrance.concentracion ? ` · ${fragrance.concentracion}` : ''}
             </span>
             <h1 className="ir-display-xl">{fragrance.nombre}</h1>
+          </div>
+          <span className="pocket-print"><Landscape art={art} portrait={portrait}/></span>
           </div>
 
           <div className="ir-row" style={{ gap: '8px' }}>
@@ -201,7 +196,9 @@ export default function FichaDetailPage() {
             })}
           </div>
 
+          <EvolutionRibbon portrait={portrait}/>
           <blockquote className="ir-observation-quote">
+            <span className="ir-eyebrow"><Quotes size={16} weight="duotone" aria-hidden="true" /> Mi impresión</span>
             <p>“{qualitativeHeadline}”</p>
             <footer className="ir-meta" style={{ marginTop: '8px', fontSize: '13px' }}>
               {summary.latestObservation
@@ -279,12 +276,13 @@ export default function FichaDetailPage() {
 
         <aside className="col-4 ir-card ir-stack-4">
           <Link className="fragrance-print" prefetch={false} href={artLink}>
-            <Landscape art={art}/>
+            <Landscape art={art} portrait={portrait}/>
             <span className="print-info">
               <span><strong>{art.title ?? 'Explorar el Atlas'}</strong>
                 <small>{art.detail || 'Descubrir la familia en el Atlas'}</small></span> ↗
             </span>
           </Link>
+          <HerbariumLabel portrait={portrait}/>
           <span className="ir-eyebrow">En mi archivo</span>
           <div className="ir-stack-2" style={{ fontSize: '14px' }}>
             <p className="ir-meta">
@@ -671,7 +669,7 @@ export default function FichaDetailPage() {
       {(trials.length > 0 || comparisonPeers.length > 0) && (
         <div className="ir-grid-12 ir-animate-in ir-delay-2">
           {trials.length > 0 && (
-            <section className="col-7 ir-card ir-stack-4">
+            <section className="col-12 ir-card ir-stack-4">
               <span className="ir-eyebrow">Bitácora cualitativa</span>
               <h2 className="ir-display-md">Evolución en piel y papel</h2>
               {trials.map((tr) => {
@@ -715,28 +713,7 @@ export default function FichaDetailPage() {
             </section>
           )}
 
-          {comparisonPeers.length > 0 && (
-            <section
-              className={`${trials.length > 0 ? 'col-5' : 'col-12'} ir-card ir-stack-4`}
-            >
-              <span className="ir-eyebrow">Duelo directo</span>
-              <h2 className="ir-display-md">Comparar en radar con…</h2>
-              <div className="ir-row">
-                {comparisonPeers.map((peer) => (
-                  <Link
-                    key={peer.fragrance.id}
-                    href={`/laboratorio?a=${encodeURIComponent(fragrance.id)}&b=${encodeURIComponent(peer.fragrance.id)}`}
-                    prefetch={false}
-                    className="ir-btn ir-btn-secondary"
-                    style={{ minHeight: '38px', padding: '6px 14px', fontSize: '13.5px' }}
-                  >
-                    <ArrowsLeftRight size={15} weight="duotone" />
-                    vs {peer.fragrance.nombre}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+          {comparisonPeers.length > 0 && <Peers id={fragrance.id} peers={comparisonPeers}/> }
         </div>
       )}
     </div>

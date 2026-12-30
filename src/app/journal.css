@@ -97,7 +97,8 @@ button:disabled { cursor:default; opacity:.53 }
 .catalog-list .shelf-pick { top:50%; transform:translateY(-50%) }
 .catalog-tools, .compare-tray { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px }
 .catalog-tools .choices button:has(svg) { padding:0 }
-.scent-rail { display:flex; align-items:center; overflow:auto; gap:10px; padding:4px 2px; scrollbar-width:thin }
+.scent-rail { display:flex; align-items:center; overflow:auto; gap:10px; padding:4px 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch }
+.scent-rail::-webkit-scrollbar { display:none }
 .scent-rail:empty { display:none }
 .scent-swatch { white-space:nowrap; flex:none; border:1px solid var(--rule); padding:4px 12px 4px 5px }
 .scent-swatch span { width:32px; height:32px; border-radius:50%; background-size:cover; background-position:center }
@@ -150,7 +151,7 @@ body:has(dialog[open]) { overflow:hidden }
   .edition-copy p { font-size:13px; -webkit-line-clamp:3 }
   .edition-copy .imprint { font-size:10px; letter-spacing:.08em }
   .edition-art { aspect-ratio:1.32 }
-  .edition-art > .scent-title { left:6px; bottom:6px; font-size:11px; padding:3px 7px }
+  .edition-art > .scent-title { left:6px; bottom:10px; font-size:10.5px; padding:2px 7px; max-width:calc(100% - 12px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .catalog-list .edition-art { width:54px }
   .catalog-list .edition-link { gap:10px }
   .catalog .catalog-tools { flex-direction:column; align-items:stretch }

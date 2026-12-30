@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import React, { Suspense } from 'react';
 import './globals.css';
 import './journal.css';
+import './sensory.css';
 import { LabProvider } from '../context/LabContext';
 import { ThemeStudioProvider } from '../context/ThemeStudioContext';
 import { AmbientBackdrop } from '../components/AmbientBackdrop';

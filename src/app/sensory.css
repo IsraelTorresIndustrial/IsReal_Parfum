@@ -1,0 +1,105 @@
+/* Tintas minerales y grabados. Sin animaciones ni trabajo de medición en el navegador. */
+.pigment { --tone:var(--ink-day,var(--rule)) }
+:root[data-theme="lumina-night"] .pigment { --tone:var(--ink-night,var(--rule)) }
+.grain, .glaze { position:absolute; inset:0; pointer-events:none; color:#fff2cf }
+.glaze { background:var(--tone); opacity:.21; mix-blend-mode:soft-light }
+.fragrance-art > .grain { opacity:.29; mask-image:linear-gradient(122deg,#000,transparent 39%,transparent 62%,#000) }
+:root[data-theme="lumina-night"] .grain { color:#ffedbd }
+.scent-signature { display:block; background:var(--tone); height:5px }
+.edition-art > .scent-signature { position:absolute; bottom:0; width:100% }
+.shelf .edition-art > .scent-title { bottom:15px; letter-spacing:.02em; padding:4px 11px }
+.portrait-heading { align-items:start }
+.pocket-print { display:none }
+@media(max-width:960px) {
+  .portrait-identity { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  .pocket-print { display:block; width:22%; aspect-ratio:.88; flex:none; border-radius:2px 26px 2px 2px; overflow:hidden }
+  .portrait-identity .ir-stack-2 { min-width:0 }
+  .portrait-identity h1.ir-display-xl { font-size:clamp(28px,7.9vw,38px); text-wrap:balance }
+  .portrait-identity .ir-eyebrow { font-size:10px }
+}
+.portrait-heading .ir-plinth { justify-content:flex-start; background:var(--raised-strong); border:1px solid var(--rule) }
+.portrait-heading .ir-plinth::after { content:none }
+.portrait-heading .ir-observation-quote > .ir-eyebrow { margin-bottom:9px }
+.portrait-heading aside { min-width:0 }
+.empty-portrait { color:var(--secondary); font-size:14px; line-height:1.6; padding-block:14px; border-block:1px solid var(--rule) }
+.evolution { border-top:1px solid var(--rule); padding-top:24px; margin-block:6px 2px }
+.evolution h2 { font:500 clamp(30px,2.5vw,40px)/1.07 var(--display); margin:8px 0 20px; letter-spacing:-.025em }
+.roadmap-podium-art .scent-signature { position:absolute; bottom:0; left:0; width:100%; height:5px }
+.ribbon-track { position:relative; isolation:isolate; display:flex; overflow:hidden; background:var(--surface-deep);
+  height:36px; border-radius:4px 22px 4px 22px; border:1px solid color-mix(in srgb,var(--ink) 12%,transparent); margin-bottom:18px }
+.ribbon-track .scent-signature { position:absolute; inset:0; height:100%; z-index:-1 }
+.ribbon-track > span:not(.scent-signature) { flex:1; position:relative; mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent) }
+.ribbon-track > span:not(.scent-signature) + span:not(.scent-signature)::before { content:""; position:absolute; left:0; top:6px; bottom:6px; width:1px; background:rgba(255,255,255,.32); z-index:2 }
+.ribbon-track .grain, .study-patch .grain { opacity:.47 }
+.evolution ol, .etched-notes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0; list-style:none; margin:0 }
+.evolution li.pigment { padding:0 14px; border-left:1px solid var(--rule); min-width:0 }
+.evolution li.pigment:first-child { padding-left:0; border-left:none }
+.evolution li.pigment:last-child { padding-right:0 }
+.step-index { display:flex; align-items:center; gap:7px; color:var(--secondary); font-size:12px; letter-spacing:.14em; font-variant-numeric:tabular-nums }
+.step-index::before, .ink-caption i { content:""; width:10px; height:10px; border-radius:50%; background:var(--tone) }
+.evolution h3, .peer-grid h3 { font:600 26px/1.08 var(--display); margin:6px 0 3px }
+.evolution small, .herbarium small, .study-block small { color:var(--secondary); font-size:13px; line-height:1.45 }
+.evolution li p { margin-top:11px; font-size:14px; line-height:1.45; font-weight:500 }
+.resemblance { display:block; color:var(--secondary); font-size:14px; margin-top:7px; line-height:1.45 }
+.resemblance::first-letter { text-transform:uppercase }
+.all-anchors { margin-top:20px; border-block:1px solid var(--rule) }
+.all-anchors summary { font-size:14px; color:var(--accent); font-weight:500; cursor:pointer; padding:14px 0; min-height:44px }
+.all-anchors > div { padding-bottom:18px }
+.herbarium { margin:0; padding-bottom:18px; border-bottom:1px solid var(--rule) }
+.etched-notes { margin-block:16px; gap:12px; text-align:center; color:var(--ink); font-size:13px; line-height:1.35 }
+.etched-notes svg { display:block; margin:0 auto 8px; color:var(--gilt); flex:none }
+.etched-notes.full { grid-template-columns:minmax(0,1fr); text-align:left; margin:10px 0; font-size:14px }
+.etched-notes.full li { display:flex; align-items:center; gap:12px }
+.etched-notes.full small { display:block; margin-top:2px; font-weight:400 }
+.etched-notes.full svg { margin:0; width:27px; height:27px }
+.ink-balance { height:6px; background:var(--tone); margin-block:16px 10px; border-radius:8px }
+.ink-caption { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--secondary); font-size:12px }
+.ink-caption span { display:inline-flex; align-items:center; gap:4px }
+.ink-caption i { width:7px; height:7px }
+.herbarium dl { margin:18px 0 14px; font-size:14px }
+.herbarium dl > div { display:flex; gap:8px; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--rule) }
+.herbarium dd { margin:0; text-align:right; font-weight:500 }
+.herbarium dt { color:var(--secondary) }
+.cousins h2 { margin:6px 0 12px }
+.peer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr)); gap:20px; margin-top:20px }
+.peer-grid article { position:relative; overflow:hidden; background:var(--raised); padding:24px; border:1px solid var(--rule); border-radius:4px 24px 4px 4px; display:flex; flex-direction:column; gap:12px }
+.peer-grid .scent-signature { position:absolute; inset:0 0 auto }
+.kindred { display:flex; align-items:center; gap:12px; color:var(--accent); font-size:14px }
+.kindred strong { font:600 26px var(--display) }
+.peer-grid h3 { margin:0; font-size:30px }
+.peer-grid p { font-size:14px; color:var(--secondary); line-height:1.6 }
+.peer-grid b { display:block; color:var(--ink); font-weight:600 }
+.peer-grid a, .study-examples a { color:var(--accent); font-size:14px; font-weight:600; min-height:44px; display:flex; align-items:center; margin-top:auto }
+.peer-grid a:hover, .study-examples a:hover { text-decoration:underline }
+.compare-sheet .sensory-caption { color:var(--gilt); letter-spacing:.08em; text-transform:uppercase; font-size:11px }
+.compare-sheet .compare-ink td { border:0; padding-block:10px 0 }
+.compare-sheet .compare-ink .scent-signature { border-radius:5px }
+.study-block { padding:18px 0 0; border-top:1px solid var(--rule) }
+.study-sample { display:flex; gap:14px; align-items:center; margin-bottom:14px }
+.study-patch { position:relative; width:62px; height:50px; flex:none; border-radius:2px 22px 2px 2px; overflow:hidden; background:var(--tone) }
+.study-sample strong { display:block; font:600 22px/1.12 var(--display); margin-top:5px }
+.study-examples { display:flex; align-items:center; gap:0 16px; flex-wrap:wrap; border-top:1px solid var(--rule); padding-top:16px; margin-top:16px }
+.study-examples .imprint { flex-basis:100% }
+.portrait-heading .fragrance-print .print-info { padding:18px }
+.portrait-heading .fragrance-print .print-info strong { margin-bottom:6px }
+@media(max-width:1060px) {
+  .portrait-heading .ir-plinth { padding:20px }
+  .evolution li.pigment { padding-inline:10px }
+}
+@media(max-width:740px) {
+  .evolution { margin:0; padding-top:16px }
+  .evolution .imprint { font-size:11px }
+  .portrait-heading .ir-plinth { padding:16px; gap:12px }
+  .evolution h2 { font-size:28px; margin:6px 0 12px }
+  .ribbon-track { height:26px; margin-bottom:4px }
+  .evolution ol { display:block }
+  .evolution ol li.pigment { display:flex; align-items:baseline; gap:12px; padding:12px 0; border:none; border-bottom:1px solid var(--rule) }
+  .evolution ol li.pigment > div { flex:1 }
+  .evolution li.pigment h3 { display:inline; font-size:23px; margin-right:8px }
+  .evolution li.pigment small { display:inline-block; font-size:12px }
+  .evolution li p, .resemblance { font-size:13px; margin-top:4px }
+  .all-anchors { margin-top:0; border-top:0 }
+  .peer-grid { gap:14px }
+  .peer-grid article { padding:20px }
+  .shelf .edition-art > .scent-title { bottom:10px; padding:3px 8px }
+}

@@ -1,5 +1,7 @@
 'use client';
 
+import { sensoryProfile } from '../../domain/sensoryProfile';
+import { sensoryRows, SensoryRows } from '../../components/SensoryRows';
 import { Scene } from '../../components/Landscape';
 import { getPerfumeTypeDef } from '../../domain/radar';
 import React, { useMemo, useState } from 'react';
@@ -235,6 +237,8 @@ export default function ComparadorPage() {
     [compareIds, summaries]
   );
 
+  const portraits = useMemo(() => selectedForCompare.map(s => sensoryProfile(s.fragrance)), [selectedForCompare]);
+
   // Notas compartidas exactas (normalizadas) entre los perfumes seleccionados
   const sharedNotesSet = useMemo(() => {
     if (selectedForCompare.length < 2) return new Set<string>();
@@ -386,6 +390,7 @@ export default function ComparadorPage() {
   }));
 
   const from = encodeURIComponent('/laboratorio?' + searchParams.toString());
+  const contrasts = sensoryRows(portraits, different);
   const rows = [
     { label:'Aroma', values:selectedForCompare.map(s => s.tipos.map(t => getPerfumeTypeDef(t).shortLabel).join(' · ') || null) },
     { label:'Mi impresión', values:selectedForCompare.map(s => s.latestObservation?.frase ?? s.fragrance.experienciaOriginal) },
@@ -444,12 +449,14 @@ export default function ComparadorPage() {
         <thead><tr>{selectedForCompare.map(({fragrance:f}) => <th scope="col" key={f.id}>
           <Link href={'/ficha/' + encodeURIComponent(f.id) + '?from=' + from} prefetch={false}>{f.nombre} ↗</Link>
         </th>)}</tr></thead>
-        <tbody>{rows.map(row => <React.Fragment key={row.label}>
+        <tbody>
+          <SensoryRows profiles={portraits} rows={contrasts}/>
+          {rows.map(row => <React.Fragment key={row.label}>
           <tr><th colSpan={selectedForCompare.length}>{row.label}</th></tr>
           <tr>{row.values.map((v,i) => <td key={i}>{v || 'Sin dato'}</td>)}</tr>
         </React.Fragment>)}</tbody>
       </table>
-      {!rows.length && <p>No hay diferencias registradas en estas filas.</p>}
+      {!rows.length && !contrasts.length && <p>No hay diferencias registradas en estas filas.</p>}
       {similarityPairs.length > 0 && <p className="ir-meta">La similitud compara intensidades de acordes o matices. Es orientativa y no predice la duración ni tu gusto.</p>}
           {similarityPairs.length > 0 && (
             <section
@@ -816,8 +823,7 @@ export default function ComparadorPage() {
                     </div>
                   ) : (
                     <p className="ir-meta" style={{ fontSize: '13.5px' }}>
-                      No comparten notas literales exactas en sus pirámides
-                      publicadas: son composiciones claramente diferenciadas.
+                      Sin coincidencias literales entre las notas documentadas.
                     </p>
                   )}
                 </div>

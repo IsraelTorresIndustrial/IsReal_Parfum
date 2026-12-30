@@ -1,3 +1,4 @@
+import { ScentStudy } from './ScentStudy';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -13,11 +14,12 @@ export function FieldGuide() {
         <span style={{backgroundImage:'url(/escenas/' + e.id + '.webp)'}}/>{e.title}</button>)}
     </nav>
     <article className="lesson" key={entry.id}>
-      <Image src={'/escenas/' + entry.id + '.webp'} alt="" className="scene" width={506} height={335} unoptimized/>
+      <Image loading="lazy" src={'/escenas/' + entry.id + '.webp'} alt="" className="scene" width={506} height={335} unoptimized/>
       <div className="ir-stack-4">
         <span className="imprint">{entry.title} · Cómo reconocerlo</span>
         <h2 className="ir-display-lg">{entry.question}</h2>
         <p>{entry.impression}</p>
+        <ScentStudy main={entry.id} from={encodeURIComponent('/atlas?tab=familias&familia='+entry.id)}/>
         <details className="ir-disclosure"><summary>Qué hay detrás del aroma</summary>
           <p>{entry.material}</p>
           <a className="text-action" href={entry.url} rel="noreferrer" target="_blank">{entry.source} ↗</a>

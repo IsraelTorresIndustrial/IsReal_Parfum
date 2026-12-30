@@ -64,10 +64,21 @@ export function buildPublicGiftProjection(
     exploratoria: 2,
   };
 
+  const extractRoadmapRank = (text: string): number => {
+    const m = /Roadmap\s*#(\d+)/i.exec(text);
+    return m ? Number(m[1]) : 999;
+  };
+
   const eligible = wishes
     .filter((w) => w.estado === 'activo')
     .filter((w) => w.compartirEnRegalos === true && w.confirmadoParaRegalo === true)
-    .sort((a, b) => priorityWeight[a.prioridad] - priorityWeight[b.prioridad]);
+    .sort((a, b) => {
+      const rankDiff =
+        extractRoadmapRank(a.comentarioPublicoInvitado) -
+        extractRoadmapRank(b.comentarioPublicoInvitado);
+      if (rankDiff !== 0) return rankDiff;
+      return priorityWeight[a.prioridad] - priorityWeight[b.prioridad];
+    });
 
   const result: PublicGiftProjectionItem[] = [];
 

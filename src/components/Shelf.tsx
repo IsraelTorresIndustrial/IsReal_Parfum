@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { Signature } from './EvolutionRibbon';
+import { sensoryProfile, textures } from '../domain/sensoryProfile';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Landscape, pictureFor } from './Landscape';
@@ -13,9 +16,11 @@ export function Shelf({ items, from, list, selected = [], onToggle, remember }: 
   onToggle?: (id: string) => void;
   remember?: () => void;
 }) {
+  const portraits = useMemo(() => items.map(item => sensoryProfile(item.fragrance)), [items]);
   return (
     <div className={list ? 'catalog-list' : 'shelf'}>
-      {items.map((item) => {
+      {items.map((item,i) => {
+        const portrait = portraits[i]!;
         const f = item.fragrance;
         const art = pictureFor(item);
         const checked = selected.includes(f.id);
@@ -28,17 +33,26 @@ export function Shelf({ items, from, list, selected = [], onToggle, remember }: 
             <Link className="edition-link" prefetch={false} onClick={remember}
               href={'/ficha/' + encodeURIComponent(f.id) + '?from=' + encodeURIComponent(from)}>
               <div className="edition-art">
-                <Landscape art={art} />
-                {label && !list && <span className="scent-title">{art.detail ? art.title : label}</span>}
+                <Landscape art={art} portrait={portrait} />
+                <Signature portrait={portrait}/>
+                {(art.title || label || portrait.primary) && !list && (
+                  <span className="scent-title">
+                    {art.detail && art.title ? art.title : portrait.primary ? textures[portrait.primary] : label}
+                  </span>
+                )}
               </div>
               <div className="edition-copy">
                 <span className="imprint">{f.marca || status}</span>
                 <h3>{f.nombre}</h3>
                 {f.version && <small>{f.version}</small>}
                 {phrase && <p>{phrase}</p>}
-                {onToggle && <small>{list && label ? label + ' · ' : ''}{status}
-                  {f.afinidadEstimada != null && ' · Afinidad ' + formatScore10(f.afinidadEstimada)}
-                </small>}
+                <small>
+                  {[
+                    portrait.primary ? textures[portrait.primary] : list && label ? label : null,
+                    onToggle ? status : null,
+                    f.afinidadEstimada != null ? formatScore10(f.afinidadEstimada) : null,
+                  ].filter(Boolean).join(' · ')}
+                </small>
               </div>
             </Link>
             {onToggle && <button className="shelf-pick" type="button" disabled={!checked && selected.length === 3}

@@ -17,6 +17,8 @@ import {
 } from '@phosphor-icons/react';
 import { useLab } from '../../context/LabContext';
 import { Scene } from '../../components/Landscape';
+import { Signature } from '../../components/EvolutionRibbon';
+import { sensoryProfile, textures } from '../../domain/sensoryProfile';
 import { PerfumeryQuickList } from '../../components/PerfumeryQuickList';
 import {
   buildPublicGiftProjection,
@@ -354,6 +356,7 @@ export default function ProximosPerfumesPage() {
                 {podiumItems.map((item) => {
                   const sum = item.summary;
                   const ref = sum?.fragrance.perfilReferencia;
+                  const portrait = sum ? sensoryProfile(sum.fragrance) : null;
                   const primaryType = sum?.tipos[0]
                     ? getPerfumeTypeDef(sum.tipos[0])
                     : null;
@@ -367,6 +370,7 @@ export default function ProximosPerfumesPage() {
                       {sum && (
                         <div className="roadmap-podium-art">
                           <Scene item={sum} />
+                          {portrait && <Signature portrait={portrait} />}
                         </div>
                       )}
 
@@ -387,7 +391,11 @@ export default function ProximosPerfumesPage() {
 
                       <div>
                         <p className="ir-meta" style={{ fontSize: '13px' }}>
-                          {[item.marca, primaryType?.label]
+                          {[
+                            item.marca,
+                            primaryType?.label,
+                            portrait?.primary ? textures[portrait.primary] : null,
+                          ]
                             .filter(Boolean)
                             .join(' · ')}
                         </p>

@@ -207,3 +207,32 @@
   - **Privacidad blindada y cero CRUD (`src/app/api/local-profile/route.ts`, `src/context/LabContext.tsx`, `src/domain/search.ts`)**: retiro definitivo de archivos con datos codificados en cliente y modales CRUD; restauración íntegra del cargador privado local + secreto de servidor Vercel (`ISREAL_PROFILE_JSON_GZ_B64`) y corrección de `isStoreCandidate` para incluir todos los registros de investigación reales.
   - **Vistas fusionadas (`src/app/page.tsx`, `src/app/coleccion/page.tsx`, `src/app/ficha/[id]/page.tsx`, `src/app/laboratorio/page.tsx`, `src/app/deseos/page.tsx`, `src/app/investigar/page.tsx`, `src/app/atlas/page.tsx`)**: portada fotográfica editorial con pulso real de la colección y estantería top 4; Comparador con cabeceras fotográficas, tabla *De un vistazo* con botón **Solo diferencias**, Radar visible de inmediato y desglose en 3 pestañas; Próximos Perfumes con podio fotográfico `#1–#2`, filas `#3–#10` con miniaturas, Familias/Roles, En tienda y Guía de Regalo completa; Atlas ampliado a 6 pestañas (*Familias*, *Mezclas*, *Escuela 3 niveles*, *Glosario*, *Mapa 2D* y *Laboratorio propio*).
 - **Validación**: limpieza de archivos temporales en la carpeta padre, `check.mjs`, `typecheck`, `lint`, `vitest` (`15/15`, incluyendo pruebas de las 42 escenas WebP y 7 fuentes de `fieldGuide`), `next build`, auditoría de `0` fugas privadas contra `105` nombres, push a GitHub (`main` + `feat/laboratorio`), validación en clon limpio sin `private/` y auditoría en vivo en producción.
+
+---
+
+## Sistema visual sensorial híbrido · 30 de diciembre de 2026 · Sesión 16
+
+Base de revisión local `ce47966`. Se conservan las 29 fotografías, la carga automática y la actualización por chat. La propuesta se limita a presentación, cálculo sensorial y pruebas. Sin nuevos recursos fotográficos, cambios de API, formularios ni despliegue.
+
+### Decisiones para la revisión de diseño
+
+- **Ficha y estante.** La ficha anterior empezaba con la impresión personal y una fotografía a la derecha. Ahora la evolución queda bajo el nombre. Las tres etapas se leen en columnas en escritorio y en vertical en móvil. La opinión y la evidencia en piel conservan su propio bloque. La foto mantiene el foco visual con una veladura de tintas y un grabado discreto. La línea del estante mide 5 px.
+- **Paleta y textura.** `src/domain/sensoryProfile.ts` toma hasta tres señales positivas de la matriz. Completa huecos con las dimensiones micro y macro, sin sumar por duplicado un mismo eje. El ancho relativo de cada tinta se calcula solo entre las seleccionadas. Cada etapa recibe el color medio de las notas reconocidas y la textura más frecuente. Seis patrones SVG en `OlfactoryTextures.tsx` ocupan menos de 2 KB de código fuente en conjunto. Hay 18 motivos lineales en `Engraving.tsx`.
+- **Interpretación.** Las temperaturas, los momentos del día y las asociaciones de `anchors.ts` son orientativos. La evolución sigue la pirámide declarada. Las etapas vacías o sin equivalencia conservan un tratamiento neutro. El sistema no calcula duración, proyección ni proporciones de una fórmula.
+- **Primos.** Se usa el porcentaje de `computeProfileSimilarity`. El orden pondera 90 % esa similitud y 10 % la intersección sobre la unión de las notas normalizadas. El contraste muestra la mayor diferencia en cada sentido sobre dimensiones comparables. Sin vector suficiente, se omite la recomendación.
+- **Atlas y comparador.** Las familias incluyen referencias cotidianas y ejemplos del archivo. Las mezclas ordenan hasta tres candidatos con intensidad para ambos acordes, ponderan el principal al doble y penalizan el orden invertido. El comparador conserva los radares y contrasta temperatura, textura y evolución tanto en la tabla inicial como en Pirámide.
+
+### Evidencia sintética
+
+| Comprobación | Resultado |
+| --- | --- |
+| `node scripts/check.mjs` | Correcto en una copia aislada de los insumos del kit con la demo sintética. El script prioriza el perfil local cuando existe. |
+| `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | Sin errores ni advertencias. 25 pruebas aprobadas, 10 nuevas. |
+| Chromium 151, versión compilada | 28 combinaciones de siete vistas, dos tamaños (390 × 844 y 1440 × 900) y dos temas. Sin desborde horizontal. Ficha corriente, nombre largo, ficha incompleta, estante, comparador triple, Familias y Mezclas. |
+| Anchos adicionales | Sin desborde horizontal a 320 px y en la ventana de 720 × 450. |
+| Interacciones | Búsqueda y retorno, apertura con teclado de las anclas, acceso al comparador desde un primo, intercambio, diferencias, tres pestañas, siete familias e inversión de mezcla. |
+| Privacidad | Perfil sintético servido en memoria durante las pruebas, capturas de la demo en memoria, sin llamadas a datos reales. Sin cambios en la ruta de perfil, el contexto ni las fotos. |
+
+Se comparó la ficha previa con la nueva, también en escala de grises. Las validaciones de tamaño se hicieron en navegador de escritorio con ventanas emuladas. Falta medir fluidez en un teléfono físico de alta frecuencia. El acceso y la configuración de producción quedan fuera de esta revisión.
+
+**Pulido VIP e integración final (Antigravity)** — Se amplió `anchors.ts` a 85+ notas botánicas/acordes estándar, se restauraron los títulos poéticos de paisaje junto a la textura táctil en `Shelf.tsx`, se activó la veladura de tintas + textura SVG en `Scene` (Comparador, Roadmap e Investigar), se sumó la cinta de evolución al podio `#1–#2` de `/deseos`, se eliminó la tabla duplicada de notas en la pestaña *Pirámide* del Comparador, se añadió el estado de colección en cada tarjeta de *Primos en tu archivo* (`Peers.tsx`) y se refinó la geometría de `.ribbon-track` en `sensory.css`. Validado con `25/25` pruebas, `0` fugas privadas y desplegado en producción.
