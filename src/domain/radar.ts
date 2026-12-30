@@ -497,34 +497,35 @@ export interface AdvisorWeightedScore {
   afinidad: number | null;
   duracion: number | null;
   proyeccionEstela: number | null;
-  diferenciacion: number | null;
   calidadPrecio: number | null;
+  diferenciacion: number | null;
+  versatilidad: number | null;
   totalPonderado: number | null;
   faltantes: string[];
 }
 
 /**
- * Modelo de evaluación v2.0 de IsReal Parfum (escala 0..10):
- * 30% Afinidad personal · 25% Duración · 20% Proyección y estela ·
- * 15% Diferenciación en colección · 10% Relación calidad-precio.
+ * Modelo de evaluación v2.2 de IsReal Parfum (escala 0..10):
+ * 30% Afinidad olfativa · 20% Duración · 20% Proyección y estela ·
+ * 15% Precio-calidad · 10% Diferenciación · 5% Versatilidad.
  * Ante cualquier criterio faltante devuelve totalPonderado: null sin inventar precisión artificial.
  */
 export function computeOptionalAdvisorScore(input: {
   afinidad: number | null;
   duracion: number | null;
   proyeccionEstela: number | null;
-  diferenciacion: number | null;
   calidadPrecio: number | null;
+  diferenciacion: number | null;
+  versatilidad: number | null;
 }): AdvisorWeightedScore {
   const faltantes: string[] = [];
-  if (input.afinidad === null) faltantes.push('Afinidad personal (30%)');
-  if (input.duracion === null) faltantes.push('Duración (25%)');
+  if (input.afinidad === null) faltantes.push('Afinidad olfativa (30%)');
+  if (input.duracion === null) faltantes.push('Duración (20%)');
   if (input.proyeccionEstela === null)
     faltantes.push('Proyección y estela (20%)');
-  if (input.diferenciacion === null)
-    faltantes.push('Diferenciación en colección (15%)');
-  if (input.calidadPrecio === null)
-    faltantes.push('Relación calidad-precio (10%)');
+  if (input.calidadPrecio === null) faltantes.push('Precio-calidad (15%)');
+  if (input.diferenciacion === null) faltantes.push('Diferenciación (10%)');
+  if (input.versatilidad === null) faltantes.push('Versatilidad (5%)');
 
   if (faltantes.length > 0) {
     return { ...input, totalPonderado: null, faltantes };
@@ -532,10 +533,11 @@ export function computeOptionalAdvisorScore(input: {
 
   const total =
     input.afinidad! * 0.3 +
-    input.duracion! * 0.25 +
+    input.duracion! * 0.2 +
     input.proyeccionEstela! * 0.2 +
-    input.diferenciacion! * 0.15 +
-    input.calidadPrecio! * 0.1;
+    input.calidadPrecio! * 0.15 +
+    input.diferenciacion! * 0.1 +
+    input.versatilidad! * 0.05;
 
   return {
     ...input,

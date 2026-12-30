@@ -120,8 +120,11 @@ export function PerfumeryQuickList({
           (b.fragrance.investigacion?.orden ?? 999)
       );
 
-    // Preguntar hoy = Prioridades en piel primero + Decants bosque por descubrir
-    const preguntarHoy = [...probarEnPiel, ...bosqueDecants];
+    // Preguntar hoy = Prioridades en piel primero + Muestras por probar (sin duplicar)
+    const preguntarHoy = [
+      ...probarEnPiel,
+      ...bosqueDecants.filter((s) => !probarIds.has(s.fragrance.id)),
+    ];
 
     return {
       preguntar_hoy: preguntarHoy,

@@ -157,6 +157,8 @@ export default function ProximosPerfumesPage() {
 
   const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
   const architecture = snapshot.meta.arquitecturaColeccion ?? [];
+  const familyProjects = snapshot.meta.proyectosColeccion ?? [];
+  const thresholds = snapshot.meta.umbralesRendimiento ?? [];
 
   const combinedInSight = [
     ...secondaryWishlist.map((w) => ({
@@ -862,6 +864,189 @@ export default function ProximosPerfumesPage() {
                 )}
               </Link>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4b. Proyectos de colección por familia */}
+      {familyProjects.length > 0 && (
+        <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
+          <div>
+            <span className="ir-eyebrow">
+              Familias en seguimiento · Sin compras redundantes
+            </span>
+            <h2 className="ir-display-md">
+              Proyectos de colección ({familyProjects.length} líneas)
+            </h2>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
+              gap: '14px',
+            }}
+          >
+            {familyProjects.map((proj) => {
+              const linkedItems = proj.fraganciaIdsExternos
+                .map((extId) => summaryByExternalId.get(extId))
+                .filter((s): s is NonNullable<typeof s> => Boolean(s));
+              const ownedCount = linkedItems.filter((s) => s.isOwnedByMe).length;
+
+              return (
+                <article
+                  key={proj.familia}
+                  className="ir-stack-3"
+                  style={{
+                    padding: '16px',
+                    borderRadius: '14px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--rule)',
+                  }}
+                >
+                  <div className="ir-row-between" style={{ gap: '8px' }}>
+                    <h3 className="font-display" style={{ fontSize: '21px' }}>
+                      {proj.familia}
+                    </h3>
+                    <span className="ir-badge tabular" style={{ fontSize: '11.5px' }}>
+                      {ownedCount > 0 ? `${ownedCount} propio · ` : ''}
+                      {linkedItems.length} ref.
+                    </span>
+                  </div>
+                  {proj.descripcion && (
+                    <p style={{ fontSize: '13.5px', color: 'var(--secondary)' }}>
+                      {proj.descripcion}
+                    </p>
+                  )}
+                  {linkedItems.length > 0 && (
+                    <div className="ir-row" style={{ gap: '6px' }}>
+                      {linkedItems.map((it) => {
+                        const badgeCls = it.isOwnedByMe
+                          ? 'ir-badge-owned'
+                          : it.fragrance.prioridadOrigen === 'inmediata' ||
+                              it.fragrance.prioridadOrigen === 'alta'
+                            ? 'ir-badge-gold'
+                            : it.fragrance.prioridadOrigen === 'evitar'
+                              ? ''
+                              : 'ir-badge-tested';
+                        return (
+                          <Link
+                            key={it.fragrance.id}
+                            href={`/ficha/${encodeURIComponent(it.fragrance.id)}`}
+                            className={`ir-badge ${badgeCls}`}
+                            style={{ fontSize: '12px', padding: '3px 9px' }}
+                          >
+                            {it.fragrance.nombre}
+                            {it.isOwnedByMe ? ' ✓' : ''}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {proj.estrategia && (
+                    <p
+                      className="ir-meta"
+                      style={{
+                        fontSize: '12.5px',
+                        paddingTop: '8px',
+                        borderTop: '1px solid var(--rule)',
+                        marginTop: 'auto',
+                      }}
+                    >
+                      <strong style={{ color: 'var(--ink)' }}>Estrategia:</strong>{' '}
+                      {proj.estrategia}
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 4c. Umbrales de rendimiento objetivo para evaluar futuras compras */}
+      {thresholds.length > 0 && (
+        <section className="ir-card ir-stack-3">
+          <div>
+            <span className="ir-eyebrow">
+              Criterio objetivo de evaluación · 30/20/20/15/10/5
+            </span>
+            <h2 className="ir-display-md">Umbrales de rendimiento deseados</h2>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--rule)' }}>
+                  <th
+                    style={{
+                      textAlign: 'left',
+                      padding: '8px 12px',
+                      fontSize: '12.5px',
+                      color: 'var(--secondary)',
+                    }}
+                  >
+                    Variable
+                  </th>
+                  <th
+                    style={{
+                      textAlign: 'left',
+                      padding: '8px 12px',
+                      fontSize: '12.5px',
+                      color: 'var(--secondary)',
+                    }}
+                  >
+                    Aceptable
+                  </th>
+                  <th
+                    style={{
+                      textAlign: 'left',
+                      padding: '8px 12px',
+                      fontSize: '12.5px',
+                      color: 'var(--electric-1)',
+                    }}
+                  >
+                    Excelente
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {thresholds.map((t) => (
+                  <tr
+                    key={t.variable}
+                    style={{ borderBottom: '1px solid var(--rule)' }}
+                  >
+                    <td
+                      style={{
+                        padding: '9px 12px',
+                        fontSize: '13.5px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {t.variable}
+                    </td>
+                    <td
+                      style={{
+                        padding: '9px 12px',
+                        fontSize: '13.5px',
+                        color: 'var(--secondary)',
+                      }}
+                    >
+                      {t.aceptable}
+                    </td>
+                    <td
+                      style={{
+                        padding: '9px 12px',
+                        fontSize: '13.5px',
+                        color: 'var(--ink)',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {t.excelente}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

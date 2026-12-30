@@ -625,6 +625,77 @@ export default function AtlasPage() {
           </section>
         )}
 
+      {/* Conceptos futuros de perfumería original (IsReal Parfum Lab) */}
+      {snapshot.meta.conceptosOriginales &&
+        snapshot.meta.conceptosOriginales.length > 0 && (
+          <section className="ir-card ir-stack-4">
+            <div>
+              <span className="ir-eyebrow">
+                Horizonte creativo · Composiciones propias
+              </span>
+              <h2 className="ir-display-lg">
+                Primeras direcciones conceptuales de IsReal Parfum
+              </h2>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns:
+                  'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                gap: '14px',
+              }}
+            >
+              {snapshot.meta.conceptosOriginales.map((concept, idx) => {
+                const aura =
+                  idx === 0
+                    ? 'ir-aura-fresh'
+                    : idx === 1
+                      ? 'ir-aura-amber'
+                      : 'ir-aura-wood';
+                return (
+                  <article
+                    key={concept.nombre}
+                    className="ir-stack-2"
+                    style={{
+                      padding: '16px',
+                      borderRadius: '14px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                    }}
+                  >
+                    <div className={`ir-aura-ribbon ${aura}`} />
+                    <span className="ir-eyebrow" style={{ fontSize: '11.5px' }}>
+                      {concept.territorio}
+                    </span>
+                    <h3 className="font-display" style={{ fontSize: '23px' }}>
+                      {concept.nombre}
+                    </h3>
+                    <div className="ir-row" style={{ gap: '6px' }}>
+                      {concept.notas.map((n) => (
+                        <span
+                          key={n}
+                          className="ir-badge"
+                          style={{ fontSize: '12px', padding: '2px 8px' }}
+                        >
+                          {n}
+                        </span>
+                      ))}
+                    </div>
+                    {concept.descripcion && (
+                      <p
+                        className="ir-meta"
+                        style={{ fontSize: '13px', marginTop: '4px' }}
+                      >
+                        {concept.descripcion}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
       {/* Materias primas y acordes prioritarios para el futuro laboratorio */}
       {snapshot.meta.materiasLaboratorio &&
         snapshot.meta.materiasLaboratorio.length > 0 && (() => {

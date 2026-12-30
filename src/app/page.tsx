@@ -156,6 +156,7 @@ export default function InicioPage() {
 
   const prefs = snapshot.meta.preferenciasEstructuradas ?? null;
   const territories = snapshot.meta.territorios ?? [];
+  const footprint = snapshot.meta.huellaPreferencias ?? [];
   const pendientesOrigen = snapshot.meta.pendientesOrigen ?? [];
 
   const qualitativeQuote =
@@ -591,7 +592,7 @@ export default function InicioPage() {
 
               {territories.length > 0 && (
                 <div className="ir-stack-2">
-                  <span className="ir-meta">Tus 3 grandes territorios:</span>
+                  <span className="ir-meta">Tus 3 grandes identidades olfativas:</span>
                   <div
                     style={{
                       display: 'grid',
@@ -630,6 +631,66 @@ export default function InicioPage() {
                         )}
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {footprint.length > 0 && (
+                <div className="ir-stack-2">
+                  <span className="ir-meta">
+                    Huella de preferencias estimada (0–10 · interpretación editorial):
+                  </span>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                      gap: '8px 16px',
+                      padding: '12px 14px',
+                      borderRadius: '14px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--rule)',
+                    }}
+                  >
+                    {footprint.map((fp) => {
+                      const barColor =
+                        fp.tipo === 'evitar'
+                          ? 'var(--danger)'
+                          : fp.tipo === 'neutral'
+                            ? 'var(--electric-2)'
+                            : 'var(--electric-1)';
+                      return (
+                        <div key={fp.dimension}>
+                          <div
+                            className="ir-row-between tabular"
+                            style={{ fontSize: '12.5px', marginBottom: '3px' }}
+                          >
+                            <span style={{ color: 'var(--ink)', fontWeight: 500 }}>
+                              {fp.dimension}
+                            </span>
+                            <strong style={{ color: barColor }}>
+                              {formatScore10(fp.puntaje)}
+                            </strong>
+                          </div>
+                          <div
+                            style={{
+                              height: '5px',
+                              borderRadius: '999px',
+                              background: 'var(--surface)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${Math.min(100, Math.max(4, fp.puntaje * 10))}%`,
+                                height: '100%',
+                                borderRadius: '999px',
+                                background: barColor,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

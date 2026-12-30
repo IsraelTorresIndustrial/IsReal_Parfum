@@ -547,13 +547,14 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     ).toBe(4.8);
     expect(formatAfinidadLabel('muy_alta')).toBe('Muy alta');
 
-    // Ponderación opcional v2.0 (30/25/20/15/10): nunca inventa total si falta un componente
+    // Ponderación opcional v2.2 (30/20/20/15/10/5): nunca inventa total si falta un componente
     const incomplete = computeOptionalAdvisorScore({
       afinidad: 9,
       duracion: 8,
       proyeccionEstela: null,
-      diferenciacion: 8,
       calidadPrecio: 9,
+      diferenciacion: 8,
+      versatilidad: 8,
     });
     expect(incomplete.totalPonderado).toBeNull();
     expect(incomplete.faltantes).toContain('Proyección y estela (20%)');
@@ -562,8 +563,9 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
       afinidad: 9.5,
       duracion: 8.4,
       proyeccionEstela: 8.1,
-      diferenciacion: 9,
       calidadPrecio: 9.5,
+      diferenciacion: 9,
+      versatilidad: 9,
     });
     expect(complete.totalPonderado).toBe(8.9);
 
@@ -663,6 +665,33 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
           objetivo: 'Estructura limpia',
         },
       ],
+      huella_preferencias: [
+        { dimension: 'Frescura limpia', puntaje: 10, tipo: 'afinidad' },
+        { dimension: 'Detergente artificial', puntaje: 2, tipo: 'evitar' },
+      ],
+      proyectos_coleccion: [
+        {
+          familia: 'Familia Sintética',
+          descripcion: 'Línea demostrativa',
+          estrategia: 'Probar sin duplicar',
+          fragancia_ids: ['sim-1', 'sim-2'],
+        },
+      ],
+      umbrales_rendimiento: [
+        {
+          variable: 'Duración en piel',
+          aceptable: '6 horas',
+          excelente: '8 horas o más',
+        },
+      ],
+      conceptos_originales: [
+        {
+          nombre: 'Concepto Bosque Demo',
+          territorio: 'Naturaleza amaderada',
+          notas: ['Pino', 'Musgo', 'Vetiver'],
+          descripcion: 'Prototipo sintético.',
+        },
+      ],
       fragancias: [
         {
           id: 'sim-1',
@@ -756,11 +785,15 @@ describe('IsReal Parfum · Dominio, Importación, Persistencia y Privacidad', ()
     expect(s2.wishes[0]?.fraganciaId).toBe(forestFrag.id);
     expect(s2.wishes[0]?.prioridad).toBe('alta');
 
-    // Metadatos v2.0 importados
+    // Metadatos v2.0 + v2.2 importados
     expect(s2.meta.territorios).toHaveLength(1);
     expect(s2.meta.arquitecturaColeccion).toHaveLength(1);
     expect(s2.meta.sinergiasClave).toHaveLength(1);
     expect(s2.meta.materiasLaboratorio).toHaveLength(1);
+    expect(s2.meta.huellaPreferencias).toHaveLength(2);
+    expect(s2.meta.proyectosColeccion).toHaveLength(1);
+    expect(s2.meta.umbralesRendimiento).toHaveLength(1);
+    expect(s2.meta.conceptosOriginales).toHaveLength(1);
 
     // Similitud entre fresco acuático y bosque seco debe ser baja (contrastantes/complementarios)
     const sim = computeProfileSimilarity(ownedFrag, forestFrag);

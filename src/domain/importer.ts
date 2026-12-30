@@ -3,6 +3,7 @@ import {
   type AcordeMatrizKey,
   type Bottle,
   type CollectionArchitectureSlot,
+  type CollectionFamilyProject,
   type EjeSensorial,
   type EstadoOrigen,
   type Evidence,
@@ -16,6 +17,9 @@ import {
   type MatizMicro,
   type OlfactorySynergy,
   type OlfactoryTerritory,
+  type OriginalPerfumeConcept,
+  type PerformanceThreshold,
+  type PreferenceFootprintItem,
   type PrioridadDeseo,
   type PropiedadEstado,
   type ReferenceOlfactoryProfile,
@@ -77,6 +81,10 @@ export interface ValidatedImportPayload {
   arquitecturaColeccion: CollectionArchitectureSlot[];
   sinergiasClave: OlfactorySynergy[];
   materiasLaboratorio: LabRawMaterial[];
+  huellaPreferencias: PreferenceFootprintItem[];
+  proyectosColeccion: CollectionFamilyProject[];
+  umbralesRendimiento: PerformanceThreshold[];
+  conceptosOriginales: OriginalPerfumeConcept[];
   reglasAsesor: string[];
   guiaRegalos: ValidatedGiftSeed[];
   pendientes: string[];
@@ -349,6 +357,82 @@ function parseMateriasLaboratorio(raw: unknown): LabRawMaterial[] {
       prioridad,
       objetivo: toOptionalText(item['objetivo']) ?? '',
       nota: toOptionalText(item['nota']),
+    });
+  }
+  return out;
+}
+
+function parseHuellaPreferencias(raw: unknown): PreferenceFootprintItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PreferenceFootprintItem[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const dimension = toOptionalText(item['dimension']);
+    const puntaje = toOptionalNumber(item['puntaje'], 0, 10);
+    if (!dimension || puntaje === null) continue;
+    const rawTipo = toOptionalText(item['tipo']);
+    const tipo: PreferenceFootprintItem['tipo'] =
+      rawTipo === 'evitar'
+        ? 'evitar'
+        : rawTipo === 'neutral'
+          ? 'neutral'
+          : rawTipo === 'afinidad'
+            ? 'afinidad'
+            : puntaje >= 7.5
+              ? 'afinidad'
+              : puntaje <= 4.5
+                ? 'evitar'
+                : 'neutral';
+    out.push({ dimension, puntaje, tipo });
+  }
+  return out;
+}
+
+function parseProyectosColeccion(raw: unknown): CollectionFamilyProject[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CollectionFamilyProject[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const familia = toOptionalText(item['familia']);
+    if (!familia) continue;
+    out.push({
+      familia,
+      descripcion: toOptionalText(item['descripcion']) ?? '',
+      estrategia: toOptionalText(item['estrategia']) ?? '',
+      fraganciaIdsExternos: toStringArray(item['fragancia_ids']),
+    });
+  }
+  return out;
+}
+
+function parseUmbralesRendimiento(raw: unknown): PerformanceThreshold[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PerformanceThreshold[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const variable = toOptionalText(item['variable']);
+    if (!variable) continue;
+    out.push({
+      variable,
+      aceptable: toOptionalText(item['aceptable']) ?? '',
+      excelente: toOptionalText(item['excelente']) ?? '',
+    });
+  }
+  return out;
+}
+
+function parseConceptosOriginales(raw: unknown): OriginalPerfumeConcept[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OriginalPerfumeConcept[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const nombre = toOptionalText(item['nombre']);
+    if (!nombre) continue;
+    out.push({
+      nombre,
+      territorio: toOptionalText(item['territorio']) ?? '',
+      notas: toStringArray(item['notas']),
+      descripcion: toOptionalText(item['descripcion']) ?? '',
     });
   }
   return out;
@@ -676,6 +760,14 @@ export function validateProfileJsonString(rawJson: string): ValidatedImportPaylo
     sinergiasClave: parseSinergias(parsed['sinergias_clave']),
     materiasLaboratorio: parseMateriasLaboratorio(
       parsed['materias_laboratorio']
+    ),
+    huellaPreferencias: parseHuellaPreferencias(parsed['huella_preferencias']),
+    proyectosColeccion: parseProyectosColeccion(parsed['proyectos_coleccion']),
+    umbralesRendimiento: parseUmbralesRendimiento(
+      parsed['umbrales_rendimiento']
+    ),
+    conceptosOriginales: parseConceptosOriginales(
+      parsed['conceptos_originales']
     ),
     reglasAsesor: toStringArray(parsed['reglas_asesor']),
     guiaRegalos,
@@ -1132,6 +1224,22 @@ export function applyValidatedImportToSnapshot(
         payload.materiasLaboratorio.length > 0
           ? payload.materiasLaboratorio
           : (current.meta.materiasLaboratorio ?? []),
+      huellaPreferencias:
+        payload.huellaPreferencias.length > 0
+          ? payload.huellaPreferencias
+          : (current.meta.huellaPreferencias ?? []),
+      proyectosColeccion:
+        payload.proyectosColeccion.length > 0
+          ? payload.proyectosColeccion
+          : (current.meta.proyectosColeccion ?? []),
+      umbralesRendimiento:
+        payload.umbralesRendimiento.length > 0
+          ? payload.umbralesRendimiento
+          : (current.meta.umbralesRendimiento ?? []),
+      conceptosOriginales:
+        payload.conceptosOriginales.length > 0
+          ? payload.conceptosOriginales
+          : (current.meta.conceptosOriginales ?? []),
       reglasAsesor:
         payload.reglasAsesor.length > 0
           ? payload.reglasAsesor

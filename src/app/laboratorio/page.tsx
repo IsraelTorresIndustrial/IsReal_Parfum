@@ -35,14 +35,16 @@ export default function ComparadorPage() {
     afinidad: string;
     duracion: string;
     proyeccionEstela: string;
-    diferenciacion: string;
     calidadPrecio: string;
+    diferenciacion: string;
+    versatilidad: string;
   }>({
     afinidad: '',
     duracion: '',
     proyeccionEstela: '',
-    diferenciacion: '',
     calidadPrecio: '',
+    diferenciacion: '',
+    versatilidad: '',
   });
 
   const selectableSummaries = useMemo(() => {
@@ -145,8 +147,9 @@ export default function ComparadorPage() {
     afinidad: parseScoreInput(evalInputs.afinidad),
     duracion: parseScoreInput(evalInputs.duracion),
     proyeccionEstela: parseScoreInput(evalInputs.proyeccionEstela),
-    diferenciacion: parseScoreInput(evalInputs.diferenciacion),
     calidadPrecio: parseScoreInput(evalInputs.calidadPrecio),
+    diferenciacion: parseScoreInput(evalInputs.diferenciacion),
+    versatilidad: parseScoreInput(evalInputs.versatilidad),
   });
 
   const prefillFromSelected = (target: NonNullable<typeof activeEvalSummary>) => {
@@ -165,8 +168,9 @@ export default function ComparadorPage() {
         typeof target.fragrance.perfilReferencia?.estelaComunitaria === 'number'
           ? String(target.fragrance.perfilReferencia.estelaComunitaria)
           : '',
-      diferenciacion: '',
       calidadPrecio: '',
+      diferenciacion: '',
+      versatilidad: '',
     });
   };
 
@@ -659,12 +663,12 @@ export default function ComparadorPage() {
             })}
           </section>
 
-          {/* Evaluador ponderado v2.0 (30 / 25 / 20 / 15 / 10) sin inventar puntajes faltantes */}
+          {/* Evaluador ponderado v2.2 (30 / 20 / 20 / 15 / 10 / 5) sin inventar puntajes faltantes */}
           <section className="ir-card ir-stack-4 ir-animate-in ir-delay-2">
             <div className="ir-row-between">
               <div>
                 <span className="ir-eyebrow">
-                  Modelo de decisión v2.0 · 30 / 25 / 20 / 15 / 10
+                  Modelo de decisión v2.2 · 30 / 20 / 20 / 15 / 10 / 5
                 </span>
                 <h2 className="ir-display-md">
                   Evaluador ponderado de compra (sin inventar datos)
@@ -688,24 +692,25 @@ export default function ComparadorPage() {
 
             <p className="ir-meta" style={{ fontSize: '13.5px' }}>
               Evalúa un candidato del 0 al 10. Si falta algún criterio (por
-              ejemplo diferenciación o calidad-precio), queda pendiente sin
-              calcular un puntaje artificial.
+              ejemplo precio-calidad, diferenciación o versatilidad), queda
+              pendiente sin calcular un puntaje artificial.
             </p>
 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
                 gap: '12px',
               }}
             >
               {(
                 [
-                  ['afinidad', 'Afinidad personal (30%)'],
-                  ['duracion', 'Duración (25%)'],
+                  ['afinidad', 'Afinidad olfativa (30%)'],
+                  ['duracion', 'Duración (20%)'],
                   ['proyeccionEstela', 'Proyección y estela (20%)'],
-                  ['diferenciacion', 'Diferenciación (15%)'],
-                  ['calidadPrecio', 'Calidad-precio (10%)'],
+                  ['calidadPrecio', 'Precio-calidad (15%)'],
+                  ['diferenciacion', 'Diferenciación (10%)'],
+                  ['versatilidad', 'Versatilidad (5%)'],
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="ir-stack-2">

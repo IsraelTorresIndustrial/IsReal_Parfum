@@ -152,3 +152,13 @@
   - Auditoría de privacidad sobre historial completo de Git, archivos rastreados y compilación `.next/` (`PRIVATE_LEAKS_IN_NEXT: 0`, `GIT_PRIVATE_TRACKED: 0`).
   - Merge `feat/laboratorio` → `main`, push a `origin` y validación completa (`check.mjs`, `npm ci`, `typecheck`, `lint`, `test`, `build`) en clon limpio sin `private/`.
 
+---
+
+## Actualización estructural v2.2 (huella de preferencias, proyectos de colección, umbrales y conceptos propios) · 2026-12-30 (Sesión 11)
+- **Objetivo**: soportar la actualización de perfil olfativo del 30 de diciembre de 2026 manteniendo separación estricta respecto del código público y asegurando compatibilidad total con Vercel y clones limpios sin `private/`.
+- **Cambios implementados**:
+  - **Dominio e importador (`src/domain/types.ts`, `src/domain/radar.ts`, `src/domain/importer.ts`, `src/domain/__tests__/domain.test.ts`)**: soporte opcional en `ProfileMeta` para huella de preferencias (`0–10`), proyectos de colección por familia, umbrales de rendimiento objetivo y direcciones conceptuales propias; actualización del evaluador ponderado a `30/20/20/15/10/5` (incorporando *Versatilidad* `5%` sin inventar totales cuando faltan criterios).
+  - **Interfaz editorial (`src/app/page.tsx`, `src/app/deseos/page.tsx`, `src/app/atlas/page.tsx`, `src/components/PerfumeryQuickList.tsx`)**: barras visuales de huella de preferencias en *Inicio*, tarjetas interactivas de proyectos de colección y tabla de umbrales de rendimiento en *Próximos Perfumes*, bloque de conceptos originales futuros en *Atlas* y deduplicación preventiva en *Lista perfumería*.
+- **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build`, auditoría de privacidad con `0` fugas en `.next/`, archivos rastreados e historial Git, push a `main` y validación en clon limpio sin `private/`.
+
+

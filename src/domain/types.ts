@@ -120,6 +120,32 @@ export interface LabRawMaterial {
   nota?: string | null;
 }
 
+export interface PreferenceFootprintItem {
+  dimension: string;
+  puntaje: number;
+  tipo: 'afinidad' | 'neutral' | 'evitar';
+}
+
+export interface CollectionFamilyProject {
+  familia: string;
+  descripcion: string;
+  estrategia: string;
+  fraganciaIdsExternos: string[];
+}
+
+export interface PerformanceThreshold {
+  variable: string;
+  aceptable: string;
+  excelente: string;
+}
+
+export interface OriginalPerfumeConcept {
+  nombre: string;
+  territorio: string;
+  notas: string[];
+  descripcion: string;
+}
+
 export interface StructuredPreferences {
   principales: string[];
   exploracion: string[];
@@ -331,6 +357,10 @@ export interface ProfileMeta {
   arquitecturaColeccion?: CollectionArchitectureSlot[];
   sinergiasClave?: OlfactorySynergy[];
   materiasLaboratorio?: LabRawMaterial[];
+  huellaPreferencias?: PreferenceFootprintItem[];
+  proyectosColeccion?: CollectionFamilyProject[];
+  umbralesRendimiento?: PerformanceThreshold[];
+  conceptosOriginales?: OriginalPerfumeConcept[];
   reglasAsesor?: string[];
   pendientesOrigen?: string[];
   fuentesOrigen?: string[];
