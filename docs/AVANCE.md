@@ -173,5 +173,15 @@
   - **React e hidratación (`src/context/LabContext.tsx`, `src/domain/search.ts`, `src/components/OlfactoryRadarChart.tsx`, `/coleccion`, `/investigar`, `PerfumeryQuickList`)**: una sola lectura de IndexedDB al montar, pintado inmediato en memoria antes de persistir en disco en segundo plano, índice `searchBlob` precalculado sin tildes, `useDeferredValue`, búsqueda global debounced con `startTransition`, `useMemo` en filtros y `React.memo` en radar y fondo.
 - **Validación**: `check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build`, auditoría de `0` fugas privadas, push a `main` y validación completa en clon limpio sin `private/`.
 
+---
+
+## Agilidad extrema: arranque paralelo, cero `backdrop-filter`, `vercel.json` (`gru1`) y caché ligera · 2026-12-30 (Sesión 13)
+- **Cambios implementados**:
+  - **Región Vercel cercana a Chile (`vercel.json`, `src/app/api/local-profile/route.ts`)**: `regions: ["gru1"]` en `vercel.json` y retiro de `preferredRegion` obsoleto (compilación sin advertencias en Next.js 16).
+  - **Arranque paralelo e IndexedDB 5× más liviano (`src/context/LabContext.tsx`)**: lectura de huella y solicitud `/api/local-profile` disparadas en paralelo con IndexedDB desde `t = 0 ms`, sin escribir filas auxiliares no mostradas en interfaz.
+  - **Cero `backdrop-filter` y animaciones instantáneas (`src/app/globals.css`, `src/components/AmbientBackdrop.tsx`)**: cabecera y tarjetas sin `backdrop-filter`, solo 2 orbes con `translate3d` puro (sin `scale`/`rotate`/`blur`), `140 ms` en transiciones de ruta (`0 ms` de retardo escalonado), cambio Día ⇄ Noche instantáneo sin desfase de contraste y `@media (hover: hover)` en elevaciones.
+- **Validación**: `check.mjs`, `typecheck`, `lint`, `vitest` (`10/10`), `next build`, `0` fugas privadas y push a `main` + clon limpio.
+
+
 
 

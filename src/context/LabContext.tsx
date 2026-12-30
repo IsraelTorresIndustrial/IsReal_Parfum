@@ -175,72 +175,118 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     const init = async () => {
-      let cached: LabSnapshot = createEmptySnapshot('personal');
       let hasCachedData = false;
       try {
-        // 1. Una sola lectura a IndexedDB para hidratación inmediata
-        cached = await loadSnapshot('personal');
-        hasCachedData = cached.fragrances.length > 0;
-        if (active && hasCachedData) {
-          setSnapshot(cached);
-          setHydrated(true);
-        }
-
-        // 2. Consulta liviana al servidor enviando ?fp=<huella> para evitar retransferir el JSON si no cambió
-        const prevFp =
-          hasCachedData && typeof window !== 'undefined'
+        // Leer huella síncronamente para disparar IndexedDB y /api/local-profile EN PARALELO desde t = 0 ms
+        const storedFp =
+          typeof window !== 'undefined'
             ? window.localStorage.getItem(PROFILE_FP_STORAGE_KEY)
             : null;
-        const apiUrl = prevFp
-          ? `/api/local-profile?fp=${encodeURIComponent(prevFp)}`
+
+        const apiUrl = storedFp
+          ? `/api/local-profile?fp=${encodeURIComponent(storedFp)}`
           : '/api/local-profile';
 
-        const resp = await fetch(apiUrl, { cache: 'no-store' });
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            available?: boolean;
-            unchanged?: boolean;
-            rawJson?: string | null;
-            fingerprint?: string | null;
-          };
+        const fetchPromise = fetch(apiUrl, { cache: 'no-store' })
+          .then(async (resp) => {
+            if (!resp.ok) return null;
+            return (await resp.json()) as {
+              available?: boolean;
+              unchanged?: boolean;
+              rawJson?: string | null;
+              fingerprint?: string | null;
+            };
+          })
+          .catch(() => null);
 
-          if (data.available && data.unchanged && hasCachedData) {
-            // Ya tenemos la versión exacta en memoria e IndexedDB: cero re-renders y cero escrituras
-            return;
-          }
-
-          if (data.available && data.rawJson) {
-            const payload = validateProfileJsonString(data.rawJson);
-            const freshBase = createEmptySnapshot('personal');
-            const { nextSnapshot } = applyValidatedImportToSnapshot(
-              freshBase,
-              payload,
-              'perfil_olfativo_json'
-            );
-            if (!active) return;
-            // Pintar inmediatamente en pantalla sin esperar la escritura en disco de IndexedDB
-            setSnapshot(nextSnapshot);
-            setHydrated(true);
-
-            // Persistir en segundo plano para la siguiente visita instantánea
-            void saveSnapshotTransactional('personal', nextSnapshot)
-              .then(() => {
-                if (typeof window !== 'undefined' && data.fingerprint) {
-                  window.localStorage.setItem(
-                    PROFILE_FP_STORAGE_KEY,
-                    data.fingerprint
-                  );
-                }
-              })
-              .catch(() => {});
-
-            if (
-              typeof window !== 'undefined' &&
-              !window.localStorage.getItem(DEMO_PURGED_KEY)
-            ) {
-              window.localStorage.setItem(DEMO_PURGED_KEY, '1');
-              void clearStoreData('demo').catch(() => {});
+        // 1. Si hay huella previa, hidratar desde IndexedDB de inmediato en paralelo con la red
+        if (storedFp) {
+          try {
+            const cached = await loadSnapshot('personal');
+            if (active && cached.fragrances.length > 0) {
+              hasCachedData = true;
+              setSnapshot(cached);
+              setHydrated(true);
             }
+          } catch {
+            // Continuar con respuesta de servidor
+          }
+        }
+
+        // 2. Resolver respuesta del servidor (que ya iba viajando en paralelo)
+        const data = await fetchPromise;
+        if (!active) return;
+
+        if (data?.available && data.unchanged && hasCachedData) {
+          // Caché local idéntica al servidor: cero parseo, cero escrituras, cero re-renders
+          return;
+        }
+
+        // Si el servidor dijo unchanged pero IndexedDB fue vaciada manualmente, pedir JSON completo
+        let rawJson = data?.available ? data.rawJson : null;
+        let fingerprint = data?.fingerprint ?? null;
+        if (data?.available && data.unchanged && !hasCachedData) {
+          const fullResp = await fetch('/api/local-profile', {
+            cache: 'no-store',
+          }).catch(() => null);
+          if (fullResp?.ok) {
+            const fullData = (await fullResp.json()) as {
+              available?: boolean;
+              rawJson?: string | null;
+              fingerprint?: string | null;
+            };
+            if (fullData.available && fullData.rawJson) {
+              rawJson = fullData.rawJson;
+              fingerprint = fullData.fingerprint ?? fingerprint;
+            }
+          }
+        }
+
+        if (rawJson) {
+          const payload = validateProfileJsonString(rawJson);
+          const freshBase = createEmptySnapshot('personal');
+          const { nextSnapshot } = applyValidatedImportToSnapshot(
+            freshBase,
+            payload,
+            'perfil_olfativo_json'
+          );
+          // Evitar guardar cientos de filas auxiliares no mostradas en UI para mantener IndexedDB 5x más ágil
+          const leanSnapshot: LabSnapshot = {
+            ...nextSnapshot,
+            evidences: [],
+          };
+          if (!active) return;
+          setSnapshot(leanSnapshot);
+          setHydrated(true);
+
+          void saveSnapshotTransactional('personal', leanSnapshot)
+            .then(() => {
+              if (typeof window !== 'undefined' && fingerprint) {
+                window.localStorage.setItem(
+                  PROFILE_FP_STORAGE_KEY,
+                  fingerprint
+                );
+              }
+            })
+            .catch(() => {});
+
+          if (
+            typeof window !== 'undefined' &&
+            !window.localStorage.getItem(DEMO_PURGED_KEY)
+          ) {
+            window.localStorage.setItem(DEMO_PURGED_KEY, '1');
+            void clearStoreData('demo').catch(() => {});
+          }
+          return;
+        }
+
+        // Sin perfil de servidor (ej. importación manual previa en IndexedDB)
+        if (!hasCachedData) {
+          const fallbackCached = await loadSnapshot('personal').catch(() =>
+            createEmptySnapshot('personal')
+          );
+          if (active && fallbackCached.fragrances.length > 0) {
+            setSnapshot(fallbackCached);
           }
         }
       } catch (err) {

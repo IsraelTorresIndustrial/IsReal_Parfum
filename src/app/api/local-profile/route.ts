@@ -5,8 +5,6 @@ import { gunzipSync } from 'node:zlib';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export const dynamic = 'force-dynamic';
-/** Región más cercana a Chile para reducir latencia en Vercel Functions */
-export const preferredRegion = ['gru1'];
 
 interface CachedProfileEntry {
   cacheKey: string;
