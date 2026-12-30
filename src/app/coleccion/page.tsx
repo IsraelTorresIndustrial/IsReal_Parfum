@@ -289,7 +289,7 @@ export default function ColeccionPage() {
               aria-selected={propiedad === 'mios'}
               onClick={() => updateParams({ propiedad: 'mios' })}
             >
-              Mis perfumes
+              Míos
               <span className="ir-tab-count tabular">{countsByScope.mios}</span>
             </button>
             <button
@@ -540,7 +540,9 @@ export default function ColeccionPage() {
               f.marca,
               primaryType?.shortLabel,
               item.isOwnedByMe
-                ? 'En mi colección'
+                ? propiedad === 'mios'
+                  ? f.rolColeccion
+                  : 'En mi colección'
                 : f.prioridadOrigen === 'inmediata'
                   ? 'Prioridad #1–#2'
                   : f.estadoOrigen === 'interes_probar'

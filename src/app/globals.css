@@ -1685,9 +1685,15 @@ select {
 }
 
 @media (max-width: 640px) {
+  .ir-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+
   .ir-tab {
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    gap: 5px;
     min-height: 36px;
   }
 

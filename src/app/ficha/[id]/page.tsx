@@ -323,10 +323,17 @@ export default function FichaDetailPage() {
               <p className="ir-meta tabular">
                 Frasco:{' '}
                 <strong style={{ color: 'var(--ink)' }}>
-                  {primaryBottle.formato ?? 'Por confirmar'}
-                  {primaryBottle.cantidadMl !== null
-                    ? ` · ${primaryBottle.cantidadMl} ml`
-                    : ''}
+                  {(() => {
+                    const fmt = primaryBottle.formato?.trim() ?? '';
+                    const ml =
+                      primaryBottle.cantidadMl !== null
+                        ? `${primaryBottle.cantidadMl} ml`
+                        : '';
+                    if (fmt && ml && !fmt.toLowerCase().includes(ml.toLowerCase())) {
+                      return `${fmt} · ${ml}`;
+                    }
+                    return fmt || ml || 'Por confirmar';
+                  })()}
                 </strong>
               </p>
             )}

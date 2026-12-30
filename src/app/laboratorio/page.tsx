@@ -173,7 +173,7 @@ export default function ComparadorPage() {
     };
 
     // 1. Mi top actual vs. Prioridad #1
-    addPreset('top-vs-next', 'Favorito vs. Prioridad #1', owned[0], nextPriority[0]);
+    addPreset('top-vs-next', 'Top vs. #1', owned[0], nextPriority[0]);
 
     // 2. Duelo cálido / nocturno (mi dulce top vs. próximo dulce)
     const ownedSweet = owned.find((s) => s.tipos.includes('dulce_ambar'));
@@ -182,7 +182,7 @@ export default function ComparadorPage() {
         s.tipos.includes('dulce_ambar') &&
         s.fragrance.id !== nextPriority[0]?.fragrance.id
     );
-    addPreset('sweet-duel', 'Duelo nocturno', ownedSweet, nextSweet ?? nextPriority[1]);
+    addPreset('sweet-duel', 'Nocturno', ownedSweet, nextSweet ?? nextPriority[1]);
 
     // 3. Contraste dentro de mi colección (fresco vs. dulce)
     const ownedFresh = owned.find(
@@ -190,7 +190,7 @@ export default function ComparadorPage() {
         s.tipos.includes('fresco_acuatico') ||
         s.tipos.includes('citrico_limpio')
     );
-    addPreset('owned-contrast', 'Fresco vs. Cálido (míos)', ownedFresh, ownedSweet);
+    addPreset('owned-contrast', 'Fresco vs. Cálido', ownedFresh, ownedSweet);
 
     // 4. Búsqueda de bosque (mi madera/verde vs. candidato bosque)
     const ownedWood = owned.find(
@@ -215,7 +215,7 @@ export default function ComparadorPage() {
             a.fragrance.afinidadEstimada ??
             0)
       )[0];
-    addPreset('wood-hunt', 'Territorio bosque', ownedWood ?? owned[2], woodCandidate);
+    addPreset('wood-hunt', 'Bosque', ownedWood ?? owned[2], woodCandidate);
 
     return presets.slice(0, 4);
   }, [summaries]);
@@ -836,7 +836,7 @@ export default function ComparadorPage() {
                 aria-selected={activeTab === 'piramide'}
                 onClick={() => setActiveTab('piramide')}
               >
-                Pirámide y notas en común
+                Pirámide
                 {sharedNotesLabels.length > 0 && (
                   <span className="ir-tab-count tabular">
                     {sharedNotesLabels.length}
@@ -850,7 +850,7 @@ export default function ComparadorPage() {
                 aria-selected={activeTab === 'experiencia'}
                 onClick={() => setActiveTab('experiencia')}
               >
-                Mi experiencia y rol
+                Experiencia
               </button>
             </div>
 

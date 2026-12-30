@@ -524,7 +524,7 @@ export default function InicioPage() {
             </div>
             <h2 className="ir-display-md">Próximos Perfumes</h2>
             <p className="ir-meta" style={{ fontSize: '13.5px' }}>
-              Top 10 ordenado, proyectos por familia y lista lista para tienda.
+              Top 10 ordenado, proyectos por familia y guía rápida para tienda.
             </p>
           </Link>
 
