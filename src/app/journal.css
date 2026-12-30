@@ -57,8 +57,9 @@ button:disabled { cursor:default; opacity:.53 }
 .journal-intro .imprint::before { content:""; width:42px; height:1px; background:currentColor }
 .journal-intro h1 { margin:14px 0 22px; font:500 clamp(3.1rem,5.8vw,5.5rem)/1.01 var(--display); letter-spacing:-.05em }
 .journal-intro h1 em { font-weight:500; color:var(--accent) }
-.journal-intro p { max-width:47ch; font-size:clamp(16px,1.2vw,18px); color:var(--secondary); line-height:1.65; text-wrap:pretty }
-.journal-intro p + p { margin-top:12px }
+.journal-intro p { max-width:54ch; font-size:clamp(15px,1.08vw,16.5px); color:var(--secondary); line-height:1.62; text-wrap:pretty }
+.journal-intro p + p { margin-top:11px }
+.journal-intro p.journal-signoff { margin-top:14px; color:var(--ink); font-weight:600 }
 .journal-intro .ir-row { margin-top:28px; gap:10px }
 .cover-photo { width:100%; height:100%; object-fit:cover; min-height:0; aspect-ratio:1.5; border-radius:4px 60px 4px 4px; background:var(--surface-deep) }
 .latest-note, .journal-index { display:grid; gap:24px; align-items:center; border-block:1px solid var(--rule); padding-block:24px }

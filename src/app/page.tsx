@@ -61,22 +61,36 @@ export default function InicioPage() {
       <header className="journal-cover ir-animate-in">
         <div className="journal-intro">
           <span className="imprint">
-            Mi diario de perfumes
-            {snapshot.meta.fechaCorteOrigen
-              ? ` · ${snapshot.meta.fechaCorteOrigen}`
-              : ''}
+            Mi diario olfativo · IsReal Parfum
           </span>
           <h1>
             Hola, soy <em>Israel.</em>
           </h1>
           <p>
-            Para mí, un perfume empieza antes de olerlo. Me fijo en la textura
-            de la caja, en cómo se abre y en el peso del frasco.
+            No soy perfumista ni experto en fragancias. Soy alguien que disfruta
+            descubrir nuevos aromas, entender por qué le gustan y aprender un
+            poco más con cada perfume que prueba.
           </p>
           <p>
-            Después viene lo que más me intriga. ¿Qué aroma me queda en la piel
-            al final del día? Aquí reúno mi colección, mis pruebas y los
-            próximos aromas que quiero descubrir.
+            Me interesa cómo cambia una fragancia sobre mi piel, cómo se
+            comporta durante el día y qué sensaciones me transmite. A veces un
+            perfume me encanta desde el primer momento y, después de varias
+            horas, cambio completamente de opinión. Otras veces redescubro algo
+            que ya tenía en mi colección.
+          </p>
+          <p>
+            IsReal Parfum nace de esa curiosidad. Es mi espacio personal para
+            registrar experiencias, conocer nuevas notas, comparar fragancias,
+            encontrar buenas oportunidades y construir una colección que
+            realmente me represente.
+          </p>
+          <p>
+            No busco tener el perfume más caro ni la colección más grande.
+            Quiero encontrar aromas que disfrute, entender qué los hace
+            especiales y, quizás algún día, crear algo propio.
+          </p>
+          <p className="journal-signoff">
+            Este es mi proceso de descubrimiento, un aroma a la vez.
           </p>
 
           <div className="ir-row">
