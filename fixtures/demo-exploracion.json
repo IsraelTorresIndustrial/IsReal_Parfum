@@ -1,0 +1,356 @@
+{
+  "version": "demo-exploracion-2",
+  "fecha_corte": "2026-12-27",
+  "nombre": "Perfil Demo Sintético",
+  "mercado": "Chile",
+  "moneda": "CLP",
+  "preferencias": {
+    "principales": [
+      "fresco botánico",
+      "cítrico equilibrado",
+      "madera limpia",
+      "presencia real"
+    ],
+    "exploracion": [
+      "bosque húmedo",
+      "té negro",
+      "musgo de roble",
+      "iris limpio"
+    ],
+    "evitar": [
+      "humo dominante",
+      "incienso denso",
+      "menta medicinal"
+    ],
+    "contraste_dulce": "Acepta matices resinosos o ambarados siempre que mantengan aire fresco y equilibrio.",
+    "presupuesto": "Ejemplo ficticio · priorizar muestras antes de frasco completo."
+  },
+  "territorios": [
+    {
+      "id": "fresco_demo",
+      "nombre": "Fresco botánico",
+      "descripcion": "Cítrico verde, lluvia limpia y maderas claras equilibradas.",
+      "referencias": ["Herbario de lluvia", "Infusión de Higuera Silvestre"],
+      "color": "#00B8D9"
+    },
+    {
+      "id": "bosque_demo",
+      "nombre": "Bosque y té",
+      "descripcion": "Ciprés húmedo, hojas de té negro, musgo y cedro seco.",
+      "referencias": ["Té del bosque", "L'Ombre des Cyprès Nocturnes"],
+      "color": "#10B981"
+    },
+    {
+      "id": "ambar_demo",
+      "nombre": "Ámbar especiado",
+      "descripcion": "Cardamomo frío, resinas limpias y calidez estructurada.",
+      "referencias": ["Ámbar de Piedra Fría", "Bruma de Cardamomo y Cedro Blanco"],
+      "color": "#EA580C"
+    }
+  ],
+  "arquitectura_coleccion": [
+    {
+      "rol": "Diario luminoso",
+      "perfume": "Herbario de lluvia",
+      "fragancia_id": "demo-1",
+      "estado": "en_coleccion",
+      "nota": "En colección demo · Afinidad 9,5/10."
+    },
+    {
+      "rol": "Bosque botánico",
+      "perfume": "Té del bosque",
+      "fragancia_id": "demo-2",
+      "estado": "prioridad_compra",
+      "nota": "Prioridad #1 en demo · Probar en piel antes de cerrar."
+    },
+    {
+      "rol": "Noche resinosa",
+      "perfume": "L'Ombre des Cyprès Nocturnes — Extrait Millésime Réserve",
+      "fragancia_id": "demo-3",
+      "estado": "prioridad_compra",
+      "nota": "Prioridad #2 en demo · Alternativa nocturna."
+    },
+    {
+      "rol": "Versátil de oficina",
+      "perfume": "Infusión de Higuera Silvestre y Raíz de Iris",
+      "fragancia_id": "demo-4",
+      "estado": "en_coleccion",
+      "nota": "En colección demo · Verde cremoso con iris."
+    }
+  ],
+  "sinergias_clave": [
+    {
+      "combinacion": "Té verde + Bergamota",
+      "referencias": ["Herbario de lluvia", "Té del bosque"],
+      "interpretacion": "Frescura botánica estructurada con excelente confort diario.",
+      "tipo": "afinidad"
+    },
+    {
+      "combinacion": "Ciprés + Musgo",
+      "referencias": ["Té del bosque", "L'Ombre des Cyprès Nocturnes"],
+      "interpretacion": "Territorio verde de bosque por validar en piel.",
+      "tipo": "exploracion"
+    }
+  ],
+  "materias_laboratorio": [
+    { "nombre": "Cardamomo", "prioridad": "Muy alta", "objetivo": "Especia fresca y elegante" },
+    { "nombre": "Cedro", "prioridad": "Muy alta", "objetivo": "Estructura amaderada limpia" },
+    { "nombre": "Té negro", "prioridad": "Alta", "objetivo": "Textura vegetal seca" },
+    { "nombre": "Vetiver", "prioridad": "Alta", "objetivo": "Raíz mineral terrosa", "nota": "Explorar en muestra aislada" },
+    { "nombre": "Iris (Orris)", "prioridad": "Media-alta", "objetivo": "Textura aterciopelada limpia" },
+    { "nombre": "Higo verde", "prioridad": "Experimental", "objetivo": "Contraste lactónico vegetal" }
+  ],
+  "guia_regalos": [
+    {
+      "fragancia_id": "demo-2",
+      "prioridad": "alta",
+      "variante_solicitada": "Eau de Toilette Concentrée · 50 ml",
+      "comentario_invitado": "Perfil botánico de té negro y bosque; formato de 50 ml ideal."
+    },
+    {
+      "fragancia_id": "demo-3",
+      "prioridad": "media",
+      "variante_solicitada": "Extrait de Parfum · 50 ml o decant de exploración",
+      "comentario_invitado": "Aroma nocturno amaderado y especiado para clima fresco."
+    }
+  ],
+  "pendientes": [
+    "Ejemplo ficticio: confirmar formato ml de los frascos activos en estantería.",
+    "Ejemplo ficticio: probar Té del bosque sobre piel frente a papel."
+  ],
+  "fuentes": [
+    "Fixture sintética de demostración para probar el Radar Macro ↔ Micro."
+  ],
+  "fragancias": [
+    {
+      "id": "demo-1",
+      "marca": "Atelier Pluvial",
+      "nombre": "Herbario de lluvia",
+      "version": "Eau de Parfum",
+      "estado": "poseido",
+      "afinidad": "favorito",
+      "afinidad_estimada": 9.5,
+      "rol_coleccion": "Diario luminoso",
+      "experiencia": "Muestra ficticia para probar el flujo. Fresco al inicio con bergamota húmeda y té verde, seco y mineral de vetiver al final.",
+      "notas": "Funciona muy bien en mañanas templadas tras lluvia; no satura en oficina.",
+      "evidencia_piel": [
+        "Ejemplo ficticio: 2 aplicaciones en antebrazo mantienen frescor limpio en oficina durante toda la mañana."
+      ],
+      "fecha_referencia": "2025-2026",
+      "perfil_referencia": {
+        "fuente": "Ficha sintética demo",
+        "fecha_consulta": "2026-12-27",
+        "concentracion_oficial": "Eau de Parfum",
+        "familia_olfativa": "Aromática Acuática Verde",
+        "duracion_comunitaria": 8.1,
+        "estela_comunitaria": 7.6,
+        "valoraciones_externas": "Muestra sintética demo",
+        "acordes_matriz": { "acuatico": 4, "verde": 5, "frutal": 1, "citrico": 4, "dulce": 1, "cremoso": 1, "madera": 3, "musgo_tierra": 4, "especias": 2, "floral": 2, "resinas_cuero": 0 },
+        "acordes_principales": ["Cítrico", "Verde", "Acuático", "Amaderado"],
+        "piramide": {
+          "salida": ["Bergamota", "Hojas mojadas", "Mandarina verde"],
+          "corazon": ["Té verde", "Salvia", "Cardamomo frío"],
+          "fondo": ["Vetiver", "Cedro limpio", "Almizcle"]
+        },
+        "macro": { "frescor": 4.8, "dulzor": 1.2, "maderas": 3.4, "especias": 2.2, "resinas": 1.0, "densidad": 2.8 },
+        "micro": {
+          "citrico": 4.5,
+          "acuatico": 4.2,
+          "aromatico_verde": 4.8,
+          "frutal": 1.5,
+          "floral_iris": 1.8,
+          "vainilla_gourmand": 0.5,
+          "ambar_calido": 1.0,
+          "madera_fresca": 3.6,
+          "bosque_musgo_vetiver": 4.0,
+          "especias_frias": 2.4,
+          "cuero_gamuza": 0.5,
+          "incienso_humo": 0.5
+        }
+      }
+    },
+    {
+      "id": "demo-2",
+      "marca": "Maison Sylvestre",
+      "nombre": "Té del bosque",
+      "version": "Eau de Toilette Concentrée",
+      "estado": "interes_probar",
+      "afinidad": "muy_alta",
+      "afinidad_estimada": 9.0,
+      "prioridad": "alta",
+      "rol_coleccion": "Prioridad #1 · Bosque botánico",
+      "experiencia": "Ejemplo ficticio para ensayar una comparación. Hojas de té negro con agujas de ciprés.",
+      "notas": "Pendiente probar en piel frente a papel.",
+      "advertencia_exploracion": "Ejemplo ficticio: probar secado en piel antes de comprar frasco grande.",
+      "fecha_referencia": "2026",
+      "perfil_referencia": {
+        "fuente": "Ficha sintética demo",
+        "fecha_consulta": "2026-12-27",
+        "concentracion_oficial": "Eau de Toilette Concentrée",
+        "familia_olfativa": "Amaderada Aromática",
+        "duracion_comunitaria": 7.8,
+        "estela_comunitaria": 7.4,
+        "acordes_matriz": { "acuatico": 1, "verde": 5, "frutal": 1, "citrico": 3, "dulce": 2, "cremoso": 2, "madera": 5, "musgo_tierra": 5, "especias": 3, "floral": 2, "resinas_cuero": 2 },
+        "acordes_principales": ["Té negro", "Bosque", "Especiado fresco", "Cedro"],
+        "piramide": {
+          "salida": ["Bergamota amarga", "Cardamomo", "Hoja de té"],
+          "corazon": ["Té negro", "Ciprés", "Iris seco"],
+          "fondo": ["Cedro", "Musgo de roble", "Ámbar suave"]
+        },
+        "macro": { "frescor": 3.6, "dulzor": 1.8, "maderas": 4.5, "especias": 3.2, "resinas": 1.8, "densidad": 3.4 },
+        "micro": {
+          "citrico": 2.8,
+          "acuatico": 1.5,
+          "aromatico_verde": 4.6,
+          "frutal": 1.0,
+          "floral_iris": 2.8,
+          "vainilla_gourmand": 1.2,
+          "ambar_calido": 2.2,
+          "madera_fresca": 4.2,
+          "bosque_musgo_vetiver": 4.7,
+          "especias_frias": 3.4,
+          "cuero_gamuza": 1.5,
+          "incienso_humo": 1.0
+        }
+      }
+    },
+    {
+      "id": "demo-3",
+      "marca": "Éditions Botaniques de Nuit",
+      "nombre": "L'Ombre des Cyprès Nocturnes — Extrait Millésime Réserve",
+      "version": "Extrait de Parfum 30%",
+      "estado": "probado_no_compra_confirmada",
+      "afinidad": "favorito",
+      "afinidad_estimada": 9.0,
+      "prioridad": "alta",
+      "rol_coleccion": "Prioridad #2 · Noche resinosa",
+      "experiencia": "Apertura oscura de ciprés resinoso y cardamomo frío; a las cinco horas queda incienso mineral con cedro seco.",
+      "notas": "Nombre deliberadamente extenso para verificar composición tipográfica a dos líneas en escritorio y móvil.",
+      "fecha_referencia": "Invierno 2026",
+      "perfil_referencia": {
+        "fuente": "Ficha sintética demo",
+        "fecha_consulta": "2026-12-27",
+        "concentracion_oficial": "Extrait de Parfum",
+        "familia_olfativa": "Amaderada Especiada Resinoso-Fresco",
+        "duracion_comunitaria": 8.6,
+        "estela_comunitaria": 8.0,
+        "acordes_matriz": { "acuatico": 0, "verde": 4, "frutal": 0, "citrico": 2, "dulce": 1, "cremoso": 1, "madera": 5, "musgo_tierra": 5, "especias": 4, "floral": 2, "resinas_cuero": 4 },
+        "acordes_principales": ["Amaderado", "Especiado frío", "Resinoso", "Bosque"],
+        "piramide": {
+          "salida": ["Ciprés", "Cardamomo verde", "Pomelo amargo"],
+          "corazon": ["Incienso mineral", "Salvia", "Raíz de iris"],
+          "fondo": ["Cedro seco", "Musgo", "Ládano suave"]
+        },
+        "macro": { "frescor": 2.6, "dulzor": 1.5, "maderas": 4.8, "especias": 3.8, "resinas": 4.0, "densidad": 4.4 },
+        "micro": {
+          "citrico": 2.2,
+          "acuatico": 0.8,
+          "aromatico_verde": 3.6,
+          "frutal": 0.6,
+          "floral_iris": 2.6,
+          "vainilla_gourmand": 1.0,
+          "ambar_calido": 2.4,
+          "madera_fresca": 4.5,
+          "bosque_musgo_vetiver": 4.6,
+          "especias_frias": 4.0,
+          "cuero_gamuza": 2.2,
+          "incienso_humo": 3.8
+        }
+      }
+    },
+    {
+      "id": "demo-4",
+      "marca": "Casa Meridiana",
+      "nombre": "Infusión de Higuera Silvestre y Raíz de Iris",
+      "version": "Eau de Parfum",
+      "estado": "poseido",
+      "afinidad": "alta",
+      "afinidad_estimada": 8.5,
+      "rol_coleccion": "Versátil de oficina",
+      "experiencia": "Savia verde recién cortada que en dos horas se vuelve manteca de iris limpia y serena.",
+      "notas": "Ideal para comparar evolución frente a resinas nocturnas.",
+      "fecha_referencia": "2024-2025",
+      "perfil_referencia": {
+        "fuente": "Ficha sintética demo",
+        "fecha_consulta": "2026-12-27",
+        "concentracion_oficial": "Eau de Parfum",
+        "familia_olfativa": "Verde Floral Amaderada",
+        "duracion_comunitaria": 7.5,
+        "estela_comunitaria": 7.1,
+        "acordes_matriz": { "acuatico": 1, "verde": 4, "frutal": 3, "citrico": 2, "dulce": 2, "cremoso": 3, "madera": 3, "musgo_tierra": 2, "especias": 1, "floral": 5, "resinas_cuero": 0 },
+        "acordes_principales": ["Verde", "Frutal suave", "Empolvado iris", "Madera cremosa"],
+        "piramide": {
+          "salida": ["Hoja de higuera", "Higo verde", "Bergamota"],
+          "corazon": ["Manteca de iris", "Té blanco"],
+          "fondo": ["Sándalo cremoso", "Cedro", "Almizcle"]
+        },
+        "macro": { "frescor": 3.9, "dulzor": 2.6, "maderas": 3.2, "especias": 1.2, "resinas": 1.0, "densidad": 2.9 },
+        "micro": {
+          "citrico": 2.4,
+          "acuatico": 1.6,
+          "aromatico_verde": 4.4,
+          "frutal": 3.6,
+          "floral_iris": 4.5,
+          "vainilla_gourmand": 1.8,
+          "ambar_calido": 1.5,
+          "madera_fresca": 3.5,
+          "bosque_musgo_vetiver": 2.2,
+          "especias_frias": 1.0,
+          "cuero_gamuza": 0.5,
+          "incienso_humo": 0.2
+        }
+      }
+    },
+    {
+      "id": "demo-5",
+      "marca": "Laboratorio Austral",
+      "nombre": "Ámbar de Piedra Fría",
+      "version": "Eau de Parfum",
+      "estado": "compra_intencionada",
+      "afinidad": "media_alta",
+      "prioridad": "inmediata",
+      "experiencia": "Ládano seco con olíbano sin dulzor de repostería.",
+      "notas": "Compra anunciada ficticia: debe quedar fuera de inventario confirmado y fuera de regalos.",
+      "fecha_referencia": "2026-11",
+      "perfil_referencia": {
+        "fuente": "Ficha sintética demo",
+        "fecha_consulta": "2026-12-27",
+        "concentracion_oficial": "Eau de Parfum",
+        "familia_olfativa": "Ámbar Amaderada",
+        "acordes_principales": ["Ámbar", "Dulce equilibrado", "Especiado", "Madera"],
+        "piramide": {
+          "salida": ["Bergamota", "Pimienta rosa"],
+          "corazon": ["Ámbar gris", "Canela suave"],
+          "fondo": ["Ládano", "Vainilla seca", "Madera de guayaco"]
+        },
+        "macro": { "frescor": 1.8, "dulzor": 4.0, "maderas": 3.4, "especias": 3.2, "resinas": 3.8, "densidad": 4.2 },
+        "micro": {
+          "citrico": 1.8,
+          "acuatico": 0.5,
+          "aromatico_verde": 1.0,
+          "frutal": 1.2,
+          "floral_iris": 1.0,
+          "vainilla_gourmand": 3.8,
+          "ambar_calido": 4.6,
+          "madera_fresca": 2.6,
+          "bosque_musgo_vetiver": 1.5,
+          "especias_frias": 3.0,
+          "cuero_gamuza": 2.0,
+          "incienso_humo": 2.8
+        }
+      }
+    },
+    {
+      "id": "demo-6",
+      "marca": "Cámara Olfativa",
+      "nombre": "Bruma de Cardamomo y Cedro Blanco",
+      "version": "Eau de Parfum",
+      "estado": "probado_baja_afinidad",
+      "afinidad": "baja",
+      "prioridad": "evitar",
+      "experiencia": "Salida interesante de cardamomo, pero el fondo sintético me cansó a la tercera hora.",
+      "notas": "Conservar experiencia para aprender qué acordes evitar, sin sugerir compra.",
+      "fecha_referencia": "2025"
+    }
+  ]
+}
