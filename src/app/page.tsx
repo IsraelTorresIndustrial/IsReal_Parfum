@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Sparkle } from '@phosphor-icons/react';
+import { ArrowRight, ArrowUpRight, CaretDown, CaretUp, Sparkle } from '@phosphor-icons/react';
 import { useLab } from '../context/LabContext';
 import { formatScore10 } from '../domain/radar';
 import { buildPublicGiftProjection } from '../domain/gifts';
@@ -13,6 +13,7 @@ type DnaTab = 'identidades' | 'huella' | 'limites';
 export default function InicioPage() {
   const { hydrated, summaries, snapshot } = useLab();
   const [dnaTab, setDnaTab] = useState<DnaTab>('identidades');
+  const [storyOpen, setStoryOpen] = useState(false);
 
   const myPerfumes = useMemo(() => {
     const owned = summaries.filter((item) => item.isOwnedByMe);
@@ -71,27 +72,23 @@ export default function InicioPage() {
             descubrir nuevos aromas, entender por qué le gustan y aprender un
             poco más con cada perfume que prueba.
           </p>
-          <p>
-            Me interesa cómo cambia una fragancia sobre mi piel, cómo se
-            comporta durante el día y qué sensaciones me transmite. A veces un
-            perfume me encanta desde el primer momento y, después de varias
-            horas, cambio completamente de opinión. Otras veces redescubro algo
-            que ya tenía en mi colección.
-          </p>
-          <p>
-            IsReal Parfum nace de esa curiosidad. Es mi espacio personal para
-            registrar experiencias, conocer nuevas notas, comparar fragancias,
-            encontrar buenas oportunidades y construir una colección que
-            realmente me represente.
-          </p>
-          <p>
-            No busco tener el perfume más caro ni la colección más grande.
-            Quiero encontrar aromas que disfrute, entender qué los hace
-            especiales y, quizás algún día, crear algo propio.
-          </p>
-          <p className="journal-signoff">
-            Este es mi proceso de descubrimiento, un aroma a la vez.
-          </p>
+
+          <button
+            type="button"
+            className="journal-story-toggle"
+            aria-expanded={storyOpen}
+            aria-controls="historia-isreal"
+            onClick={() => setStoryOpen((v) => !v)}
+          >
+            <span>
+              {storyOpen ? 'Ocultar historia' : 'Leer más sobre este diario'}
+            </span>
+            {storyOpen ? (
+              <CaretUp size={15} weight="bold" aria-hidden="true" />
+            ) : (
+              <CaretDown size={15} weight="bold" aria-hidden="true" />
+            )}
+          </button>
 
           <div className="ir-row">
             <Link href="/coleccion" className="ir-btn ir-btn-primary">
@@ -133,6 +130,47 @@ export default function InicioPage() {
           alt="Frasco azul, estuche y tiras de papel junto a un cuaderno abierto frente al mar"
         />
       </header>
+
+      {storyOpen && (
+        <section
+          id="historia-isreal"
+          className="journal-story ir-animate-in"
+          aria-label="Historia de IsReal Parfum"
+        >
+          <div className="journal-story-grid">
+            <article className="journal-story-card">
+              <span className="imprint">01 · En la piel</span>
+              <p>
+                Me interesa cómo cambia una fragancia sobre mi piel, cómo se
+                comporta durante el día y qué sensaciones me transmite. A veces
+                un perfume me encanta desde el primer momento y, después de
+                varias horas, cambio completamente de opinión. Otras veces
+                redescubro algo que ya tenía en mi colección.
+              </p>
+            </article>
+            <article className="journal-story-card">
+              <span className="imprint">02 · Por qué nace</span>
+              <p>
+                IsReal Parfum nace de esa curiosidad. Es mi espacio personal
+                para registrar experiencias, conocer nuevas notas, comparar
+                fragancias, encontrar buenas oportunidades y construir una
+                colección que realmente me represente.
+              </p>
+            </article>
+            <article className="journal-story-card">
+              <span className="imprint">03 · Mi criterio</span>
+              <p>
+                No busco tener el perfume más caro ni la colección más grande.
+                Quiero encontrar aromas que disfrute, entender qué los hace
+                especiales y, quizás algún día, crear algo propio.
+              </p>
+            </article>
+          </div>
+          <p className="journal-story-signoff">
+            Este es mi proceso de descubrimiento, un aroma a la vez.
+          </p>
+        </section>
+      )}
 
       {/* ====================================================================
           ESTANTERÍA DESTACADA (TOP 4 FAVORITOS PROPIOS CON ESCENAS)

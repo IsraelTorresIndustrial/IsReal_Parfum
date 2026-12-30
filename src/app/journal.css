@@ -57,9 +57,15 @@ button:disabled { cursor:default; opacity:.53 }
 .journal-intro .imprint::before { content:""; width:42px; height:1px; background:currentColor }
 .journal-intro h1 { margin:14px 0 22px; font:500 clamp(3.1rem,5.8vw,5.5rem)/1.01 var(--display); letter-spacing:-.05em }
 .journal-intro h1 em { font-weight:500; color:var(--accent) }
-.journal-intro p { max-width:54ch; font-size:clamp(15px,1.08vw,16.5px); color:var(--secondary); line-height:1.62; text-wrap:pretty }
-.journal-intro p + p { margin-top:11px }
-.journal-intro p.journal-signoff { margin-top:14px; color:var(--ink); font-weight:600 }
+.journal-intro p { max-width:48ch; font-size:clamp(16px,1.2vw,18px); color:var(--secondary); line-height:1.65; text-wrap:pretty }
+.journal-intro p + p { margin-top:12px }
+.journal-story-toggle { display:inline-flex; align-items:center; gap:7px; margin-top:14px; padding:6px 13px; border-radius:999px; border:1px solid var(--rule); background:var(--input-bg); color:var(--ink); font:600 13px/1.3 var(--body); cursor:pointer; transition:border-color 150ms ease, color 150ms ease, background 150ms ease }
+.journal-story-toggle:hover { border-color:var(--accent); color:var(--accent) }
+.journal-story { display:grid; gap:14px }
+.journal-story-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+.journal-story-card { padding:20px; border-radius:16px; background:var(--surface); border:1px solid var(--rule); display:flex; flex-direction:column; gap:10px }
+.journal-story-card p { font-size:14.5px; line-height:1.62; color:var(--secondary); text-wrap:pretty; margin:0 }
+.journal-story-signoff { margin:0; padding:12px 18px; border-radius:12px; border-left:3px solid var(--accent); background:var(--input-bg); color:var(--ink); font:600 14.5px/1.5 var(--body) }
 .journal-intro .ir-row { margin-top:28px; gap:10px }
 .cover-photo { width:100%; height:100%; object-fit:cover; min-height:0; aspect-ratio:1.5; border-radius:4px 60px 4px 4px; background:var(--surface-deep) }
 .latest-note, .journal-index { display:grid; gap:24px; align-items:center; border-block:1px solid var(--rule); padding-block:24px }
@@ -142,7 +148,7 @@ body:has(dialog[open]) { overflow:hidden }
   .journal-intro p { line-height:1.52; max-width:unset }
   .journal-intro .ir-row { margin-top:18px }
   .journal-intro .ir-btn, .catalog header .ir-btn { font-size:14px; padding:8px 13px }
-  .journal-index, .latest-note { grid-template-columns:1fr }
+  .journal-index, .latest-note, .journal-story-grid { grid-template-columns:1fr }
   .latest-note { gap:8px }
   .latest-note svg { display:none }
   .shelf { gap:28px 12px; padding:0 3px 16px }
