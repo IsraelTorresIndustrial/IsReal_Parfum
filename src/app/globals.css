@@ -339,6 +339,7 @@ body {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 
 .ir-ambient-orb {
@@ -397,6 +398,15 @@ body {
   inset: -25%;
   filter: blur(36px);
   will-change: transform, opacity;
+}
+
+@media (max-width: 640px) {
+  .ir-ambient-orb {
+    filter: blur(32px);
+  }
+  .ir-ambient-beam {
+    filter: blur(24px);
+  }
 }
 
 .ir-ambient-beam-1 {

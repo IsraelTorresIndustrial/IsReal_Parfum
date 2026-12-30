@@ -161,6 +161,8 @@ export function getLocalDateTimeValue(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+const PROFILE_FP_STORAGE_KEY = 'isreal_parfum_profile_fp_v1';
+
 export function LabProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const mode: StoreMode = 'personal';
@@ -183,20 +185,38 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
         const data = (await resp.json()) as {
           available?: boolean;
           rawJson?: string | null;
+          fingerprint?: string | null;
         };
         if (data.available && data.rawJson) {
-          const payload = validateProfileJsonString(data.rawJson);
-          // Reconstruye desde un estado limpio usando exclusivamente el perfil real local,
-          // purgando cualquier registro antiguo o ficticio que hubiera quedado en IndexedDB.
-          const freshBase = createEmptySnapshot('personal');
-          const { nextSnapshot } = applyValidatedImportToSnapshot(
-            freshBase,
-            payload,
-            'perfil_olfativo_json'
-          );
-          await saveSnapshotTransactional('personal', nextSnapshot);
-          await clearStoreData('demo').catch(() => {});
-          loadedPersonal = nextSnapshot;
+          const prevFp =
+            typeof window !== 'undefined'
+              ? window.localStorage.getItem(PROFILE_FP_STORAGE_KEY)
+              : null;
+          const sameFingerprint =
+            Boolean(data.fingerprint) &&
+            prevFp === data.fingerprint &&
+            loadedPersonal.fragrances.length > 0;
+
+          if (!sameFingerprint) {
+            const payload = validateProfileJsonString(data.rawJson);
+            // Reconstruye desde un estado limpio usando exclusivamente el perfil real,
+            // purgando cualquier registro antiguo o ficticio en IndexedDB.
+            const freshBase = createEmptySnapshot('personal');
+            const { nextSnapshot } = applyValidatedImportToSnapshot(
+              freshBase,
+              payload,
+              'perfil_olfativo_json'
+            );
+            await saveSnapshotTransactional('personal', nextSnapshot);
+            await clearStoreData('demo').catch(() => {});
+            if (typeof window !== 'undefined' && data.fingerprint) {
+              window.localStorage.setItem(
+                PROFILE_FP_STORAGE_KEY,
+                data.fingerprint
+              );
+            }
+            loadedPersonal = nextSnapshot;
+          }
           syncedFromLocalFile = true;
         }
       }
@@ -210,6 +230,12 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const init = async () => {
       try {
+        // Hidratación rápida desde IndexedDB si ya existe caché previa
+        const cached = await loadSnapshot('personal');
+        if (active && cached.fragrances.length > 0) {
+          setSnapshot(cached);
+          setHydrated(true);
+        }
         const { snapshot: syncedPersonal } = await loadAndSyncPersonalStore();
         if (!active) return;
         setSnapshot(syncedPersonal);

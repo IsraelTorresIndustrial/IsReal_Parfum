@@ -141,10 +141,14 @@
   - **Integración transversal (`src/components/AppShell.tsx`, `src/components/PerfumeryQuickList.tsx`, `src/app/page.tsx`)**: acceso directo en cabecera de escritorio, en la barra inferior móvil de 5 pestañas (`Inicio`, `Colección`, `Investigar`, `Comparar`, `Próximos`), en las tarjetas de Inicio y como preset *Investigar* dentro de *Lista perfumería*.
 - **Validación**: `node scripts/check.mjs`, `tsc --noEmit`, `eslint src`, `vitest run` (`10/10`), `next build` (`PRIVATE_LEAKS_IN_NEXT: 0`, `DEMO_LEAKS_IN_NEXT: 0`) y `git ls-files private` vacío.
 
+---
 
-
-
-
-
-
+## Optimización de producción, publicación en GitHub y verificación en clon limpio para Vercel · 2026-12-30 (Sesión 10)
+- **Objetivo**: optimizar la carga, seguridad HTTP y rendimiento móvil de la app, consolidar `feat/laboratorio` en `main` tras auditoría integral de privacidad y subir el repositorio autorizado a GitHub (`IsraelTorresIndustrial/IsReal_Parfum`), validando el clon limpio sin `private/` listo para Vercel.
+- **Cambios implementados**:
+  - **Seguridad y rendimiento (`next.config.ts`, `src/app/globals.css`)**: encabezados HTTP de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), `compress: true`, `contain: strict` y radio de blur optimizado en GPU móvil (`<= 640 px`) para el fondo de luces.
+  - **Hidratación instantánea y soporte Vercel (`src/app/api/local-profile/route.ts`, `src/context/LabContext.tsx`)**: respuesta con huella SHA-256 para evitar escrituras redundantes en IndexedDB cuando el perfil no cambia (hidratación inmediata desde caché) y soporte opcional de variable de entorno privada solo de servidor (`ISREAL_PROFILE_JSON_B64` / `ISREAL_PROFILE_JSON`) para cargar el perfil en Vercel sin incluir jamás `private/` en Git.
+- **Publicación y verificación en clon limpio**:
+  - Auditoría de privacidad sobre historial completo de Git, archivos rastreados y compilación `.next/` (`PRIVATE_LEAKS_IN_NEXT: 0`, `GIT_PRIVATE_TRACKED: 0`).
+  - Merge `feat/laboratorio` → `main`, push a `origin` y validación completa (`check.mjs`, `npm ci`, `typecheck`, `lint`, `test`, `build`) en clon limpio sin `private/`.
 
